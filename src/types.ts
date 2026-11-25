@@ -13,6 +13,14 @@ export type Channel = {
   status: StatusCanal;
 };
 
+export type HistoricoItem = {
+  tipo: 'canal' | 'midia';
+  refId: string;
+  assistidoEm: number;
+  /** Posição em segundos (só para mídias da biblioteca). */
+  posicao?: number;
+};
+
 export type TipoPlaylist = 'url' | 'arquivo' | 'avulso' | 'padrao';
 
 export type Playlist = {
