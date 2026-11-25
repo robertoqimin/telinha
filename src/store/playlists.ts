@@ -2,18 +2,34 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { baixarTexto, canaisDoTexto, ErroLista } from '../sources/baixarLista';
 import { LISTA_PADRAO } from '../sources/listasPadrao';
-import { Channel, Playlist } from '../types';
+import { hashTexto, traduzirCategoria } from '../sources/m3u';
+import { Channel, Playlist, TipoPlaylist } from '../types';
+import { useStatus } from './status';
 
 // Uma chave por lista, para não carregar tudo de uma vez.
 const CHAVE_PLAYLISTS = 'playlists:v1';
-const chaveCanais = (id: string) => `canais:v1:${id}`;
+const PREFIXO_CANAIS = 'canais:v1:';
+const chaveCanais = (id: string) => `${PREFIXO_CANAIS}${id}`;
+export const ID_AVULSOS = 'avulsos';
+
+export type NovaPlaylist = {
+  nome: string;
+  tipo: Exclude<TipoPlaylist, 'avulso' | 'padrao'>;
+  url?: string;
+  /** Texto M3U já baixado ou lido do arquivo (vem da prévia). */
+  texto: string;
+};
+
+export type CanalAvulso = { nome: string; url: string; grupo?: string };
 
 type Estado = {
   playlists: Playlist[];
-  /** Canais por playlist. */
+  /** Canais por playlist (só das listas carregadas). */
   canaisPorLista: Record<string, Channel[]>;
   iniciado: boolean;
   carregando: boolean;
+  /** Ids das listas sendo atualizadas agora. */
+  atualizando: string[];
   erro?: string;
   /** Aviso não bloqueante, ex.: sem internet mas com cache. */
   aviso?: string;
@@ -23,6 +39,12 @@ type Estado = {
   iniciar: () => Promise<void>;
   atualizarLista: (id: string) => Promise<void>;
   atualizarTodas: () => Promise<void>;
+  adicionarPlaylist: (nova: NovaPlaylist) => Promise<Playlist>;
+  adicionarCanalAvulso: (canal: CanalAvulso) => Promise<void>;
+  renomear: (id: string, nome: string) => Promise<void>;
+  alternarAtiva: (id: string) => Promise<void>;
+  excluir: (id: string) => Promise<void>;
+  restaurarPadrao: () => Promise<void>;
   definirFila: (ids: string[]) => void;
 };
 
@@ -30,74 +52,174 @@ async function salvarPlaylists(playlists: Playlist[]) {
   await AsyncStorage.setItem(CHAVE_PLAYLISTS, JSON.stringify(playlists));
 }
 
-export const usePlaylists = create<Estado>((set, get) => ({
-  playlists: [],
-  canaisPorLista: {},
-  iniciado: false,
-  carregando: false,
-  fila: [],
+async function lerCanais(id: string): Promise<Channel[]> {
+  const valor = await AsyncStorage.getItem(chaveCanais(id));
+  return valor ? JSON.parse(valor) : [];
+}
 
-  iniciar: async () => {
-    if (get().iniciado || get().carregando) return;
-    set({ carregando: true, erro: undefined });
-    try {
-      const salvo = await AsyncStorage.getItem(CHAVE_PLAYLISTS);
-      const playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
-      const ativas = playlists.filter((p) => p.ativa);
-      const pares = await AsyncStorage.multiGet(ativas.map((p) => chaveCanais(p.id)));
-      const canaisPorLista: Record<string, Channel[]> = {};
-      for (const [chave, valor] of pares) {
-        if (valor) canaisPorLista[chave.replace('canais:v1:', '')] = JSON.parse(valor);
+function novoId() {
+  return `lista-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export const usePlaylists = create<Estado>((set, get) => {
+  /** Grava a lista de playlists e os canais de uma delas, e atualiza o estado. */
+  async function gravar(playlists: Playlist[], id?: string, canais?: Channel[]) {
+    if (id && canais) await AsyncStorage.setItem(chaveCanais(id), JSON.stringify(canais));
+    await salvarPlaylists(playlists);
+    set((s) => ({
+      playlists,
+      canaisPorLista: id && canais ? { ...s.canaisPorLista, [id]: canais } : s.canaisPorLista,
+    }));
+  }
+
+  return {
+    playlists: [],
+    canaisPorLista: {},
+    iniciado: false,
+    carregando: false,
+    atualizando: [],
+    fila: [],
+
+    iniciar: async () => {
+      if (get().iniciado || get().carregando) return;
+      set({ carregando: true, erro: undefined });
+      try {
+        await useStatus.getState().carregar();
+        const salvo = await AsyncStorage.getItem(CHAVE_PLAYLISTS);
+        const playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
+        const ativas = playlists.filter((p) => p.ativa);
+        const pares = await AsyncStorage.multiGet(ativas.map((p) => chaveCanais(p.id)));
+        const canaisPorLista: Record<string, Channel[]> = {};
+        for (const [chave, valor] of pares) {
+          if (valor) canaisPorLista[chave.slice(PREFIXO_CANAIS.length)] = JSON.parse(valor);
+        }
+        set({ playlists, canaisPorLista, iniciado: true, carregando: false });
+        if (!salvo) await salvarPlaylists(playlists);
+
+        // Primeira abertura (ou cache vazio): baixa as listas com URL que ainda não têm canais.
+        const semCache = ativas.filter((p) => p.url && !canaisPorLista[p.id]?.length);
+        if (semCache.length) {
+          set({ carregando: true });
+          await Promise.all(semCache.map((p) => get().atualizarLista(p.id)));
+          set({ carregando: false });
+        }
+      } catch {
+        set({ carregando: false, iniciado: true, erro: 'Não consegui abrir os canais salvos.' });
       }
-      set({ playlists, canaisPorLista, iniciado: true, carregando: false });
-      if (!salvo) await salvarPlaylists(playlists);
+    },
 
-      // Primeira abertura (ou cache vazio): baixa as listas que ainda não têm canais.
-      const semCache = ativas.filter((p) => !canaisPorLista[p.id]?.length);
-      if (semCache.length) {
-        set({ carregando: true });
-        await Promise.all(semCache.map((p) => get().atualizarLista(p.id)));
-        set({ carregando: false });
+    atualizarLista: async (id) => {
+      const playlist = get().playlists.find((p) => p.id === id);
+      if (!playlist?.url) return;
+      set((s) => ({ atualizando: [...s.atualizando, id] }));
+      try {
+        const texto = await baixarTexto(playlist.url);
+        const { canais, epgUrl } = canaisDoTexto(texto, playlist);
+        const playlists = get().playlists.map((p) =>
+          p.id === id
+            ? { ...p, totalCanais: canais.length, atualizadaEm: Date.now(), epgUrl: epgUrl ?? p.epgUrl }
+            : p,
+        );
+        await gravar(playlists, id, canais);
+        set({ erro: undefined, aviso: undefined });
+      } catch (e) {
+        const msg = e instanceof ErroLista ? e.message : 'Não consegui atualizar a lista.';
+        // Com cache, os canais continuam visíveis e só mostramos um aviso.
+        if (get().canaisPorLista[id]?.length) set({ aviso: 'Sem conexão. Mostrando os canais salvos.' });
+        else set({ erro: msg });
+      } finally {
+        set((s) => ({ atualizando: s.atualizando.filter((x) => x !== id) }));
       }
-    } catch {
-      set({ carregando: false, iniciado: true, erro: 'Não consegui abrir os canais salvos.' });
-    }
-  },
+    },
 
-  atualizarLista: async (id) => {
-    const playlist = get().playlists.find((p) => p.id === id);
-    if (!playlist?.url) return;
-    try {
-      const texto = await baixarTexto(playlist.url);
+    atualizarTodas: async () => {
+      set({ carregando: true });
+      const ativas = get().playlists.filter((p) => p.ativa && p.url);
+      await Promise.all(ativas.map((p) => get().atualizarLista(p.id)));
+      set({ carregando: false });
+    },
+
+    adicionarPlaylist: async ({ nome, tipo, url, texto }) => {
+      const playlist: Playlist = {
+        id: novoId(),
+        nome: nome.trim() || 'Minha lista',
+        url,
+        tipo,
+        ativa: true,
+        totalCanais: 0,
+        atualizadaEm: Date.now(),
+      };
       const { canais, epgUrl } = canaisDoTexto(texto, playlist);
-      await AsyncStorage.setItem(chaveCanais(id), JSON.stringify(canais));
-      const playlists = get().playlists.map((p) =>
-        p.id === id ? { ...p, totalCanais: canais.length, atualizadaEm: Date.now(), epgUrl: epgUrl ?? p.epgUrl } : p,
+      const final = { ...playlist, totalCanais: canais.length, epgUrl };
+      await gravar([...get().playlists, final], final.id, canais);
+      return final;
+    },
+
+    adicionarCanalAvulso: async ({ nome, url, grupo }) => {
+      let playlists = get().playlists;
+      if (!playlists.some((p) => p.id === ID_AVULSOS)) {
+        playlists = [
+          ...playlists,
+          { id: ID_AVULSOS, nome: 'Canais avulsos', tipo: 'avulso', ativa: true, totalCanais: 0 },
+        ];
+      }
+      const atuais = get().canaisPorLista[ID_AVULSOS] ?? (await lerCanais(ID_AVULSOS));
+      const categoria = grupo?.trim() ? traduzirCategoria(grupo) : 'Avulsos';
+      const canal: Channel = {
+        id: `${ID_AVULSOS}:${hashTexto(url.trim())}`,
+        nome: nome.trim() || 'Canal avulso',
+        url: url.trim(),
+        grupo: categoria,
+        categorias: [categoria],
+        playlistId: ID_AVULSOS,
+        status: 'desconhecido',
+      };
+      const canais = [...atuais.filter((c) => c.id !== canal.id), canal];
+      playlists = playlists.map((p) =>
+        p.id === ID_AVULSOS ? { ...p, ativa: true, totalCanais: canais.length, atualizadaEm: Date.now() } : p,
       );
+      await gravar(playlists, ID_AVULSOS, canais);
+    },
+
+    renomear: async (id, nome) => {
+      const limpo = nome.trim();
+      if (!limpo) return;
+      await gravar(get().playlists.map((p) => (p.id === id ? { ...p, nome: limpo } : p)));
+    },
+
+    alternarAtiva: async (id) => {
+      const playlists = get().playlists.map((p) => (p.id === id ? { ...p, ativa: !p.ativa } : p));
+      const agoraAtiva = playlists.find((p) => p.id === id)?.ativa;
+      // Ao reativar, carrega os canais salvos se ainda não estiverem em memória.
+      if (agoraAtiva && !get().canaisPorLista[id]) {
+        await gravar(playlists, id, await lerCanais(id));
+      } else {
+        await gravar(playlists);
+      }
+    },
+
+    excluir: async (id) => {
+      const ids = (get().canaisPorLista[id] ?? (await lerCanais(id))).map((c) => c.id);
+      await AsyncStorage.removeItem(chaveCanais(id));
+      const playlists = get().playlists.filter((p) => p.id !== id);
       await salvarPlaylists(playlists);
-      set((s) => ({
-        playlists,
-        canaisPorLista: { ...s.canaisPorLista, [id]: canais },
-        erro: undefined,
-        aviso: undefined,
-      }));
-    } catch (e) {
-      const msg = e instanceof ErroLista ? e.message : 'Não consegui atualizar a lista.';
-      // Com cache, os canais continuam visíveis e só mostramos um aviso.
-      if (get().canaisPorLista[id]?.length) set({ aviso: 'Sem conexão. Mostrando os canais salvos.' });
-      else set({ erro: msg });
-    }
-  },
+      set((s) => {
+        const canaisPorLista = { ...s.canaisPorLista };
+        delete canaisPorLista[id];
+        return { playlists, canaisPorLista };
+      });
+      useStatus.getState().esquecer(ids);
+    },
 
-  atualizarTodas: async () => {
-    set({ carregando: true });
-    const ativas = get().playlists.filter((p) => p.ativa);
-    await Promise.all(ativas.map((p) => get().atualizarLista(p.id)));
-    set({ carregando: false });
-  },
+    restaurarPadrao: async () => {
+      if (get().playlists.some((p) => p.id === LISTA_PADRAO.id)) return;
+      await gravar([LISTA_PADRAO, ...get().playlists]);
+      await get().atualizarLista(LISTA_PADRAO.id);
+    },
 
-  definirFila: (ids) => set({ fila: ids }),
-}));
+    definirFila: (ids) => set({ fila: ids }),
+  };
+});
 
 /** Todos os canais das listas ativas, em ordem alfabética. */
 export function selecionarCanais(s: Pick<Estado, 'playlists' | 'canaisPorLista'>): Channel[] {
@@ -105,13 +227,4 @@ export function selecionarCanais(s: Pick<Estado, 'playlists' | 'canaisPorLista'>
   return ativas
     .flatMap((p) => s.canaisPorLista[p.id] ?? [])
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-}
-
-export function buscarCanalPorId(id: string): Channel | undefined {
-  const { canaisPorLista } = usePlaylists.getState();
-  for (const lista of Object.values(canaisPorLista)) {
-    const c = lista.find((x) => x.id === id);
-    if (c) return c;
-  }
-  return undefined;
 }
