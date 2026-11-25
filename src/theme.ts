@@ -7,4 +7,5 @@ export const cores = {
   destaque: '#3B82F6',
   noAr: '#22C55E',
   erro: '#EF4444',
+  favorito: '#FACC15',
 };

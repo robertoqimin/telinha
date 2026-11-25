@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAgoraPassando } from '../store/epg';
+import { useEhFavorito, useFavoritos } from '../store/favoritos';
 import { cores } from '../theme';
 import { Channel, StatusCanal } from '../types';
 import { ChannelLogo } from './ChannelLogo';
@@ -15,13 +17,24 @@ type Props = {
 };
 
 export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPress }: Props) {
+  const favorito = useEhFavorito(canal.id);
+  const { atual } = useAgoraPassando(canal);
   const fora = status === 'fora-do-ar';
+  const alternarFavorito = () => useFavoritos.getState().alternar(canal.id);
+
+  const detalhe = [lista, ...canal.categorias].filter(Boolean).join(' · ');
+
   return (
     <Pressable
       onPress={() => onPress(canal)}
+      onLongPress={alternarFavorito}
+      delayLongPress={350}
       style={({ pressed }) => [styles.linha, fora && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Assistir ${canal.nome}${fora ? ', fora do ar' : ''}`}
+      accessibilityLabel={`${canal.nome}${favorito ? ', favorito' : ''}${fora ? ', fora do ar' : ''}${atual ? `, agora: ${atual.titulo}` : ''}`}
+      accessibilityHint="Toque para assistir. Toque e segure para favoritar."
+      accessibilityActions={[{ name: 'longpress', label: favorito ? 'Remover dos favoritos' : 'Favoritar' }]}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && alternarFavorito()}
     >
       <View>
         <ChannelLogo uri={canal.logo} />
@@ -30,11 +43,18 @@ export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPre
         </View>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.nome} numberOfLines={1}>{canal.nome}</Text>
-        <Text style={styles.grupo} numberOfLines={1}>
-          {lista ? `${lista} · ` : ''}
-          {canal.categorias.join(' · ')}
-        </Text>
+        <View style={styles.titulo}>
+          <Text style={styles.nome} numberOfLines={1}>{canal.nome}</Text>
+          {favorito ? <Ionicons name="star" size={14} color={cores.favorito} /> : null}
+        </View>
+        {atual ? (
+          <Text style={styles.agora} numberOfLines={1}>
+            <Text style={styles.agoraRotulo}>Agora: </Text>
+            {atual.titulo}
+          </Text>
+        ) : (
+          <Text style={styles.grupo} numberOfLines={1}>{detalhe}</Text>
+        )}
       </View>
       <Ionicons name={fora ? 'alert-circle-outline' : 'play-circle'} size={28} color={fora ? cores.erro : cores.destaque} />
     </Pressable>
@@ -54,6 +74,9 @@ const styles = StyleSheet.create({
     borderColor: cores.borda,
   },
   dot: { position: 'absolute', right: -3, bottom: -3 },
-  nome: { color: cores.texto, fontSize: 16, fontWeight: '600' },
+  titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nome: { color: cores.texto, fontSize: 16, fontWeight: '600', flexShrink: 1 },
   grupo: { color: cores.textoSecundario, fontSize: 13, marginTop: 2 },
+  agora: { color: cores.texto, fontSize: 13, marginTop: 2 },
+  agoraRotulo: { color: cores.noAr, fontWeight: '600' },
 });

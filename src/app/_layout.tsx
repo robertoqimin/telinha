@@ -4,18 +4,25 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
+import { useEpgAutomatico } from '../store/epg';
+import { useFavoritos } from '../store/favoritos';
+import { useHistorico } from '../store/historico';
 import { usePlaylists } from '../store/playlists';
 import { cores } from '../theme';
 
 export default function RootLayout() {
   const iniciar = usePlaylists((s) => s.iniciar);
+  const prontos = usePlaylists((s) => s.iniciado && !s.carregando);
   useVerificacaoAutomatica();
+  useEpgAutomatico(prontos);
 
   useEffect(() => {
     // O app fica em retrato; só o player libera a rotação.
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
     // Carrega os canais do cache e, na primeira abertura, baixa a lista padrão.
     iniciar();
+    useFavoritos.getState().carregar();
+    useHistorico.getState().carregar();
   }, [iniciar]);
 
   return (

@@ -1,5 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAgoraPassando } from '../store/epg';
+import { useEhFavorito, useFavoritos } from '../store/favoritos';
 import { cores } from '../theme';
 import { Channel } from '../types';
 import { ChannelLogo } from './ChannelLogo';
@@ -8,15 +11,34 @@ type Props = { canal: Channel; onPress: (canal: Channel) => void };
 
 /** Cartão compacto para os carrosséis da aba Início. */
 export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) {
+  const favorito = useEhFavorito(canal.id);
+  const { atual } = useAgoraPassando(canal);
+  const alternarFavorito = () => useFavoritos.getState().alternar(canal.id);
+
   return (
     <Pressable
       onPress={() => onPress(canal)}
+      onLongPress={alternarFavorito}
+      delayLongPress={350}
       style={({ pressed }) => [styles.cartao, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Assistir ${canal.nome}`}
+      accessibilityLabel={`${canal.nome}${favorito ? ', favorito' : ''}${atual ? `, agora: ${atual.titulo}` : ''}`}
+      accessibilityHint="Toque para assistir. Toque e segure para favoritar."
+      accessibilityActions={[{ name: 'longpress', label: favorito ? 'Remover dos favoritos' : 'Favoritar' }]}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && alternarFavorito()}
     >
-      <ChannelLogo uri={canal.logo} tamanho={72} />
-      <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
+      <View>
+        <ChannelLogo uri={canal.logo} tamanho={72} />
+        {favorito ? (
+          <View style={styles.estrela}>
+            <Ionicons name="star" size={12} color={cores.favorito} />
+          </View>
+        ) : null}
+      </View>
+      <Text style={styles.nome} numberOfLines={atual ? 1 : 2}>{canal.nome}</Text>
+      {atual ? (
+        <Text style={styles.agora} numberOfLines={1}>{atual.titulo}</Text>
+      ) : null}
     </Pressable>
   );
 });
@@ -25,12 +47,21 @@ const styles = StyleSheet.create({
   cartao: {
     width: 112,
     padding: 10,
-    gap: 8,
+    gap: 6,
     alignItems: 'center',
     backgroundColor: cores.superficie,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cores.borda,
   },
-  nome: { color: cores.texto, fontSize: 13, fontWeight: '500', textAlign: 'center', minHeight: 34 },
+  estrela: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: cores.superficie,
+    borderRadius: 10,
+    padding: 3,
+  },
+  nome: { color: cores.texto, fontSize: 13, fontWeight: '500', textAlign: 'center', minHeight: 17 },
+  agora: { color: cores.noAr, fontSize: 11, textAlign: 'center' },
 });

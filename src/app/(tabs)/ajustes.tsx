@@ -2,11 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCanais } from '../../hooks/useCanais';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
+import { useEpg } from '../../store/epg';
+import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
+import { tempoRelativo } from '../../tempo';
 import { cores } from '../../theme';
 
 export default function Ajustes() {
@@ -19,6 +22,13 @@ export default function Ajustes() {
   const total = useStatus((s) => s.total);
   const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
   const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
+
+  const epgAtivo = useEpg((s) => s.ativo);
+  const alternarEpg = useEpg((s) => s.alternarAtivo);
+  const epgCarregando = useEpg((s) => s.carregando);
+  const epgErro = useEpg((s) => s.erro);
+  const epgAtualizadoEm = useEpg((s) => s.atualizadoEm);
+  const historico = useHistorico((s) => s.itens.length);
 
   const noAr = canais.filter((c) => registros[c.id]?.s === 'no-ar').length;
   const temPadrao = playlists.some((p) => p.id === LISTA_PADRAO.id);
@@ -54,6 +64,45 @@ export default function Ajustes() {
               onValueChange={alternarMostrarForaDoAr}
               trackColor={{ true: cores.destaque, false: cores.borda }}
             />
+          }
+        />
+      </Secao>
+
+      <Secao titulo="Programação (Agora passando)">
+        <Linha
+          icone="calendar"
+          titulo="Mostrar programação"
+          direita={
+            <Switch
+              value={epgAtivo}
+              onValueChange={alternarEpg}
+              trackColor={{ true: cores.destaque, false: cores.borda }}
+            />
+          }
+        />
+        {epgAtivo && (
+          <Linha
+            icone="refresh"
+            titulo="Atualizar programação"
+            detalhe={epgCarregando ? 'baixando…' : epgErro ? 'falhou' : tempoRelativo(epgAtualizadoEm || undefined)}
+            onPress={() => useEpg.getState().atualizar({ forcar: true })}
+          />
+        )}
+      </Secao>
+
+      <Secao titulo="Histórico">
+        <Linha
+          icone="time"
+          titulo="Limpar “Continue assistindo”"
+          detalhe={`${historico} ${historico === 1 ? 'item' : 'itens'}`}
+          onPress={
+            historico
+              ? () =>
+                  Alert.alert('Limpar histórico?', 'Os canais recentes saem da aba Início.', [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Limpar', style: 'destructive', onPress: () => useHistorico.getState().limpar() },
+                  ])
+              : undefined
           }
         />
       </Secao>
