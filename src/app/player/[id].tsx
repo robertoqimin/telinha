@@ -18,6 +18,7 @@ import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { useCanais } from '../../hooks/useCanais';
 import { usePlaylists } from '../../store/playlists';
+import { useStatus } from '../../store/status';
 import { cores } from '../../theme';
 import { Channel } from '../../types';
 
@@ -105,6 +106,12 @@ function Player({ canal, posicao, total, onProximo, onAnterior }: PlayerProps) {
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+
+  // O que acontece no player também atualiza o indicador do canal.
+  useEffect(() => {
+    if (status === 'readyToPlay') useStatus.getState().marcar(canal.id, 'no-ar');
+    if (status === 'error') useStatus.getState().marcar(canal.id, 'fora-do-ar');
+  }, [status, canal.id]);
 
   // Barra superior: sempre visível em retrato; em paisagem some após alguns segundos.
   const [barraVisivel, setBarraVisivel] = useState(true);

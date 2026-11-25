@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { cores } from '../theme';
 
@@ -5,10 +7,17 @@ type Props = {
   categorias: { nome: string; total: number }[];
   selecionada: string | null;
   onSelecionar: (nome: string | null) => void;
+  /** Rótulo a exibir para cada valor (ex.: id da lista → nome da lista). */
+  rotulos?: Record<string, string>;
+  rotuloTodos?: string;
+  icone?: ComponentProps<typeof Ionicons>['name'];
 };
 
-export function GroupChips({ categorias, selecionada, onSelecionar }: Props) {
-  const itens = [{ nome: null as string | null, rotulo: 'Todos' }, ...categorias.map((c) => ({ nome: c.nome, rotulo: c.nome }))];
+export function GroupChips({ categorias, selecionada, onSelecionar, rotulos, rotuloTodos = 'Todos', icone }: Props) {
+  const itens = [
+    { valor: null as string | null, rotulo: rotuloTodos },
+    ...categorias.map((c) => ({ valor: c.nome, rotulo: rotulos?.[c.nome] ?? c.nome })),
+  ];
   return (
     <ScrollView
       horizontal
@@ -17,15 +26,16 @@ export function GroupChips({ categorias, selecionada, onSelecionar }: Props) {
       keyboardShouldPersistTaps="handled"
     >
       {itens.map((item) => {
-        const ativo = item.nome === selecionada;
+        const ativo = item.valor === selecionada;
         return (
           <Pressable
-            key={item.rotulo}
-            onPress={() => onSelecionar(item.nome)}
+            key={item.valor ?? '__todos'}
+            onPress={() => onSelecionar(item.valor)}
             style={[styles.chip, ativo && styles.chipAtivo]}
             accessibilityRole="button"
             accessibilityState={{ selected: ativo }}
           >
+            {icone ? <Ionicons name={icone} size={14} color={ativo ? '#fff' : cores.textoSecundario} /> : null}
             <Text style={[styles.texto, ativo && styles.textoAtivo]}>{item.rotulo}</Text>
           </Pressable>
         );
@@ -37,6 +47,9 @@ export function GroupChips({ categorias, selecionada, onSelecionar }: Props) {
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, gap: 8, paddingVertical: 4 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,

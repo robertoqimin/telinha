@@ -2,34 +2,48 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cores } from '../theme';
-import { Channel } from '../types';
+import { Channel, StatusCanal } from '../types';
 import { ChannelLogo } from './ChannelLogo';
+import { StatusDot } from './StatusDot';
 
-type Props = { canal: Channel; onPress: (canal: Channel) => void };
+type Props = {
+  canal: Channel;
+  status: StatusCanal;
+  /** Nome da lista, mostrado quando há mais de uma lista ativa. */
+  lista?: string;
+  onPress: (canal: Channel) => void;
+};
 
-export const ChannelRow = memo(function ChannelRow({ canal, onPress }: Props) {
+export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPress }: Props) {
+  const fora = status === 'fora-do-ar';
   return (
     <Pressable
       onPress={() => onPress(canal)}
-      style={({ pressed }) => [styles.linha, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.linha, fora && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Assistir ${canal.nome}`}
+      accessibilityLabel={`Assistir ${canal.nome}${fora ? ', fora do ar' : ''}`}
     >
-      <ChannelLogo uri={canal.logo} />
+      <View>
+        <ChannelLogo uri={canal.logo} />
+        <View style={styles.dot}>
+          <StatusDot status={status} />
+        </View>
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.nome} numberOfLines={1}>{canal.nome}</Text>
-        <Text style={styles.grupo} numberOfLines={1}>{canal.categorias.join(' · ')}</Text>
+        <Text style={styles.grupo} numberOfLines={1}>
+          {lista ? `${lista} · ` : ''}
+          {canal.categorias.join(' · ')}
+        </Text>
       </View>
-      <Ionicons name="play-circle" size={28} color={cores.destaque} />
+      <Ionicons name={fora ? 'alert-circle-outline' : 'play-circle'} size={28} color={fora ? cores.erro : cores.destaque} />
     </Pressable>
   );
 });
 
-export const ALTURA_LINHA = 68;
-
 const styles = StyleSheet.create({
   linha: {
-    height: ALTURA_LINHA - 8,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -39,6 +53,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cores.borda,
   },
+  dot: { position: 'absolute', right: -3, bottom: -3 },
   nome: { color: cores.texto, fontSize: 16, fontWeight: '600' },
   grupo: { color: cores.textoSecundario, fontSize: 13, marginTop: 2 },
 });

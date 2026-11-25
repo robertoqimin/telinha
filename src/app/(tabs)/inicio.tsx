@@ -6,7 +6,7 @@ import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelCard } from '../../components/ChannelCard';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/SkeletonList';
-import { useCanais, useCategorias } from '../../hooks/useCanais';
+import { useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
 import { abrirCanal } from '../../navegacao';
 import { usePlaylists } from '../../store/playlists';
 import { cores } from '../../theme';
@@ -16,7 +16,8 @@ const DESTAQUES = ['Notícias', 'Geral', 'Esportes', 'Infantil', 'Filmes', 'Mús
 const POR_CARROSSEL = 12;
 
 export default function Inicio() {
-  const canais = useCanais();
+  // Só canais que não estão fora do ar.
+  const canais = useCanaisVisiveis(null);
   const categorias = useCategorias(canais);
   const carregando = usePlaylists((s) => s.carregando);
   const iniciado = usePlaylists((s) => s.iniciado);

@@ -1,21 +1,121 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
-import { StyleSheet, Text, View } from 'react-native';
-import { EmptyState } from '../../components/EmptyState';
+import { router } from 'expo-router';
+import { ComponentProps, ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useCanais } from '../../hooks/useCanais';
+import { LISTA_PADRAO } from '../../sources/listasPadrao';
+import { usePlaylists } from '../../store/playlists';
+import { useStatus } from '../../store/status';
 import { cores } from '../../theme';
 
 export default function Ajustes() {
+  const playlists = usePlaylists((s) => s.playlists);
+  const restaurarPadrao = usePlaylists((s) => s.restaurarPadrao);
+  const canais = useCanais();
+  const registros = useStatus((s) => s.registros);
+  const verificando = useStatus((s) => s.verificando);
+  const feitos = useStatus((s) => s.feitos);
+  const total = useStatus((s) => s.total);
+  const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
+  const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
+
+  const noAr = canais.filter((c) => registros[c.id]?.s === 'no-ar').length;
+  const temPadrao = playlists.some((p) => p.id === LISTA_PADRAO.id);
+
   return (
-    <View style={{ flex: 1 }}>
-      <EmptyState
-        icone="list-outline"
-        titulo="Minhas listas"
-        texto="Adicionar e gerenciar listas IPTV chega na Fase 3."
-      />
-      <Text style={styles.versao}>Versão {Constants.expoConfig?.version ?? '—'}</Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Secao titulo="Listas">
+        <Linha
+          icone="list"
+          titulo="Minhas listas"
+          detalhe={`${playlists.length} ${playlists.length === 1 ? 'lista' : 'listas'}`}
+          onPress={() => router.push('/listas')}
+        />
+        <Linha icone="add-circle" titulo="Adicionar lista" onPress={() => router.push('/listas/adicionar')} />
+        {!temPadrao && (
+          <Linha icone="refresh-circle" titulo="Restaurar lista padrão" onPress={restaurarPadrao} />
+        )}
+      </Secao>
+
+      <Secao titulo="Canais">
+        <Linha
+          icone="pulse"
+          titulo="Verificar canais agora"
+          detalhe={verificando ? `${feitos}/${total}` : `${noAr} de ${canais.length} no ar`}
+          onPress={() => useStatus.getState().verificar(canais, { forcar: true })}
+        />
+        <Linha
+          icone="eye-off"
+          titulo="Mostrar canais fora do ar"
+          direita={
+            <Switch
+              value={mostrarForaDoAr}
+              onValueChange={alternarMostrarForaDoAr}
+              trackColor={{ true: cores.destaque, false: cores.borda }}
+            />
+          }
+        />
+      </Secao>
+
+      <Text style={styles.versao}>Telinha · versão {Constants.expoConfig?.version ?? '—'}</Text>
+    </ScrollView>
+  );
+}
+
+function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.secaoTitulo}>{titulo}</Text>
+      <View style={styles.grupo}>{children}</View>
     </View>
   );
 }
 
+type LinhaProps = {
+  icone: ComponentProps<typeof Ionicons>['name'];
+  titulo: string;
+  detalhe?: string;
+  direita?: ReactNode;
+  onPress?: () => void;
+};
+
+function Linha({ icone, titulo, detalhe, direita, onPress }: LinhaProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [styles.linha, pressed && { opacity: 0.6 }]}
+      accessibilityRole={onPress ? 'button' : undefined}
+    >
+      <Ionicons name={icone} size={20} color={cores.destaque} />
+      <Text style={styles.linhaTitulo}>{titulo}</Text>
+      {detalhe ? <Text style={styles.detalhe}>{detalhe}</Text> : null}
+      {direita ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} /> : null)}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  versao: { color: cores.textoSecundario, textAlign: 'center', padding: 16, fontSize: 12 },
+  container: { padding: 16, gap: 24 },
+  secaoTitulo: { color: cores.textoSecundario, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginLeft: 4 },
+  grupo: {
+    borderRadius: 14,
+    backgroundColor: cores.superficie,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: cores.borda,
+    overflow: 'hidden',
+  },
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: cores.borda,
+  },
+  linhaTitulo: { color: cores.texto, fontSize: 16, flex: 1 },
+  detalhe: { color: cores.textoSecundario, fontSize: 14 },
+  versao: { color: cores.textoSecundario, textAlign: 'center', fontSize: 12 },
 });
