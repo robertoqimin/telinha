@@ -52,6 +52,35 @@ export function useCategorias(canais: Channel[]): { nome: string; total: number 
   }, [canais]);
 }
 
+const idBase = (c: Pick<Channel, 'epgId'>) => c.epgId?.replace(/@.*$/, '').toLowerCase();
+const nomeBase = (c: Pick<Channel, 'nome'>) => normalizar(c.nome).replace(/[^a-z0-9]/g, '');
+
+/**
+ * "O mesmo canal" em outra lista ou feed: mesmo tvg-id (sem o feed, ex.: "Band.br")
+ * ou mesmo nome normalizado (ex.: um canal avulso chamado "Band").
+ */
+export function mesmoCanal(a: Pick<Channel, 'epgId' | 'nome'>, b: Pick<Channel, 'epgId' | 'nome'>): boolean {
+  const ia = idBase(a);
+  if (ia && ia === idBase(b)) return true;
+  const na = nomeBase(a);
+  return na.length > 1 && na === nomeBase(b);
+}
+
+/** Outros links do mesmo canal, os que estão no ar primeiro. Fora do ar ficam de fora. */
+export function useReservas(canal: Channel | undefined): Channel[] {
+  const canais = useCanais();
+  const registros = useStatus((s) => s.registros);
+  return useMemo(() => {
+    if (!canal) return [];
+    const peso = (c: Channel) => (registros[c.id]?.s === 'no-ar' ? 0 : 1);
+    return canais
+      .filter((c) => c.id !== canal.id && c.url !== canal.url && mesmoCanal(canal, c) && registros[c.id]?.s !== 'fora-do-ar')
+      .sort((a, b) => peso(a) - peso(b));
+    // Os status mudam durante a reprodução; a lista de reservas é calculada ao abrir o canal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canal, canais]);
+}
+
 export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }

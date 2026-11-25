@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEvent } from 'expo';
+import { useEvent, useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoSource, VideoView } from 'expo-video';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import {
   Directions,
@@ -16,7 +16,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
-import { useCanais } from '../../hooks/useCanais';
+import { useCanais, useReservas } from '../../hooks/useCanais';
+import { useAgoraPassando } from '../../store/epg';
+import { useEhFavorito, useFavoritos } from '../../store/favoritos';
+import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { cores } from '../../theme';
@@ -33,6 +36,7 @@ export default function PlayerScreen() {
   // Sem fila (ex.: aberto por link), usa todos os canais.
   const fila = useMemo(() => (filaSalva.length ? filaSalva : canais.map((c) => c.id)), [filaSalva, canais]);
   const canal = useMemo(() => canais.find((c) => c.id === id), [canais, id]);
+  const reservas = useReservas(canal);
   const posicao = fila.indexOf(id);
 
   // Libera a rotação só no player; as abas continuam em retrato.
@@ -73,6 +77,7 @@ export default function PlayerScreen() {
     <Player
       key={canal.id}
       canal={canal}
+      reservas={reservas}
       posicao={posicao}
       total={fila.length}
       onProximo={() => trocar(1)}
@@ -83,35 +88,75 @@ export default function PlayerScreen() {
 
 type PlayerProps = {
   canal: Channel;
+  /** Outros links do mesmo canal, tentados em ordem se o principal falhar. */
+  reservas: Channel[];
   posicao: number;
   total: number;
   onProximo: () => void;
   onAnterior: () => void;
 };
 
-function fonteDo(canal: Channel): VideoSource {
+function fonteDo(canal: Channel, nome: string): VideoSource {
   return {
     uri: canal.url,
     contentType: 'hls',
     headers: canal.headers,
-    metadata: { title: canal.nome, artwork: canal.logo },
+    metadata: { title: nome, artwork: canal.logo },
   };
 }
 
-function Player({ canal, posicao, total, onProximo, onAnterior }: PlayerProps) {
+function hora(ms: number) {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: PlayerProps) {
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const favorito = useEhFavorito(canal.id);
+  const { atual, proximo } = useAgoraPassando(canal);
+  const nomesDasListas = usePlaylists((s) => s.playlists);
 
-  const player = useVideoPlayer(fonteDo(canal), (p) => {
+  // Fonte tocando agora: o link principal ou um link reserva.
+  const [fonte, setFonte] = useState(canal);
+  const [semMaisReservas, setSemMaisReservas] = useState(false);
+  const fonteAtual = useRef(canal);
+  const tentativa = useRef(0);
+  const registrado = useRef(false);
+  const usandoReserva = fonte.id !== canal.id;
+  const listaDaReserva = nomesDasListas.find((p) => p.id === fonte.playlistId)?.nome;
+
+  const player = useVideoPlayer(fonteDo(canal, canal.nome), (p) => {
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
 
-  // O que acontece no player também atualiza o indicador do canal.
-  useEffect(() => {
-    if (status === 'readyToPlay') useStatus.getState().marcar(canal.id, 'no-ar');
-    if (status === 'error') useStatus.getState().marcar(canal.id, 'fora-do-ar');
-  }, [status, canal.id]);
+  // Reage só a mudanças reais de status (um efeito rodaria de novo ao trocar de fonte).
+  useEventListener(player, 'statusChange', ({ status: novo }) => {
+    const atualFonte = fonteAtual.current;
+    if (novo === 'readyToPlay') {
+      useStatus.getState().marcar(atualFonte.id, 'no-ar');
+      // Entra em "Continue assistindo" quando o canal realmente começa a tocar.
+      if (!registrado.current) {
+        registrado.current = true;
+        useHistorico.getState().registrar('canal', canal.id);
+      }
+    }
+    if (novo === 'error') {
+      useStatus.getState().marcar(atualFonte.id, 'fora-do-ar');
+      // Link reserva: o mesmo canal em outra lista (ou outro feed) assume.
+      const reserva = reservas[tentativa.current];
+      if (reserva) {
+        tentativa.current += 1;
+        fonteAtual.current = reserva;
+        setFonte(reserva);
+        player.replace(fonteDo(reserva, canal.nome));
+        player.play();
+      } else {
+        setSemMaisReservas(true);
+      }
+    }
+  });
 
   // Barra superior: sempre visível em retrato; em paisagem some após alguns segundos.
   const [barraVisivel, setBarraVisivel] = useState(true);
@@ -144,7 +189,11 @@ function Player({ canal, posicao, total, onProximo, onAnterior }: PlayerProps) {
   const gestos = useSimultaneousGestures(paraCima, paraBaixo, toque);
 
   function tentarDeNovo() {
-    player.replace(fonteDo(canal));
+    tentativa.current = 0;
+    fonteAtual.current = canal;
+    setFonte(canal);
+    setSemMaisReservas(false);
+    player.replace(fonteDo(canal, canal.nome));
     player.play();
   }
 
@@ -160,19 +209,24 @@ function Player({ canal, posicao, total, onProximo, onAnterior }: PlayerProps) {
           fullscreenOptions={{ enable: true }}
         />
 
-        {status === 'loading' && (
+        {(status === 'loading' || (status === 'error' && !semMaisReservas)) && (
           <View style={styles.sobreposicao} pointerEvents="none">
             <ChannelLogo uri={canal.logo} tamanho={72} />
             <ActivityIndicator size="large" color={cores.texto} />
-            <Text style={styles.textoClaro}>Carregando {canal.nome}…</Text>
+            <Text style={styles.textoClaro}>
+              {usandoReserva ? 'Tentando link reserva…' : `Carregando ${canal.nome}…`}
+            </Text>
           </View>
         )}
 
-        {status === 'error' && (
+        {semMaisReservas && (
           <View style={[styles.sobreposicao, { backgroundColor: cores.fundo }]}>
             <Ionicons name="cloud-offline-outline" size={56} color={cores.textoSecundario} />
             <Text style={styles.erroTitulo}>Canal indisponível</Text>
-            <Text style={styles.erroTexto}>{canal.nome} não está respondendo agora.</Text>
+            <Text style={styles.erroTexto}>
+              {canal.nome} não está respondendo agora
+              {reservas.length ? ` (tentamos ${reservas.length + 1} links).` : '.'}
+            </Text>
             <View style={styles.botoes}>
               <Pressable style={[styles.botao, styles.botaoSecundario]} onPress={tentarDeNovo}>
                 <Text style={styles.botaoTexto}>Tentar de novo</Text>
@@ -188,17 +242,36 @@ function Player({ canal, posicao, total, onProximo, onAnterior }: PlayerProps) {
 
         {mostrarBarra && (
           <SafeAreaView style={styles.topo} edges={['top', 'left', 'right']} pointerEvents="box-none">
-            <Pressable onPress={() => router.back()} style={styles.voltar} accessibilityLabel="Fechar player" hitSlop={12}>
+            <Pressable onPress={() => router.back()} style={styles.botaoRedondo} accessibilityLabel="Fechar player" hitSlop={12}>
               <Ionicons name="chevron-down" size={26} color="#fff" />
             </Pressable>
-            <View style={{ flexShrink: 1 }} pointerEvents="none">
+            <View style={{ flex: 1 }} pointerEvents="none">
               <Text style={styles.titulo} numberOfLines={1}>{canal.nome}</Text>
-              {total > 1 && (
+              {atual ? (
+                <Text style={styles.subtitulo} numberOfLines={1}>
+                  <Text style={{ color: cores.noAr, fontWeight: '600' }}>Agora: </Text>
+                  {atual.titulo}
+                  {proximo ? `  ·  ${hora(proximo.inicio)} ${proximo.titulo}` : ''}
+                </Text>
+              ) : total > 1 ? (
                 <Text style={styles.subtitulo}>
                   {posicao + 1} de {total} · deslize ↑↓ para trocar
                 </Text>
+              ) : null}
+              {usandoReserva && status === 'readyToPlay' && (
+                <Text style={styles.reserva} numberOfLines={1}>
+                  Link reserva{listaDaReserva ? ` · ${listaDaReserva}` : ''}
+                </Text>
               )}
             </View>
+            <Pressable
+              onPress={() => useFavoritos.getState().alternar(canal.id)}
+              style={styles.botaoRedondo}
+              accessibilityLabel={favorito ? 'Remover dos favoritos' : 'Favoritar'}
+              hitSlop={12}
+            >
+              <Ionicons name={favorito ? 'star' : 'star-outline'} size={22} color={favorito ? cores.favorito : '#fff'} />
+            </Pressable>
           </SafeAreaView>
         )}
       </View>
@@ -236,7 +309,8 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 8,
   },
-  voltar: { backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, padding: 6 },
+  botaoRedondo: { backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, padding: 6 },
   titulo: { color: '#fff', fontSize: 16, fontWeight: '600', textShadowColor: '#000', textShadowRadius: 4 },
   subtitulo: { color: '#ddd', fontSize: 12, textShadowColor: '#000', textShadowRadius: 4 },
+  reserva: { color: cores.favorito, fontSize: 11, fontWeight: '600', marginTop: 2 },
 });
