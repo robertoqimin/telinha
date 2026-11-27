@@ -4,15 +4,19 @@ import { ReactNode, useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelCard } from '../../components/ChannelCard';
+import { MidiaCard } from '../../components/MidiaCard';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
-import { abrirCanal } from '../../navegacao';
+import { abrirCanal, abrirMidia } from '../../navegacao';
+import { useBiblioteca } from '../../store/biblioteca';
 import { useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { cores } from '../../theme';
-import { Channel } from '../../types';
+import { Channel, Midia } from '../../types';
+
+type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia };
 
 // Categorias mostradas primeiro na Início, se existirem.
 const DESTAQUES = ['Notícias', 'Geral', 'Esportes', 'Infantil', 'Filmes', 'Música'];
@@ -25,6 +29,7 @@ export default function Inicio() {
   const categorias = useCategorias(canais);
   const favoritosIds = useFavoritos((s) => s.ids);
   const historico = useHistorico((s) => s.itens);
+  const midias = useBiblioteca((s) => s.midias);
   const carregando = usePlaylists((s) => s.carregando);
   const iniciado = usePlaylists((s) => s.iniciado);
   const erro = usePlaylists((s) => s.erro);
@@ -36,14 +41,24 @@ export default function Inicio() {
     () => favoritosIds.map((id) => porId.get(id)).filter((c): c is Channel => !!c),
     [favoritosIds, porId],
   );
-  const continuar = useMemo(
-    () =>
-      historico
-        .filter((i) => i.tipo === 'canal')
-        .map((i) => porId.get(i.refId))
-        .filter((c): c is Channel => !!c)
-        .slice(0, POR_CARROSSEL),
-    [historico, porId],
+  // Canais e vídeos, do mais recente para o mais antigo.
+  const continuar = useMemo(() => {
+    const midiaPorId = new Map(midias.map((m) => [m.id, m]));
+    const itens: ItemContinuar[] = [];
+    for (const i of historico) {
+      if (i.tipo === 'canal') {
+        const canal = porId.get(i.refId);
+        if (canal) itens.push({ tipo: 'canal', canal });
+      } else {
+        const midia = midiaPorId.get(i.refId);
+        if (midia) itens.push({ tipo: 'midia', midia });
+      }
+    }
+    return itens.slice(0, POR_CARROSSEL);
+  }, [historico, porId, midias]);
+  const canaisContinuar = useMemo(
+    () => continuar.flatMap((i) => (i.tipo === 'canal' ? [i.canal] : [])),
+    [continuar],
   );
 
   const secoes = useMemo(() => {
@@ -75,7 +90,26 @@ export default function Inicio() {
       <AvisoTopo texto={aviso} />
 
       {continuar.length > 0 && (
-        <Carrossel titulo="Continue assistindo" icone="time" canais={continuar} />
+        <View style={styles.secao}>
+          <View style={styles.cabecalho}>
+            <Ionicons name="time" size={16} color={cores.destaque} />
+            <Text style={styles.titulo}>Continue assistindo</Text>
+          </View>
+          <FlatList
+            horizontal
+            data={continuar}
+            keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.midia.id)}
+            renderItem={({ item }) =>
+              item.tipo === 'canal' ? (
+                <ChannelCard canal={item.canal} onPress={(c) => abrirCanal(c, canaisContinuar)} />
+              ) : (
+                <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
+              )
+            }
+            contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}
+            showsHorizontalScrollIndicator={false}
+          />
+        </View>
       )}
 
       {favoritos.length > 0 ? (
