@@ -32,6 +32,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 
 ## Listas
 - [ ] Adicionar por URL (lista de Portugal): prévia → Adicionar → canais aparecem
+- [ ] Ler QR code (`docs/qr-lista-portugal.png`): pede permissão da câmera, preenche o link e mostra a prévia
+- [ ] QR code sem link (ex.: um texto qualquer): aviso na tela, câmera continua aberta
 - [ ] Adicionar por arquivo `.m3u`
 - [ ] URL inválida / que não é lista: mensagem de erro clara
 - [ ] Renomear, ativar/desativar, atualizar, verificar

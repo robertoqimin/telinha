@@ -17,7 +17,8 @@ Cerca de 5 minutos, na ordem problema → uso → diferenciais. Ensaiar **2 veze
    - assista uns segundos de 2 canais para aparecer o "Continue assistindo";
    - deixe um vídeo curto (MP4) na Biblioteca, assistido até a metade;
    - deixe **outro MP4** no celular, fora do app, para importar ao vivo;
-   - copie o link da lista de Portugal (abaixo) para colar na hora.
+   - deixe o `docs/qr-lista-portugal.png` aberto no notebook e copie o link da lista de Portugal, como plano B;
+   - abra o leitor de QR uma vez antes, para o celular já ter dado permissão à câmera.
 4. Celular carregado, brilho no máximo, modo "Não perturbe" ligado e roteador do celular pronto como plano B.
 
 ## Canais da demo
@@ -55,7 +56,8 @@ Na hora de apresentar, evite canais de filmes e esportes pagos que aparecem na l
 
 **4. Adicionar lista (1 min)**
 - Ajustes → Minhas listas → **+**.
-- Cole `https://iptv-org.github.io/iptv/countries/pt.m3u`, dê o nome "Portugal" e veja a **prévia** ("72 canais, N categorias").
+- Toque em **Ler QR code** e aponte para o [QR da lista de Portugal](qr-lista-portugal.png), aberto no notebook ou impresso. O link é preenchido e a **prévia** aparece sozinha ("72 canais, N categorias"). Dê o nome "Portugal".
+- Plano B: cole `https://iptv-org.github.io/iptv/countries/pt.m3u` no campo do link e toque em Validar.
 - Toque em **Adicionar**: os canais aparecem na aba Canais, com o chip da lista, e a verificação roda em segundo plano.
 - Em Minhas listas, **deslize a lista para a esquerda** para mostrar o Excluir, mas não exclua.
 
