@@ -9,9 +9,12 @@ import { useEpgAutomatico } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
 import { useHistorico } from '../store/historico';
 import { usePlaylists } from '../store/playlists';
-import { cores } from '../theme';
+import { cores, useTema, useTemaAtual, useTemaDoSistema } from '../theme';
 
 export default function RootLayout() {
+  useTemaAtual();
+  useTemaDoSistema();
+  const esquema = useTema((s) => s.esquema);
   const iniciar = usePlaylists((s) => s.iniciar);
   const prontos = usePlaylists((s) => s.iniciado && !s.carregando);
   useVerificacaoAutomatica();
@@ -25,11 +28,12 @@ export default function RootLayout() {
     useFavoritos.getState().carregar();
     useHistorico.getState().carregar();
     useBiblioteca.getState().carregar();
+    useTema.getState().carregar();
   }, [iniciar]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
-      <StatusBar style="light" />
+      <StatusBar style={esquema === 'claro' ? 'dark' : 'light'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: cores.fundo },

@@ -6,7 +6,7 @@
     "scheme": "telinha",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#0E1116",
     "ios": {
       "supportsTablet": true,
