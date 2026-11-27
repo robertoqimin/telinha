@@ -34,3 +34,21 @@ export type Playlist = {
   totalCanais: number;
   atualizadaEm?: number;
 };
+
+/** Vídeo ou áudio importado para a biblioteca (fica na pasta do app). */
+export type Midia = {
+  id: string;
+  nome: string;
+  tipo: 'video' | 'audio';
+  /** Nome do arquivo dentro da pasta da biblioteca (o caminho completo muda entre instalações no iPhone). */
+  arquivo: string;
+  miniatura?: string;
+  extensao: string;
+  tamanho: number;
+  /** Em segundos; 0 enquanto não for conhecida. */
+  duracao: number;
+  /** Onde a pessoa parou, em segundos. */
+  posicao: number;
+  adicionadaEm: number;
+  assistidaEm?: number;
+};

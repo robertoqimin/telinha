@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
+import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
 import { useHistorico } from '../store/historico';
@@ -23,6 +24,7 @@ export default function RootLayout() {
     iniciar();
     useFavoritos.getState().carregar();
     useHistorico.getState().carregar();
+    useBiblioteca.getState().carregar();
   }, [iniciar]);
 
   return (
@@ -37,6 +39,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="player/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="midia/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="listas/index" options={{ title: 'Minhas listas' }} />
         <Stack.Screen name="listas/adicionar" options={{ title: 'Adicionar lista', presentation: 'modal' }} />
       </Stack>
