@@ -11,9 +11,16 @@ import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '../../tempo';
-import { cores } from '../../theme';
+import { cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
+
+const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: 'phone-portrait' | 'sunny' | 'moon' }[] = [
+  { id: 'sistema', rotulo: 'Igual ao celular', icone: 'phone-portrait' },
+  { id: 'claro', rotulo: 'Claro', icone: 'sunny' },
+  { id: 'escuro', rotulo: 'Escuro', icone: 'moon' },
+];
 
 export default function Ajustes() {
+  useTemaAtual();
   const playlists = usePlaylists((s) => s.playlists);
   const restaurarPadrao = usePlaylists((s) => s.restaurarPadrao);
   const canais = useCanais();
@@ -30,6 +37,7 @@ export default function Ajustes() {
   const epgErro = useEpg((s) => s.erro);
   const epgAtualizadoEm = useEpg((s) => s.atualizadoEm);
   const historico = useHistorico((s) => s.itens.length);
+  const preferenciaTema = useTema((s) => s.preferencia);
   const totalMidias = useBiblioteca((s) => s.midias.length);
   const espaco = useEspacoBiblioteca();
 
@@ -49,6 +57,21 @@ export default function Ajustes() {
         {!temPadrao && (
           <Linha icone="refresh-circle" titulo="Restaurar lista padrão" onPress={restaurarPadrao} />
         )}
+      </Secao>
+
+      <Secao titulo="Aparência">
+        {OPCOES_TEMA.map((o) => (
+          <Linha
+            key={o.id}
+            icone={o.icone}
+            titulo={o.rotulo}
+            onPress={() => useTema.getState().definir(o.id)}
+            selecionado={preferenciaTema === o.id}
+            direita={
+              preferenciaTema === o.id ? <Ionicons name="checkmark" size={20} color={cores.destaque} /> : <View />
+            }
+          />
+        ))}
       </Secao>
 
       <Secao titulo="Canais">
@@ -142,6 +165,7 @@ export default function Ajustes() {
 }
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  useTemaAtual();
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.secaoTitulo}>{titulo}</Text>
@@ -157,15 +181,19 @@ type LinhaProps = {
   direita?: ReactNode;
   onPress?: () => void;
   perigo?: boolean;
+  /** Opção escolhida numa lista de opções (leitor de tela). */
+  selecionado?: boolean;
 };
 
-function Linha({ icone, titulo, detalhe, direita, onPress, perigo }: LinhaProps) {
+function Linha({ icone, titulo, detalhe, direita, onPress, perigo, selecionado }: LinhaProps) {
+  useTemaAtual();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.linha, pressed && { opacity: 0.6 }]}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={selecionado !== undefined ? 'radio' : onPress ? 'button' : undefined}
+      accessibilityState={selecionado !== undefined ? { checked: selecionado } : undefined}
     >
       <Ionicons name={icone} size={20} color={perigo ? cores.erro : cores.destaque} />
       <Text style={[styles.linhaTitulo, perigo && { color: cores.erro }, perigo && !onPress && { opacity: 0.5 }]}>{titulo}</Text>
@@ -175,7 +203,7 @@ function Linha({ icone, titulo, detalhe, direita, onPress, perigo }: LinhaProps)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 24 },
   secaoTitulo: { color: cores.textoSecundario, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginLeft: 4 },
   grupo: {
@@ -197,4 +225,4 @@ const styles = StyleSheet.create({
   linhaTitulo: { color: cores.texto, fontSize: 16, flex: 1 },
   detalhe: { color: cores.textoSecundario, fontSize: 14 },
   versao: { color: cores.textoSecundario, textAlign: 'center', fontSize: 12 },
-});
+}));
