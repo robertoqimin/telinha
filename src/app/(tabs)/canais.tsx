@@ -26,6 +26,7 @@ export default function Canais() {
   const registros = useStatus((s) => s.registros);
   const verificando = useStatus((s) => s.verificando);
   const feitos = useStatus((s) => s.feitos);
+  const semInternet = useStatus((s) => s.semInternet);
   const total = useStatus((s) => s.total);
   const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
   const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
@@ -101,7 +102,7 @@ export default function Canais() {
       <View style={styles.resumo}>
         <Text style={styles.contagem}>
           {filtrados.length} {filtrados.length === 1 ? 'canal' : 'canais'}
-          {verificando ? ` · verificando ${feitos}/${total}` : ''}
+          {verificando ? ` · verificando ${feitos}/${total}` : semInternet ? ' · sem internet, verificação pausada' : ''}
         </Text>
         {foraDoAr > 0 && (
           <Pressable onPress={alternarMostrarForaDoAr} hitSlop={8}>

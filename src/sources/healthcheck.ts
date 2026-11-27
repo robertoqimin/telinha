@@ -25,6 +25,23 @@ export async function verificarStream(canal: Pick<Channel, 'url' | 'headers'>): 
   }
 }
 
+/**
+ * Confere se o celular está com internet, para não confundir "sem rede" com "canal fora do ar".
+ * Usa o mesmo site da lista padrão (GitHub Pages).
+ */
+export async function temInternet(): Promise<boolean> {
+  const controle = new AbortController();
+  const timer = setTimeout(() => controle.abort(), TIMEOUT_MS);
+  try {
+    const resp = await fetch('https://iptv-org.github.io/', { method: 'HEAD', signal: controle.signal });
+    return resp.status > 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Roda tarefas com no máximo `limite` ao mesmo tempo. */
 export async function emLotes<T>(
   itens: T[],

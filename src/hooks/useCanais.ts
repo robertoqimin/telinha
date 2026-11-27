@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { AppState } from 'react-native';
 import { selecionarCanais, usePlaylists } from '../store/playlists';
 import { useStatus } from '../store/status';
 import { Channel } from '../types';
@@ -12,6 +13,11 @@ export function useVerificacaoAutomatica() {
   useEffect(() => {
     if (!iniciado || carregando || !statusCarregado || !canais.length) return;
     useStatus.getState().verificar(canais);
+    // Ao voltar para o app (ex.: a internet voltou), confere os canais vencidos ou pendentes.
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active' && !useStatus.getState().verificando) useStatus.getState().verificar(canais);
+    });
+    return () => sub.remove();
   }, [canais, iniciado, carregando, statusCarregado]);
 }
 
