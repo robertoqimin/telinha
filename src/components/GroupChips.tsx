@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 type Props = {
   categorias: { nome: string; total: number }[];
@@ -14,6 +14,7 @@ type Props = {
 };
 
 export function GroupChips({ categorias, selecionada, onSelecionar, rotulos, rotuloTodos = 'Todos', icone }: Props) {
+  useTemaAtual();
   const itens = [
     { valor: null as string | null, rotulo: rotuloTodos },
     ...categorias.map((c) => ({ valor: c.nome, rotulo: rotulos?.[c.nome] ?? c.nome })),
@@ -44,7 +45,7 @@ export function GroupChips({ categorias, selecionada, onSelecionar, rotulos, rot
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { paddingHorizontal: 16, gap: 8, paddingVertical: 4 },
   chip: {
     flexDirection: 'row',
@@ -60,4 +61,4 @@ const styles = StyleSheet.create({
   chipAtivo: { backgroundColor: cores.destaque, borderColor: cores.destaque },
   texto: { color: cores.textoSecundario, fontSize: 14, fontWeight: '500' },
   textoAtivo: { color: '#fff' },
-});
+}));

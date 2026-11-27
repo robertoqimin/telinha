@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { cores } from '../theme';
+import { escuro as cores } from '../theme';
 
 type Props = {
   visivel: boolean;

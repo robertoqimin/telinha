@@ -11,10 +11,11 @@ import { normalizar, useCanais, useCanaisVisiveis, useCategorias } from '../../h
 import { abrirCanal } from '../../navegacao';
 import { usePlaylists } from '../../store/playlists';
 import { statusDe, useStatus } from '../../store/status';
-import { cores } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel } from '../../types';
 
 export default function Canais() {
+  useTemaAtual();
   const todos = useCanais();
   const playlists = usePlaylists((s) => s.playlists);
   const carregando = usePlaylists((s) => s.carregando);
@@ -152,7 +153,7 @@ export default function Canais() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   busca: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,4 +179,4 @@ const styles = StyleSheet.create({
   contagem: { color: cores.textoSecundario, fontSize: 12 },
   link: { color: cores.destaque, fontSize: 12, fontWeight: '600' },
   item: { paddingHorizontal: 16, paddingVertical: 4 },
-});
+}));

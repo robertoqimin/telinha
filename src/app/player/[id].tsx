@@ -22,12 +22,14 @@ import { useEhFavorito, useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
-import { cores } from '../../theme';
+import { escuro as cores, useTemaAtual } from '../../theme';
 import { Channel } from '../../types';
 
 const TEMPO_BARRA_MS = 3000;
 
 export default function PlayerScreen() {
+  // O player é sempre escuro; só a tela de "não encontrado" segue o tema.
+  const tema = useTemaAtual();
   const { id } = useLocalSearchParams<{ id: string }>();
   const canais = useCanais();
   const iniciado = usePlaylists((s) => s.iniciado);
@@ -59,7 +61,7 @@ export default function PlayerScreen() {
 
   if (!canal) {
     return (
-      <SafeAreaView style={styles.tela}>
+      <SafeAreaView style={[styles.tela, { backgroundColor: tema.fundo }]}>
         {iniciado ? (
           <EmptyState
             icone="alert-circle-outline"
@@ -67,7 +69,7 @@ export default function PlayerScreen() {
             acao={{ rotulo: 'Voltar', onPress: () => router.back() }}
           />
         ) : (
-          <ActivityIndicator style={{ flex: 1 }} size="large" color={cores.texto} />
+          <ActivityIndicator style={{ flex: 1 }} size="large" color={tema.texto} />
         )}
       </SafeAreaView>
     );

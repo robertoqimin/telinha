@@ -13,7 +13,7 @@ import { useBiblioteca } from '../../store/biblioteca';
 import { useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
-import { cores } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel, Midia } from '../../types';
 
 type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia };
@@ -23,6 +23,7 @@ const DESTAQUES = ['Notícias', 'Geral', 'Esportes', 'Infantil', 'Filmes', 'Mús
 const POR_CARROSSEL = 12;
 
 export default function Inicio() {
+  useTemaAtual();
   const todos = useCanais();
   // Nas categorias, só canais que não estão fora do ar.
   const canais = useCanaisVisiveis(null);
@@ -142,6 +143,7 @@ type CarrosselProps = {
 };
 
 function Carrossel({ titulo, canais, total, icone }: CarrosselProps) {
+  useTemaAtual();
   return (
     <View style={styles.secao}>
       <View style={styles.cabecalho}>
@@ -161,7 +163,7 @@ function Carrossel({ titulo, canais, total, icone }: CarrosselProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 20 },
   secao: { gap: 10 },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
@@ -182,4 +184,4 @@ const styles = StyleSheet.create({
   dicaTexto: { color: cores.textoSecundario, flex: 1, fontSize: 14 },
   verTodos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 },
   verTodosTexto: { color: cores.destaque, fontSize: 15, fontWeight: '600' },
-});
+}));

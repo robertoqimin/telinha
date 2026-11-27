@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 type Props = {
   visivel: boolean;
@@ -12,6 +12,7 @@ type Props = {
 
 /** Caixa para digitar um nome (o Alert.prompt só existe no iPhone). */
 export function PedirNome({ visivel, titulo, valorInicial, onConfirmar, onFechar }: Props) {
+  useTemaAtual();
   return (
     <Modal visible={visivel} transparent animationType="fade" onRequestClose={onFechar}>
       {visivel ? (
@@ -22,6 +23,7 @@ export function PedirNome({ visivel, titulo, valorInicial, onConfirmar, onFechar
 }
 
 function Conteudo({ titulo, valorInicial, onConfirmar, onFechar }: Omit<Props, 'visivel'>) {
+  useTemaAtual();
   const [nome, setNome] = useState(valorInicial);
   const confirmar = () => {
     if (nome.trim()) onConfirmar(nome.trim());
@@ -55,8 +57,8 @@ function Conteudo({ titulo, valorInicial, onConfirmar, onFechar }: Omit<Props, '
   );
 }
 
-const styles = StyleSheet.create({
-  fundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: 24 },
+const styles = criarEstilos((cores) => ({
+  fundo: { flex: 1, backgroundColor: cores.veu, justifyContent: 'center', padding: 24 },
   caixa: { backgroundColor: cores.superficie, borderRadius: 14, padding: 18, gap: 14 },
   titulo: { color: cores.texto, fontSize: 17, fontWeight: '600' },
   input: {
@@ -73,4 +75,4 @@ const styles = StyleSheet.create({
   botao: { paddingVertical: 6 },
   cancelar: { color: cores.textoSecundario, fontSize: 15, fontWeight: '600' },
   ok: { color: cores.destaque, fontSize: 15, fontWeight: '600' },
-});
+}));

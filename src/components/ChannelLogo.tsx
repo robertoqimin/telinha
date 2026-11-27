@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { cores } from '../theme';
+import { View } from 'react-native';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 export function ChannelLogo({ uri, tamanho = 44 }: { uri?: string; tamanho?: number }) {
+  useTemaAtual();
   const [falhou, setFalhou] = useState(false);
   const estilo = [styles.caixa, { width: tamanho, height: tamanho }];
   if (!uri || falhou) {
@@ -29,7 +30,7 @@ export function ChannelLogo({ uri, tamanho = 44 }: { uri?: string; tamanho?: num
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   caixa: {
     borderRadius: 8,
     backgroundColor: cores.borda,
@@ -37,4 +38,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-});
+}));

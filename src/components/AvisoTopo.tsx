@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
-import { cores } from '../theme';
+import { Text, View } from 'react-native';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 /** Faixa de aviso não bloqueante, ex.: sem internet mas com canais em cache. */
 export function AvisoTopo({ texto }: { texto?: string }) {
+  useTemaAtual();
   if (!texto) return null;
   return (
     <View style={styles.faixa} accessibilityRole="alert">
@@ -13,7 +14,7 @@ export function AvisoTopo({ texto }: { texto?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   faixa: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -22,7 +23,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     padding: 10,
     borderRadius: 10,
-    backgroundColor: '#3A2A12',
+    backgroundColor: cores.avisoFundo,
   },
   texto: { color: cores.texto, fontSize: 13, flex: 1 },
-});
+}));

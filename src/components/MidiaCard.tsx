@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatarDuracao, uriDoArquivo } from '../store/biblioteca';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Midia } from '../types';
 
 type Props = {
@@ -16,6 +16,7 @@ type Props = {
 
 /** Miniatura, duração e barra de progresso de um vídeo ou áudio da biblioteca. */
 export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, variante = 'grade' }: Props) {
+  useTemaAtual();
   const progresso = midia.duracao > 0 ? Math.min(1, midia.posicao / midia.duracao) : 0;
   const restante = midia.duracao > 0 && midia.posicao > 0 ? midia.duracao - midia.posicao : 0;
 
@@ -58,7 +59,7 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
   );
 });
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   cartao: { flex: 1, gap: 6 },
   carrossel: { flex: 0, width: 168 },
   capa: {
@@ -85,4 +86,4 @@ const styles = StyleSheet.create({
   barraCheia: { height: 3, backgroundColor: cores.erro },
   nome: { color: cores.texto, fontSize: 13, fontWeight: '500' },
   detalhe: { color: cores.textoSecundario, fontSize: 11, marginTop: -3 },
-});
+}));

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
-import { cores } from '../theme';
+import { Animated, View } from 'react-native';
+import { criarEstilos, useTemaAtual } from '../theme';
 
 /** Esqueleto da lista enquanto os canais carregam: nunca tela branca. */
 export function SkeletonList({ linhas = 8 }: { linhas?: number }) {
+  useTemaAtual();
   const [opacidade] = useState(() => new Animated.Value(0.4));
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export function SkeletonList({ linhas = 8 }: { linhas?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 8 },
   linha: {
     height: 60,
@@ -45,4 +46,4 @@ const styles = StyleSheet.create({
   },
   logo: { width: 44, height: 44, borderRadius: 8, backgroundColor: cores.borda },
   barra: { height: 14, borderRadius: 4, backgroundColor: cores.borda },
-});
+}));

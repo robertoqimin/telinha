@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 export function Campo({ rotulo, ...props }: TextInputProps & { rotulo: string }) {
+  useTemaAtual();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.rotulo}>{rotulo}</Text>
@@ -22,7 +23,10 @@ type BotaoProps = {
 };
 
 export function Botao({ rotulo, onPress, icone, variante = 'primario', carregando, desativado }: BotaoProps) {
+  useTemaAtual();
   const inativo = desativado || carregando;
+  // Secundário fica sobre a superfície: o texto segue o tema.
+  const corTexto = variante === 'secundario' ? cores.texto : '#fff';
   return (
     <Pressable
       onPress={onPress}
@@ -37,11 +41,11 @@ export function Botao({ rotulo, onPress, icone, variante = 'primario', carregand
       accessibilityState={{ disabled: inativo, busy: carregando }}
     >
       {carregando ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={corTexto} />
       ) : (
         <>
-          {icone ? <Ionicons name={icone} size={18} color="#fff" /> : null}
-          <Text style={styles.botaoTexto}>{rotulo}</Text>
+          {icone ? <Ionicons name={icone} size={18} color={corTexto} /> : null}
+          <Text style={[styles.botaoTexto, { color: corTexto }]}>{rotulo}</Text>
         </>
       )}
     </Pressable>
@@ -49,6 +53,7 @@ export function Botao({ rotulo, onPress, icone, variante = 'primario', carregand
 }
 
 export function MensagemErro({ texto }: { texto?: string }) {
+  useTemaAtual();
   if (!texto) return null;
   return (
     <View style={styles.erro} accessibilityRole="alert">
@@ -58,7 +63,7 @@ export function MensagemErro({ texto }: { texto?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   rotulo: { color: cores.textoSecundario, fontSize: 13, fontWeight: '600' },
   input: {
     color: cores.texto,
@@ -89,7 +94,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     padding: 12,
     borderRadius: 10,
-    backgroundColor: '#3A1517',
+    backgroundColor: cores.erroFundo,
   },
   erroTexto: { color: cores.texto, flex: 1 },
-});
+}));

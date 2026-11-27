@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAgoraPassando } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel, StatusCanal } from '../types';
 import { ChannelLogo } from './ChannelLogo';
 import { StatusDot } from './StatusDot';
@@ -17,6 +17,7 @@ type Props = {
 };
 
 export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPress }: Props) {
+  useTemaAtual();
   const favorito = useEhFavorito(canal.id);
   const { atual } = useAgoraPassando(canal);
   const fora = status === 'fora-do-ar';
@@ -61,7 +62,7 @@ export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPre
   );
 });
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   linha: {
     height: 60,
     flexDirection: 'row',
@@ -79,4 +80,4 @@ const styles = StyleSheet.create({
   grupo: { color: cores.textoSecundario, fontSize: 13, marginTop: 2 },
   agora: { color: cores.texto, fontSize: 13, marginTop: 2 },
   agoraRotulo: { color: cores.noAr, fontWeight: '600' },
-});
+}));

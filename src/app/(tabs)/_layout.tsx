@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { ComponentProps } from 'react';
 import { ColorValue } from 'react-native';
-import { cores } from '../../theme';
+import { cores, useTemaAtual } from '../../theme';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
 
@@ -14,6 +14,7 @@ function icone(nome: Icone) {
 }
 
 export default function TabsLayout() {
+  useTemaAtual();
   return (
     <Tabs
       screenOptions={{

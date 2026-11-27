@@ -1,16 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, Text, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { MidiaCard } from '../../components/MidiaCard';
 import { PedirNome } from '../../components/PedirNome';
 import { abrirMidia } from '../../navegacao';
 import { formatarTamanho, MENSAGEM_FORMATO, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
-import { cores } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
 
 export default function Biblioteca() {
+  useTemaAtual();
   const midias = useBiblioteca((s) => s.midias);
   const importando = useBiblioteca((s) => s.importando);
   const espaco = useEspacoBiblioteca();
@@ -109,11 +110,11 @@ export default function Biblioteca() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 18 },
   linha: { gap: 12 },
   celula: { flex: 1, maxWidth: '48.5%' },
   resumo: { color: cores.textoSecundario, fontSize: 13 },
   importando: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   importandoTexto: { color: cores.texto, fontSize: 14 },
-});
+}));

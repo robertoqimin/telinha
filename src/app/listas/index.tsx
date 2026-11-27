@@ -7,7 +7,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '../../tempo';
-import { cores } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Playlist } from '../../types';
 
 const ROTULO_TIPO: Record<Playlist['tipo'], string> = {
@@ -18,6 +18,7 @@ const ROTULO_TIPO: Record<Playlist['tipo'], string> = {
 };
 
 export default function MinhasListas() {
+  useTemaAtual();
   const playlists = usePlaylists((s) => s.playlists);
 
   return (
@@ -50,6 +51,7 @@ export default function MinhasListas() {
 }
 
 function CartaoLista({ playlist }: { playlist: Playlist }) {
+  useTemaAtual();
   const canais = usePlaylists((s) => s.canaisPorLista[playlist.id]);
   const atualizando = usePlaylists((s) => s.atualizando.includes(playlist.id));
   const { atualizarLista, renomear, alternarAtiva, excluir } = usePlaylists.getState();
@@ -158,6 +160,7 @@ function CartaoLista({ playlist }: { playlist: Playlist }) {
 }
 
 function Numero({ valor, rotulo, cor, pequeno }: { valor: number | string; rotulo: string; cor?: string; pequeno?: boolean }) {
+  useTemaAtual();
   return (
     <View style={{ flex: 1 }}>
       <Text style={[styles.numero, pequeno && { fontSize: 14 }, cor ? { color: cor } : null]} numberOfLines={1}>
@@ -178,6 +181,7 @@ type AcaoProps = {
 };
 
 function Acao({ icone, rotulo, onPress, carregando, desativado, perigo }: AcaoProps) {
+  useTemaAtual();
   const cor = perigo ? cores.erro : cores.texto;
   return (
     <Pressable
@@ -193,7 +197,7 @@ function Acao({ icone, rotulo, onPress, carregando, desativado, perigo }: AcaoPr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 12, flexGrow: 1 },
   cartao: {
     padding: 14,
@@ -231,4 +235,4 @@ const styles = StyleSheet.create({
   acoes: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cores.borda, paddingTop: 10 },
   acao: { alignItems: 'center', gap: 4, paddingHorizontal: 6, minWidth: 64 },
   acaoTexto: { fontSize: 12, fontWeight: '500' },
-});
+}));

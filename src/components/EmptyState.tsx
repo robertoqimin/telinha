@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { cores } from '../theme';
+import { Pressable, Text, View } from 'react-native';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 type Props = {
   icone: ComponentProps<typeof Ionicons>['name'];
@@ -11,6 +11,7 @@ type Props = {
 };
 
 export function EmptyState({ icone, titulo, texto, acao }: Props) {
+  useTemaAtual();
   return (
     <View style={styles.container}>
       <Ionicons name={icone} size={56} color={cores.textoSecundario} />
@@ -25,7 +26,7 @@ export function EmptyState({ icone, titulo, texto, acao }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 },
   titulo: { color: cores.texto, fontSize: 18, fontWeight: '600', textAlign: 'center' },
   texto: { color: cores.textoSecundario, fontSize: 14, textAlign: 'center' },
@@ -37,4 +38,4 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   botaoTexto: { color: '#fff', fontWeight: '600' },
-});
+}));

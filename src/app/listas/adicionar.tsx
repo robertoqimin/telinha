@@ -2,14 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
 import { LeitorQr } from '../../components/LeitorQr';
 import { ErroLista } from '../../sources/baixarLista';
 import { Previa, previaDeArquivo, previaDeUrl, urlValida } from '../../sources/previa';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
-import { cores } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 
 type Modo = 'url' | 'arquivo' | 'avulso';
 
@@ -24,6 +24,7 @@ function mensagem(e: unknown) {
 }
 
 export default function AdicionarLista() {
+  useTemaAtual();
   const [modo, setModo] = useState<Modo>('url');
   const [nome, setNome] = useState('');
   const [url, setUrl] = useState('');
@@ -229,7 +230,7 @@ export default function AdicionarLista() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 16 },
   abas: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 12, backgroundColor: cores.superficie },
   aba: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 9 },
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 12,
-    backgroundColor: '#12301F',
+    backgroundColor: cores.sucessoFundo,
   },
   previaTitulo: { color: cores.texto, fontSize: 16, fontWeight: '700' },
-});
+}));

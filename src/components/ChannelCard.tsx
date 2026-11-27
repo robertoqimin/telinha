@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAgoraPassando } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
-import { cores } from '../theme';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel } from '../types';
 import { ChannelLogo } from './ChannelLogo';
 
@@ -11,6 +11,7 @@ type Props = { canal: Channel; onPress: (canal: Channel) => void };
 
 /** Cartão compacto para os carrosséis da aba Início. */
 export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) {
+  useTemaAtual();
   const favorito = useEhFavorito(canal.id);
   const { atual } = useAgoraPassando(canal);
   const alternarFavorito = () => useFavoritos.getState().alternar(canal.id);
@@ -43,7 +44,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) 
   );
 });
 
-const styles = StyleSheet.create({
+const styles = criarEstilos((cores) => ({
   cartao: {
     width: 112,
     padding: 10,
@@ -64,4 +65,4 @@ const styles = StyleSheet.create({
   },
   nome: { color: cores.texto, fontSize: 13, fontWeight: '500', textAlign: 'center', minHeight: 17 },
   agora: { color: cores.noAr, fontSize: 11, textAlign: 'center' },
-});
+}));

@@ -16,7 +16,7 @@ import {
   useBiblioteca,
 } from '../../store/biblioteca';
 import { useHistorico } from '../../store/historico';
-import { cores } from '../../theme';
+import { escuro as cores, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
 
 const PULO_S = 10;
@@ -30,6 +30,8 @@ function irPara(player: VideoPlayer, segundos: number) {
 }
 
 export default function MidiaScreen() {
+  // O player é sempre escuro; só as telas de erro seguem o tema.
+  const tema = useTemaAtual();
   const { id } = useLocalSearchParams<{ id: string }>();
   const midia = useBiblioteca((s) => s.midias.find((m) => m.id === id));
   const carregado = useBiblioteca((s) => s.carregado);
@@ -43,11 +45,11 @@ export default function MidiaScreen() {
 
   if (!midia) {
     return (
-      <SafeAreaView style={styles.tela}>
+      <SafeAreaView style={[styles.tela, { backgroundColor: tema.fundo }]}>
         {carregado ? (
           <EmptyState icone="alert-circle-outline" titulo="Arquivo não encontrado" acao={{ rotulo: 'Voltar', onPress: () => router.back() }} />
         ) : (
-          <ActivityIndicator style={{ flex: 1 }} size="large" color={cores.texto} />
+          <ActivityIndicator style={{ flex: 1 }} size="large" color={tema.texto} />
         )}
       </SafeAreaView>
     );
@@ -57,6 +59,7 @@ export default function MidiaScreen() {
 }
 
 function Reprodutor({ midia }: { midia: Midia }) {
+  const tema = useTemaAtual();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
   // Posição salva na hora de abrir (a gravação durante a reprodução não deve mexer nisso).
@@ -152,7 +155,7 @@ function Reprodutor({ midia }: { midia: Midia }) {
       ? 'Não consegui tocar esse arquivo. Ele pode estar corrompido ou usar um formato que este celular não toca.'
       : MENSAGEM_FORMATO;
     return (
-      <SafeAreaView style={[styles.tela, styles.centro]}>
+      <SafeAreaView style={[styles.tela, styles.centro, { backgroundColor: tema.fundo }]}>
         <EmptyState icone="alert-circle-outline" titulo={midia.nome} texto={texto} acao={{ rotulo: 'Voltar', onPress: () => router.back() }} />
       </SafeAreaView>
     );
