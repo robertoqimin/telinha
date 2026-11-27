@@ -50,7 +50,8 @@
     "lint": "expo lint",
     "dev": "expo start --tunnel ngrok",
     "test:m3u": "node --no-warnings scripts/testar-m3u.ts",
-    "test:xmltv": "node --no-warnings scripts/testar-xmltv.ts"
+    "test:xmltv": "node --no-warnings scripts/testar-xmltv.ts",
+    "canais-demo": "node --no-warnings scripts/canais-demo.ts"
   },
   "private": true
 }
