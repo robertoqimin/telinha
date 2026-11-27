@@ -57,6 +57,10 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Voltar a internet e reabrir o app: a verificação continua
 
 ## Ajustes
+- [ ] Aparência → Claro / Escuro / Igual ao celular: todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo
+- [ ] "Igual ao celular": trocar o tema do sistema com o app aberto muda o app
+- [ ] Fechar e abrir o app: o tema escolhido continua
+- [ ] Player e leitor de QR continuam escuros no tema claro
 - [ ] Desligar "Mostrar programação": o "Agora:" some
 - [ ] Limpar "Continue assistindo"
 - [ ] Versão aparece no rodapé
