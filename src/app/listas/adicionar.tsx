@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
+import { LeitorQr } from '../../components/LeitorQr';
 import { ErroLista } from '../../sources/baixarLista';
 import { Previa, previaDeArquivo, previaDeUrl, urlValida } from '../../sources/previa';
 import { usePlaylists } from '../../store/playlists';
@@ -32,6 +33,7 @@ export default function AdicionarLista() {
   const [validando, setValidando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string>();
+  const [lendoQr, setLendoQr] = useState(false);
 
   const adicionarPlaylist = usePlaylists((s) => s.adicionarPlaylist);
   const adicionarCanalAvulso = usePlaylists((s) => s.adicionarCanalAvulso);
@@ -42,17 +44,26 @@ export default function AdicionarLista() {
     setErro(undefined);
   }
 
-  async function validarUrl() {
+  async function validarUrl(link = url) {
     setErro(undefined);
     setPrevia(null);
     setValidando(true);
     try {
-      setPrevia(await previaDeUrl(url));
+      setPrevia(await previaDeUrl(link));
     } catch (e) {
       setErro(mensagem(e));
     } finally {
       setValidando(false);
     }
+  }
+
+  /** QR code lido: preenche o link e já mostra a prévia. */
+  function qrLido(texto: string) {
+    if (!urlValida(texto)) return 'Esse QR code não tem um link de lista (http:// ou https://).';
+    setLendoQr(false);
+    setModo('url');
+    setUrl(texto);
+    validarUrl(texto);
   }
 
   async function escolherArquivo() {
@@ -136,9 +147,23 @@ export default function AdicionarLista() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
-              onSubmitEditing={validarUrl}
+              onSubmitEditing={() => validarUrl()}
             />
-            <Botao rotulo="Validar link" icone="search" variante="secundario" onPress={validarUrl} carregando={validando} desativado={!url.trim()} />
+            <View style={styles.linhaBotoes}>
+              <View style={{ flex: 1 }}>
+                <Botao
+                  rotulo="Validar link"
+                  icone="search"
+                  variante="secundario"
+                  onPress={() => validarUrl()}
+                  carregando={validando}
+                  desativado={!url.trim()}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Botao rotulo="Ler QR code" icone="qr-code" variante="secundario" onPress={() => setLendoQr(true)} />
+              </View>
+            </View>
           </>
         )}
 
@@ -199,6 +224,7 @@ export default function AdicionarLista() {
           />
         )}
       </ScrollView>
+      <LeitorQr visivel={lendoQr} onLido={qrLido} onFechar={() => setLendoQr(false)} />
     </KeyboardAvoidingView>
   );
 }
@@ -209,6 +235,7 @@ const styles = StyleSheet.create({
   aba: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 9 },
   abaAtiva: { backgroundColor: cores.destaque },
   abaTexto: { color: cores.textoSecundario, fontWeight: '600', fontSize: 13 },
+  linhaBotoes: { flexDirection: 'row', gap: 10 },
   ajuda: { color: cores.textoSecundario, fontSize: 13 },
   previa: {
     flexDirection: 'row',
