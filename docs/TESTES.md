@@ -1,0 +1,66 @@
+# Checklist de testes em celular real
+
+Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão do sistema. Quando algo falhar, anote o passo e o que apareceu na tela.
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Modelo / sistema | | |
+| Expo Go ou APK | | |
+
+## Abertura e Início
+- [ ] Primeira abertura (sem dados): aparece o esqueleto e depois os carrosséis, nunca tela branca
+- [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
+- [ ] Favoritos aparecem; sem nenhum, aparece a dica "Toque e segure…"
+- [ ] Puxar para baixo atualiza a lista
+
+## Canais
+- [ ] Busca sem acento ("justica" acha "TV Justiça")
+- [ ] Chips de categoria e de lista filtram certo
+- [ ] Pontos verdes aparecem; "Mostrar N fora do ar" mostra e esconde
+- [ ] Toque longo favorita (vibra + ⭐)
+- [ ] "Agora: …" aparece no SBT, na Gazeta e na Record News
+- [ ] Rolar rápido até o fim da lista sem travar
+
+## Player de canais
+- [ ] Abre em tela cheia e toca em até ~5 s
+- [ ] Deslizar ↑/↓ troca de canal
+- [ ] Girar: paisagem ocupa a tela, a barra some após 3 s e volta com um toque
+- [ ] Voltar ao retrato e fechar: as abas continuam em retrato
+- [ ] ⭐ no player favorita
+- [ ] Canal quebrado: "Canal indisponível" + Tentar de novo / Próximo canal
+- [ ] Link reserva com canal avulso de mesmo nome e link quebrado (ver DEMO.md)
+
+## Listas
+- [ ] Adicionar por URL (lista de Portugal): prévia → Adicionar → canais aparecem
+- [ ] Adicionar por arquivo `.m3u`
+- [ ] URL inválida / que não é lista: mensagem de erro clara
+- [ ] Renomear, ativar/desativar, atualizar, verificar
+- [ ] Deslizar para a esquerda → Excluir → confirmação
+- [ ] Excluir a lista padrão e "Restaurar lista padrão" em Ajustes
+
+## Biblioteca
+- [ ] Importar 1 MP4: miniatura + duração
+- [ ] Importar vários de uma vez (MP4 + MP3)
+- [ ] MKV: toca no Android; no iPhone é recusado com "Esse formato não é suportado neste celular."
+- [ ] Abrir, assistir 1 min, fechar e reabrir: continua do ponto certo
+- [ ] Voltar/avançar 10 s, play/pause, tocar na barra para pular
+- [ ] Assistir até o fim: na próxima vez começa do zero
+- [ ] **Modo avião: o vídeo toca**
+- [ ] Renomear e excluir com toque longo
+- [ ] Ajustes mostra o espaço usado; "Apagar toda a biblioteca" funciona
+
+## Sem internet
+- [ ] Abrir o app em modo avião: canais do cache aparecem com o aviso "Sem conexão…"
+- [ ] Em Canais aparece "sem internet, verificação pausada" e **os canais não somem**
+- [ ] Voltar a internet e reabrir o app: a verificação continua
+
+## Ajustes
+- [ ] Desligar "Mostrar programação": o "Agora:" some
+- [ ] Limpar "Continue assistindo"
+- [ ] Versão aparece no rodapé
+
+## Bugs encontrados
+
+| # | Celular | Passo | O que aconteceu | Corrigido? |
+| --- | --- | --- | --- | --- |
+| 1 | | | | |
