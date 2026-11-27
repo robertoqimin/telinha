@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { EmptyState } from '../../components/EmptyState';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
@@ -81,57 +82,78 @@ function CartaoLista({ playlist }: { playlist: Playlist }) {
   }
 
   return (
-    <View style={[styles.cartao, !playlist.ativa && { opacity: 0.6 }]}>
-      <View style={styles.topo}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {editando ? (
-            <TextInput
-              value={nome}
-              onChangeText={setNome}
-              onBlur={salvarNome}
-              onSubmitEditing={salvarNome}
-              autoFocus
-              style={styles.inputNome}
-              returnKeyType="done"
-              selectTextOnFocus
-            />
-          ) : (
-            <Text style={styles.nome} numberOfLines={1}>{playlist.nome}</Text>
-          )}
-          <Text style={styles.tipo}>{ROTULO_TIPO[playlist.tipo]}</Text>
-        </View>
-        <Switch
-          value={playlist.ativa}
-          onValueChange={() => alternarAtiva(playlist.id)}
-          trackColor={{ true: cores.destaque, false: cores.borda }}
-          accessibilityLabel={playlist.ativa ? 'Desativar lista' : 'Ativar lista'}
-        />
-      </View>
-
-      <View style={styles.numeros}>
-        <Numero valor={playlist.totalCanais} rotulo="canais" />
-        <Numero
-          valor={noAr ?? '—'}
-          rotulo={verificados < (canais?.length ?? 0) ? `no ar (${verificados}/${canais?.length})` : 'no ar'}
-          cor={cores.noAr}
-        />
-        <Numero valor={tempoRelativo(playlist.atualizadaEm)} rotulo="atualizada" pequeno />
-      </View>
-
-      <View style={styles.acoes}>
-        {playlist.url ? (
-          <Acao
-            icone="refresh"
-            rotulo="Atualizar"
-            onPress={() => atualizarLista(playlist.id)}
-            carregando={atualizando}
+    // Deslizar para a esquerda revela o botão de excluir.
+    <ReanimatedSwipeable
+      friction={2}
+      rightThreshold={60}
+      overshootRight={false}
+      containerStyle={styles.swipe}
+      renderRightActions={(_p, _t, metodos) => (
+        <Pressable
+          style={styles.excluirDeslizando}
+          onPress={() => {
+            metodos.close();
+            confirmarExclusao();
+          }}
+          accessibilityLabel={`Excluir ${playlist.nome}`}
+        >
+          <Ionicons name="trash" size={22} color="#fff" />
+          <Text style={styles.excluirTexto}>Excluir</Text>
+        </Pressable>
+      )}
+    >
+      <View style={[styles.cartao, !playlist.ativa && { opacity: 0.6 }]}>
+        <View style={styles.topo}>
+          <View style={{ flex: 1, gap: 2 }}>
+            {editando ? (
+              <TextInput
+                value={nome}
+                onChangeText={setNome}
+                onBlur={salvarNome}
+                onSubmitEditing={salvarNome}
+                autoFocus
+                style={styles.inputNome}
+                returnKeyType="done"
+                selectTextOnFocus
+              />
+            ) : (
+              <Text style={styles.nome} numberOfLines={1}>{playlist.nome}</Text>
+            )}
+            <Text style={styles.tipo}>{ROTULO_TIPO[playlist.tipo]}</Text>
+          </View>
+          <Switch
+            value={playlist.ativa}
+            onValueChange={() => alternarAtiva(playlist.id)}
+            trackColor={{ true: cores.destaque, false: cores.borda }}
+            accessibilityLabel={playlist.ativa ? 'Desativar lista' : 'Ativar lista'}
           />
-        ) : null}
-        <Acao icone="pulse" rotulo="Verificar" onPress={verificarAgora} desativado={!canais?.length} />
-        <Acao icone="pencil" rotulo="Renomear" onPress={() => setEditando(true)} />
-        <Acao icone="trash" rotulo="Excluir" onPress={confirmarExclusao} perigo />
+        </View>
+
+        <View style={styles.numeros}>
+          <Numero valor={playlist.totalCanais} rotulo="canais" />
+          <Numero
+            valor={noAr ?? '—'}
+            rotulo={verificados < (canais?.length ?? 0) ? `no ar (${verificados}/${canais?.length})` : 'no ar'}
+            cor={cores.noAr}
+          />
+          <Numero valor={tempoRelativo(playlist.atualizadaEm)} rotulo="atualizada" pequeno />
+        </View>
+
+        <View style={styles.acoes}>
+          {playlist.url ? (
+            <Acao
+              icone="refresh"
+              rotulo="Atualizar"
+              onPress={() => atualizarLista(playlist.id)}
+              carregando={atualizando}
+            />
+          ) : null}
+          <Acao icone="pulse" rotulo="Verificar" onPress={verificarAgora} desativado={!canais?.length} />
+          <Acao icone="pencil" rotulo="Renomear" onPress={() => setEditando(true)} />
+          <Acao icone="trash" rotulo="Excluir" onPress={confirmarExclusao} perigo />
+        </View>
       </View>
-    </View>
+    </ReanimatedSwipeable>
   );
 }
 
@@ -181,6 +203,17 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cores.borda,
   },
+  swipe: { borderRadius: 14 },
+  excluirDeslizando: {
+    width: 96,
+    marginLeft: 10,
+    borderRadius: 14,
+    backgroundColor: cores.erro,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  excluirTexto: { color: '#fff', fontWeight: '600', fontSize: 13 },
   topo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   nome: { color: cores.texto, fontSize: 17, fontWeight: '700' },
   inputNome: {

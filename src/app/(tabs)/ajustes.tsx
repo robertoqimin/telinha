@@ -5,6 +5,7 @@ import { ComponentProps, ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCanais } from '../../hooks/useCanais';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
+import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { useEpg } from '../../store/epg';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
@@ -29,6 +30,8 @@ export default function Ajustes() {
   const epgErro = useEpg((s) => s.erro);
   const epgAtualizadoEm = useEpg((s) => s.atualizadoEm);
   const historico = useHistorico((s) => s.itens.length);
+  const totalMidias = useBiblioteca((s) => s.midias.length);
+  const espaco = useEspacoBiblioteca();
 
   const noAr = canais.filter((c) => registros[c.id]?.s === 'no-ar').length;
   const temPadrao = playlists.some((p) => p.id === LISTA_PADRAO.id);
@@ -90,6 +93,32 @@ export default function Ajustes() {
         )}
       </Secao>
 
+      <Secao titulo="Biblioteca">
+        <Linha
+          icone="folder"
+          titulo="Espaço usado"
+          detalhe={`${totalMidias} ${totalMidias === 1 ? 'arquivo' : 'arquivos'} · ${formatarTamanho(espaco)}`}
+        />
+        <Linha
+          icone="trash"
+          titulo="Apagar toda a biblioteca"
+          perigo
+          onPress={
+            totalMidias
+              ? () =>
+                  Alert.alert(
+                    'Apagar toda a biblioteca?',
+                    `Os ${totalMidias} arquivos (${formatarTamanho(espaco)}) serão apagados do celular. Não dá para desfazer.`,
+                    [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Apagar', style: 'destructive', onPress: () => useBiblioteca.getState().limpar() },
+                    ],
+                  )
+              : undefined
+          }
+        />
+      </Secao>
+
       <Secao titulo="Histórico">
         <Linha
           icone="time"
@@ -127,9 +156,10 @@ type LinhaProps = {
   detalhe?: string;
   direita?: ReactNode;
   onPress?: () => void;
+  perigo?: boolean;
 };
 
-function Linha({ icone, titulo, detalhe, direita, onPress }: LinhaProps) {
+function Linha({ icone, titulo, detalhe, direita, onPress, perigo }: LinhaProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -137,8 +167,8 @@ function Linha({ icone, titulo, detalhe, direita, onPress }: LinhaProps) {
       style={({ pressed }) => [styles.linha, pressed && { opacity: 0.6 }]}
       accessibilityRole={onPress ? 'button' : undefined}
     >
-      <Ionicons name={icone} size={20} color={cores.destaque} />
-      <Text style={styles.linhaTitulo}>{titulo}</Text>
+      <Ionicons name={icone} size={20} color={perigo ? cores.erro : cores.destaque} />
+      <Text style={[styles.linhaTitulo, perigo && { color: cores.erro }, perigo && !onPress && { opacity: 0.5 }]}>{titulo}</Text>
       {detalhe ? <Text style={styles.detalhe}>{detalhe}</Text> : null}
       {direita ?? (onPress ? <Ionicons name="chevron-forward" size={18} color={cores.textoSecundario} /> : null)}
     </Pressable>
