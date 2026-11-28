@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,12 +13,27 @@ import { useHistorico } from '../store/historico';
 import { usePlaylists } from '../store/playlists';
 import { cores, useTema, useTemaAtual, useTemaDoSistema } from '../theme';
 
+// A tela de abertura (logo) fica até os canais estarem prontos, em vez de mostrar telas vazias.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 250, fade: true });
+/** Tempo máximo com a tela de abertura; depois disso o esqueleto com mensagens assume. */
+const ABERTURA_MAXIMA_MS = 3000;
+
 export default function RootLayout() {
   useTemaAtual();
   useTemaDoSistema();
   const esquema = useTema((s) => s.esquema);
   const iniciar = usePlaylists((s) => s.iniciar);
   const prontos = usePlaylists((s) => s.iniciado && !s.carregando);
+  const iniciado = usePlaylists((s) => s.iniciado);
+
+  useEffect(() => {
+    if (iniciado) SplashScreen.hideAsync().catch(() => {});
+  }, [iniciado]);
+  useEffect(() => {
+    const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), ABERTURA_MAXIMA_MS);
+    return () => clearTimeout(t);
+  }, []);
   useVerificacaoAutomatica();
   useEpgAutomatico(prontos);
 

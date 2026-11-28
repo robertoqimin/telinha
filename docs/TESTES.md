@@ -9,6 +9,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 
 ## Abertura e Início
 - [ ] Primeira abertura (sem dados): os carrosséis aparecem direto, sem esqueleto, e sem canais que somem em seguida
+- [ ] Primeira abertura: o logo fica até os canais aparecerem (no máximo ~3 s); se demorar mais, aparece "Carregando seus canais…" e a mensagem muda com o tempo
+- [ ] Logo depois, a faixa "Conferindo quais canais estão no ar · N de M" com barra aparece na Início e em Canais e some ao terminar; depois aparece "Baixando a programação…"
 - [ ] Primeira abertura em modo avião: os canais aparecem mesmo assim, com o aviso "Sem conexão…"
 - [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
 - [ ] Favoritos aparecem; sem nenhum, a seção não aparece

@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'rea
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
+import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
@@ -89,6 +90,7 @@ export default function Inicio() {
       refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizarTodas} tintColor={cores.texto} />}
     >
       <AvisoTopo texto={aviso} />
+      <ProgressoCarregamento />
 
       {continuar.length > 0 && (
         <View style={styles.secao}>

@@ -6,6 +6,7 @@ import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelRow } from '../../components/ChannelRow';
 import { EmptyState } from '../../components/EmptyState';
 import { GroupChips } from '../../components/GroupChips';
+import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
 import { SkeletonList } from '../../components/SkeletonList';
 import { nomeParaBusca, normalizar, useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
 import { abrirCanal } from '../../navegacao';
@@ -25,10 +26,7 @@ export default function Canais() {
   const atualizarTodas = usePlaylists((s) => s.atualizarTodas);
 
   const registros = useStatus((s) => s.registros);
-  const verificando = useStatus((s) => s.verificando);
-  const feitos = useStatus((s) => s.feitos);
   const semInternet = useStatus((s) => s.semInternet);
-  const total = useStatus((s) => s.total);
   const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
   const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
 
@@ -99,11 +97,12 @@ export default function Canais() {
       )}
       <GroupChips categorias={categorias} selecionada={categoria} onSelecionar={setCategoria} />
       <AvisoTopo texto={aviso} />
+      <ProgressoCarregamento />
 
       <View style={styles.resumo}>
         <Text style={styles.contagem}>
           {filtrados.length} {filtrados.length === 1 ? 'canal' : 'canais'}
-          {verificando ? ` · verificando ${feitos}/${total}` : semInternet ? ' · sem internet, verificação pausada' : ''}
+          {semInternet ? ' · sem internet, verificação pausada' : ''}
         </Text>
         {foraDoAr > 0 && (
           <Pressable onPress={alternarMostrarForaDoAr} hitSlop={8}>
