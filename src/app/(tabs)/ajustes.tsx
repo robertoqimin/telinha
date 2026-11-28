@@ -54,12 +54,32 @@ const TAMANHOS: { id: TamanhoLegenda; rotulo: string }[] = [
   { id: 'G', rotulo: 'Grande' },
 ];
 
-const IDIOMAS: Record<string, string> = { pt: 'Português', en: 'Inglês', es: 'Espanhol', fr: 'Francês', it: 'Italiano', ja: 'Japonês', de: 'Alemão' };
+const IDIOMAS: Record<string, string> = { pt: 'Português', en: 'Inglês', es: 'Espanhol', ja: 'Japonês', fr: 'Francês', it: 'Italiano', de: 'Alemão' };
 
 function nomeDoIdioma(idioma?: string) {
-  if (!idioma) return 'Automática';
+  if (!idioma) return 'Sem preferência';
   if (idioma === 'desligada') return 'Desligada';
   return IDIOMAS[idioma] ?? idioma.toUpperCase();
+}
+
+/** Escolhe o idioma que o player liga sozinho ao abrir um vídeo (o player também lembra a última escolha). */
+function escolherIdiomaLegenda(atual?: string) {
+  const definir = (idiomaLegenda?: string) => usePreferenciasPlayer.getState().definir({ idiomaLegenda });
+  const icone = (marcado: boolean) => (marcado ? ('checkmark-circle' as const) : ('ellipse-outline' as const));
+  mostrarOpcoes(
+    'Idioma da legenda',
+    [
+      { texto: 'Sem preferência', descricao: 'O player não liga legenda sozinho.', icone: icone(!atual), acao: () => definir(undefined) },
+      { texto: 'Desligada', descricao: 'Desliga a legenda que vier ligada no vídeo.', icone: icone(atual === 'desligada'), acao: () => definir('desligada') },
+      ...Object.entries(IDIOMAS).map(([codigo, nome]) => ({
+        texto: nome,
+        descricao: `Liga sozinha a legenda em ${nome.toLowerCase()} quando o vídeo tiver.`,
+        icone: icone(atual === codigo),
+        acao: () => definir(codigo),
+      })),
+    ],
+    'Trocar a legenda dentro do player também muda esta escolha.',
+  );
 }
 
 const URL_IPTV_ORG = 'https://github.com/iptv-org/iptv';
@@ -229,19 +249,7 @@ export default function Ajustes() {
           icone="language"
           titulo="Idioma da legenda"
           detalhe={nomeDoIdioma(idiomaLegenda)}
-          onPress={
-            idiomaLegenda
-              ? () =>
-                  Alert.alert(
-                    'Esquecer o idioma da legenda?',
-                    `Hoje o player escolhe "${nomeDoIdioma(idiomaLegenda)}" sozinho, porque foi a última escolha. Depois de esquecer, ele volta ao automático.`,
-                    [
-                      { text: 'Cancelar', style: 'cancel' },
-                      { text: 'Esquecer', onPress: () => usePreferenciasPlayer.getState().definir({ idiomaLegenda: undefined }) },
-                    ],
-                  )
-              : undefined
-          }
+          onPress={() => escolherIdiomaLegenda(idiomaLegenda)}
         />
       </Secao>
 

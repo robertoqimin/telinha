@@ -98,7 +98,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Com o leitor de tela, as chaves leem o nome ("Mostrar programação, interruptor, ligado"); tocar no texto também liga/desliga
 - [ ] "Verificar canais agora" fica desativado enquanto verifica; sem internet mostra "sem internet"
 - [ ] "Limpar Continue assistindo" tira canais, vídeos, séries e filmes (o Jellyfin volta com o que está em andamento no servidor)
-- [ ] Player: tamanho da legenda (P/M/G) muda no player; "Idioma da legenda" pode ser esquecido
+- [ ] Player: tamanho da legenda (P/M/G) muda no player; "Idioma da legenda" abre a lista (Sem preferência, Desligada, Português, Inglês…) com a escolha atual marcada
 - [ ] Sobre: abre os sites do iptv-org e do epgshare01
 - [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
 - [ ] "Adicionar lista ou fonte" oferece lista de canais, servidor Jellyfin e add-on do Stremio
