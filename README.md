@@ -110,3 +110,7 @@ O backup de Ajustes leva tudo menos os vídeos e o login do Jellyfin.
 
 - Canais: [iptv-org](https://github.com/iptv-org/iptv), lista pública de canais gratuitos.
 - Programação: [epgshare01](https://epgshare01.online).
+
+## Licença
+
+[MIT](LICENSE) © 2026 robertoqimin
