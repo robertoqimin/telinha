@@ -51,9 +51,6 @@ export const CartaoContinuar = memo(function CartaoContinuar({ item, onPress, fo
         ) : (
           <Ionicons name={item.tipo === 'serie' ? 'albums' : 'film'} size={32} color={cores.textoSecundario} />
         )}
-        <View style={styles.play}>
-          <Ionicons name="play" size={16} color="#fff" style={{ marginLeft: 2 }} />
-        </View>
         {item.rotulo ? (
           <View style={styles.selo}>
             <Text style={styles.seloTexto}>{item.rotulo}</Text>
@@ -83,15 +80,6 @@ const styles = criarEstilos((cores) => ({
     backgroundColor: cores.superficie,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cores.borda,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  play: {
-    position: 'absolute',
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
