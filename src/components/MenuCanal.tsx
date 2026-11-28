@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentProps } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAgoraPassando, useEpg } from '../store/epg';
+import { useEpg, useProgramacao } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
-import { useMenuCanal } from '../store/menuCanal';
+import { OrigemMenu, useMenuCanal } from '../store/menuCanal';
 import { usePlaylists } from '../store/playlists';
 import { useStatus } from '../store/status';
+import { Programa } from '../sources/xmltv';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel, StatusCanal } from '../types';
 import { ChannelLogo } from './ChannelLogo';
@@ -24,19 +25,40 @@ function haQuanto(ms: number) {
   return `há ${h} ${h === 1 ? 'hora' : 'horas'}`;
 }
 
+/** "Amanhã", "Sábado, 29/11"… para separar os dias na programação. */
+function nomeDoDia(ms: number) {
+  const dia = new Date(ms);
+  const amanha = new Date();
+  amanha.setDate(amanha.getDate() + 1);
+  if (dia.toDateString() === amanha.toDateString()) return 'Amanhã';
+  const semana = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][dia.getDay()];
+  return `${semana}, ${String(dia.getDate()).padStart(2, '0')}/${String(dia.getMonth() + 1).padStart(2, '0')}`;
+}
+
 const TEXTO_STATUS: Record<StatusCanal, string> = {
   'no-ar': 'No ar',
   'fora-do-ar': 'Fora do ar',
   desconhecido: 'Ainda não verificado',
 };
 
-/** Fica no layout raiz; aparece quando algum canal recebe um toque longo. */
-export function MenuCanal() {
+/**
+ * Painel com as informações e a programação do canal.
+ * Um fica no layout raiz (toque longo nas listas) e outro dentro do player (toque longo no vídeo),
+ * porque um modal da raiz não aparece por cima do player em tela cheia.
+ */
+export function MenuCanal({ origem = 'lista' }: { origem?: OrigemMenu }) {
   useTemaAtual();
-  const canal = useMenuCanal((s) => s.canal);
+  const canal = useMenuCanal((s) => (s.origem === origem ? s.canal : undefined));
   const fechar = useMenuCanal((s) => s.fechar);
   return (
-    <Modal visible={!!canal} transparent animationType="fade" onRequestClose={fechar} statusBarTranslucent>
+    <Modal
+      visible={!!canal}
+      transparent
+      animationType="fade"
+      onRequestClose={fechar}
+      statusBarTranslucent
+      supportedOrientations={['portrait', 'landscape']}
+    >
       {canal ? <Conteudo canal={canal} fechar={fechar} /> : null}
     </Modal>
   );
@@ -44,16 +66,21 @@ export function MenuCanal() {
 
 function Conteudo({ canal, fechar }: { canal: Channel; fechar: () => void }) {
   useTemaAtual();
-  const baixo = useSafeAreaInsets().bottom;
+  const margens = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const paisagem = width > height;
   const favorito = useEhFavorito(canal.id);
   const registro = useStatus((s) => s.registros[canal.id]);
   const status: StatusCanal = registro?.s ?? 'desconhecido';
   const lista = usePlaylists((s) => s.playlists.find((p) => p.id === canal.playlistId)?.nome);
-  const { atual, proximo } = useAgoraPassando(canal);
+  const programacao = useProgramacao(canal);
   const minuto = useEpg((s) => s.minuto);
   const assistir = useMenuCanal((s) => s.assistir);
 
-  const progresso = atual ? Math.min(1, Math.max(0, (minuto * 60_000 - atual.inicio) / (atual.fim - atual.inicio))) : 0;
+  const agora = minuto * 60_000;
+  const atual = programacao[0] && programacao[0].inicio <= agora ? programacao[0] : undefined;
+  const seguintes = atual ? programacao.slice(1) : programacao;
+  const progresso = atual ? Math.min(1, Math.max(0, (agora - atual.inicio) / (atual.fim - atual.inicio))) : 0;
   const corStatus = status === 'no-ar' ? cores.noAr : status === 'fora-do-ar' ? cores.erro : cores.textoSecundario;
 
   function alternarFavorito() {
@@ -66,13 +93,20 @@ function Conteudo({ canal, fechar }: { canal: Channel; fechar: () => void }) {
   }
 
   return (
-    <View style={styles.fundo}>
+    <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
-      <View style={[styles.folha, { paddingBottom: 16 + baixo }]} accessibilityViewIsModal>
+      <View
+        style={[
+          styles.folha,
+          { paddingBottom: 16 + margens.bottom, maxHeight: height * (paisagem ? 0.92 : 0.85) },
+          paisagem && { width: Math.min(560, width - margens.left - margens.right - 32) },
+        ]}
+        accessibilityViewIsModal
+      >
         <View style={styles.alca} />
 
         <View style={styles.cabecalho}>
-          <ChannelLogo uri={canal.logo} tamanho={56} />
+          <ChannelLogo uri={canal.logo} tamanho={52} />
           <View style={{ flex: 1, gap: 4 }}>
             <View style={styles.linhaNome}>
               <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
@@ -86,53 +120,89 @@ function Conteudo({ canal, fechar }: { canal: Channel; fechar: () => void }) {
               </Text>
             </View>
           </View>
+          <Pressable onPress={fechar} hitSlop={12} accessibilityLabel="Fechar">
+            <Ionicons name="close-circle" size={28} color={cores.textoSecundario} />
+          </Pressable>
         </View>
 
-        {atual || proximo ? (
-          <View style={styles.caixa}>
-            {atual ? (
-              <>
-                <Text style={styles.rotulo}>
-                  <Text style={{ color: cores.noAr }}>Agora</Text> · {hora(atual.inicio)}–{hora(atual.fim)}
-                </Text>
-                <Text style={styles.programa} numberOfLines={2}>{atual.titulo}</Text>
-                <View style={styles.barra}>
-                  <View style={[styles.barraCheia, { width: `${progresso * 100}%` }]} />
-                </View>
-              </>
-            ) : null}
-            {proximo ? (
-              <Text style={styles.depois} numberOfLines={1}>
-                Depois, às {hora(proximo.inicio)}: {proximo.titulo}
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
+          {atual ? (
+            <View style={styles.caixa}>
+              <Text style={styles.rotulo}>
+                <Text style={{ color: cores.noAr }}>Agora</Text> · {hora(atual.inicio)}–{hora(atual.fim)}
               </Text>
-            ) : null}
-          </View>
-        ) : null}
+              <Text style={styles.programa} numberOfLines={2}>{atual.titulo}</Text>
+              <View style={styles.barra}>
+                <View style={[styles.barraCheia, { width: `${progresso * 100}%` }]} />
+              </View>
+            </View>
+          ) : null}
 
-        <View style={styles.info}>
-          {lista ? <Info icone="list" texto={`Lista: ${lista}`} /> : null}
-          {canal.categorias.length ? <Info icone="pricetag-outline" texto={canal.categorias.join(' · ')} /> : null}
-          <Info icone="link-outline" texto={canal.url} pequeno />
-        </View>
+          {seguintes.length ? (
+            <View>
+              <Text style={styles.secao}>Programação</Text>
+              <Grade programas={seguintes} />
+            </View>
+          ) : (
+            <View style={styles.semGuia}>
+              <Ionicons name="calendar-outline" size={18} color={cores.textoSecundario} />
+              <Text style={[styles.detalhe, { flex: 1 }]}>
+                {atual ? 'Sem mais programas no guia por enquanto.' : 'Este canal não tem programação no guia.'}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.info}>
+            {lista ? <Info icone="list" texto={`Lista: ${lista}`} /> : null}
+            {canal.categorias.length ? <Info icone="pricetag-outline" texto={canal.categorias.join(' · ')} /> : null}
+            <Info icone="link-outline" texto={canal.url} pequeno />
+          </View>
+        </ScrollView>
 
         <View style={styles.acoes}>
-          <Acao
-            icone="play"
-            texto="Assistir"
-            destaque
-            onPress={() => {
-              fechar();
-              assistir?.();
-            }}
-          />
-          <Acao
-            icone={favorito ? 'star' : 'star-outline'}
-            texto={favorito ? 'Remover dos favoritos' : 'Favoritar'}
-            onPress={alternarFavorito}
-          />
-          <Acao icone="share-outline" texto="Compartilhar link" onPress={compartilhar} />
+          {assistir ? (
+            <Acao
+              icone="play"
+              texto="Assistir"
+              destaque
+              onPress={() => {
+                fechar();
+                assistir();
+              }}
+            />
+          ) : null}
+          <View style={styles.acoesLinha}>
+            <Acao
+              icone={favorito ? 'star' : 'star-outline'}
+              texto={favorito ? 'Desfavoritar' : 'Favoritar'}
+              onPress={alternarFavorito}
+            />
+            <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
+          </View>
         </View>
       </View>
+    </View>
+  );
+}
+
+/** Próximos programas, com o nome do dia quando passa da meia-noite. */
+function Grade({ programas }: { programas: Programa[] }) {
+  const hoje = new Date().toDateString();
+  const dias = programas.map((p) => new Date(p.inicio).toDateString());
+  return (
+    <View>
+      {programas.map((p, i) => {
+        const novoDia = dias[i] !== (i ? dias[i - 1] : hoje);
+        return (
+          <View key={`${p.inicio}-${p.titulo}`}>
+            {novoDia ? <Text style={styles.dia}>{nomeDoDia(p.inicio)}</Text> : null}
+            <View style={styles.linhaPrograma} accessible accessibilityLabel={`${hora(p.inicio)}, ${p.titulo}`}>
+              <Text style={styles.horaPrograma}>{hora(p.inicio)}</Text>
+              <Text style={styles.tituloPrograma} numberOfLines={2}>{p.titulo}</Text>
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -171,7 +241,7 @@ const styles = criarEstilos((cores) => ({
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
     paddingTop: 10,
-    gap: 16,
+    gap: 14,
   },
   alca: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: cores.borda },
   cabecalho: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -185,19 +255,33 @@ const styles = criarEstilos((cores) => ({
   programa: { color: cores.texto, fontSize: 16, fontWeight: '600' },
   barra: { height: 4, borderRadius: 2, backgroundColor: cores.borda, overflow: 'hidden', marginTop: 2 },
   barraCheia: { height: 4, backgroundColor: cores.noAr },
-  depois: { color: cores.textoSecundario, fontSize: 13, marginTop: 4 },
+  secao: { color: cores.texto, fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  dia: { color: cores.destaque, fontSize: 12, fontWeight: '700', marginTop: 12, marginBottom: 2, textTransform: 'uppercase' },
+  linhaPrograma: {
+    flexDirection: 'row',
+    gap: 14,
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: cores.borda,
+  },
+  horaPrograma: { color: cores.textoSecundario, fontSize: 14, fontWeight: '600', width: 44, fontVariant: ['tabular-nums'] },
+  tituloPrograma: { color: cores.texto, fontSize: 14, flex: 1 },
+  semGuia: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   info: { gap: 8 },
   linhaInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   acoes: { gap: 8 },
+  acoesLinha: { flexDirection: 'row', gap: 8 },
   acao: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 13,
     borderRadius: 12,
     backgroundColor: cores.fundo,
   },
-  acaoDestaque: { backgroundColor: cores.destaque, justifyContent: 'center' },
-  acaoTexto: { color: cores.texto, fontSize: 16, fontWeight: '600' },
+  acaoDestaque: { backgroundColor: cores.destaque, flex: 0 },
+  acaoTexto: { color: cores.texto, fontSize: 15, fontWeight: '600' },
 }));

@@ -135,3 +135,17 @@ export function useAgoraPassando(canal: Pick<Channel, 'epgId'> | undefined) {
     return id ? agoraEProximo(programas[id], minuto * 60_000) : {};
   }, [ativo, canal, indice, conjunto, programas, minuto]);
 }
+
+/** Programação do canal a partir do programa atual (o guia guarda as próximas 24 horas). */
+export function useProgramacao(canal: Pick<Channel, 'epgId'> | undefined): Programa[] {
+  const { indice, conjunto } = useIndiceEpg();
+  const programas = useEpg((s) => s.programas);
+  const minuto = useEpg((s) => s.minuto);
+  const ativo = useEpg((s) => s.ativo);
+  return useMemo(() => {
+    if (!ativo || !canal) return [];
+    const id = idEpgPara(canal.epgId, indice, conjunto);
+    const agora = minuto * 60_000;
+    return id ? (programas[id] ?? []).filter((p) => p.fim > agora) : [];
+  }, [ativo, canal, indice, conjunto, programas, minuto]);
+}

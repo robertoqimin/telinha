@@ -47,6 +47,7 @@ Na hora de apresentar, evite canais de filmes e esportes pagos que aparecem na l
 - Gire o celular: o vídeo ocupa a tela e a barra some sozinha.
 
 **3. Navegação (1 min)**
+- No player, **toque e segure** o vídeo: abre a programação do canal sem parar a transmissão. Feche no X.
 - No player, **deslize para cima**: troca para o próximo canal. Deslize para baixo para voltar.
 - Feche e vá na aba **Canais**:
   - busque "gazeta";

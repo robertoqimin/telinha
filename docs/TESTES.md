@@ -17,7 +17,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Busca sem acento ("justica" acha "TV Justiça")
 - [ ] Chips de categoria e de lista filtram certo
 - [ ] Pontos verdes aparecem; "Mostrar N fora do ar" mostra e esconde
-- [ ] Toque longo abre o menu do canal (vibra): status, "Agora/Depois", lista e link
+- [ ] Toque longo abre o menu do canal (vibra): status, "Agora" com barra, programação do dia (com "Amanhã" depois da meia-noite), lista e link
+- [ ] Canal sem guia: aparece "Este canal não tem programação no guia."
 - [ ] No menu: Assistir abre o player; Favoritar põe a ⭐; Compartilhar link abre o compartilhamento do celular
 - [ ] Durante "verificando N/M", rolar a lista e trocar de aba continua rápido
 - [ ] "Agora: …" aparece no SBT, na Gazeta e na Record News
@@ -29,6 +30,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Girar: paisagem ocupa a tela, a barra some após 3 s e volta com um toque
 - [ ] Voltar ao retrato e fechar: as abas continuam em retrato
 - [ ] ⭐ no player favorita
+- [ ] Toque longo no vídeo (ou o ícone de calendário) abre a programação por cima do player, em retrato e em paisagem, sem parar o vídeo
+- [ ] Deslizar para outro canal com o painel fechado e abrir de novo: mostra a programação do canal novo
 - [ ] Canal quebrado: "Canal indisponível" + Tentar de novo / Próximo canal
 - [ ] Link reserva com canal avulso de mesmo nome e link quebrado (ver DEMO.md)
 

@@ -10,17 +10,20 @@ import {
   Directions,
   GestureDetector,
   useFlingGesture,
+  useLongPressGesture,
   useSimultaneousGestures,
   useTapGesture,
 } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
+import { MenuCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useAgoraPassando } from '../../store/epg';
 import { useEhFavorito, useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
+import { abrirMenuCanal, useMenuCanal } from '../../store/menuCanal';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { escuro as cores, useTemaAtual } from '../../theme';
@@ -190,7 +193,20 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
     disableReanimated: true,
     onActivate: () => setBarraVisivel(true),
   });
-  const gestos = useSimultaneousGestures(paraCima, paraBaixo, toque);
+  // Toque longo no vídeo: informações e programação do canal.
+  const abrirProgramacao = () => abrirMenuCanal(canal, undefined, 'player');
+  const segurar = useLongPressGesture({
+    runOnJS: true,
+    disableReanimated: true,
+    minDuration: 450,
+    onActivate: abrirProgramacao,
+  });
+  const gestos = useSimultaneousGestures(paraCima, paraBaixo, toque, segurar);
+
+  // Ao trocar de canal ou fechar o player, o painel deste canal não fica aberto.
+  useEffect(() => () => {
+    if (useMenuCanal.getState().origem === 'player') useMenuCanal.getState().fechar();
+  }, []);
 
   function tentarDeNovo() {
     tentativa.current = 0;
@@ -269,6 +285,14 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
               )}
             </View>
             <Pressable
+              onPress={abrirProgramacao}
+              style={styles.botaoRedondo}
+              accessibilityLabel="Programação e informações do canal"
+              hitSlop={12}
+            >
+              <Ionicons name="calendar-outline" size={22} color="#fff" />
+            </Pressable>
+            <Pressable
               onPress={() => useFavoritos.getState().alternar(canal.id)}
               style={styles.botaoRedondo}
               accessibilityLabel={favorito ? 'Remover dos favoritos' : 'Favoritar'}
@@ -278,6 +302,7 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
             </Pressable>
           </SafeAreaView>
         )}
+        <MenuCanal origem="player" />
       </View>
     </GestureDetector>
   );
