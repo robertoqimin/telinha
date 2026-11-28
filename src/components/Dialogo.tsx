@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 
@@ -25,13 +26,15 @@ export function avisar(titulo: string, mensagem?: string, depois?: () => void) {
   useDialogo.setState({ pedido: { titulo, mensagem, acao: depois } });
 }
 
-/** Fica uma vez no layout raiz. */
+/** Fica uma vez no layout raiz. Sobe de baixo, no mesmo formato da folha de opções. */
 export function Dialogo() {
   useTemaAtual();
   const pedido = useDialogo((s) => s.pedido);
-  const { width } = useWindowDimensions();
+  const margens = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   if (!pedido) return null;
 
+  const paisagem = width > height;
   const pergunta = !!pedido.confirmar;
   const ok = () => {
     fechar();
@@ -40,25 +43,28 @@ export function Dialogo() {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={fechar} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
-      <View style={styles.fundo}>
+      <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={pergunta ? fechar : ok} accessibilityLabel="Fechar" />
-        <View style={[styles.caixa, { width: Math.min(400, width - 48) }]} accessibilityViewIsModal accessibilityRole="alert">
+        <View
+          style={[styles.folha, { paddingBottom: 12 + margens.bottom }, paisagem && { width: Math.min(520, width - 32) }]}
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+        >
+          <View style={styles.alca} />
           <Text style={styles.titulo}>{pedido.titulo}</Text>
           {pedido.mensagem ? <Text style={styles.mensagem}>{pedido.mensagem}</Text> : null}
-          <View style={styles.botoes}>
-            {pergunta ? (
-              <Pressable onPress={fechar} style={({ pressed }) => [styles.botao, styles.secundario, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-                <Text style={styles.textoSecundario}>Cancelar</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={ok}
-              style={({ pressed }) => [styles.botao, { backgroundColor: pedido.perigo ? cores.erro : cores.destaque }, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.textoPrincipal}>{pedido.confirmar ?? 'Ok'}</Text>
+          <Pressable
+            onPress={ok}
+            style={({ pressed }) => [styles.botao, { backgroundColor: pedido.perigo ? cores.erro : cores.destaque }, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.textoPrincipal}>{pedido.confirmar ?? 'Ok'}</Text>
+          </Pressable>
+          {pergunta ? (
+            <Pressable onPress={fechar} style={({ pressed }) => [styles.cancelar, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+              <Text style={styles.cancelarTexto}>Cancelar</Text>
             </Pressable>
-          </View>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -66,20 +72,20 @@ export function Dialogo() {
 }
 
 const styles = criarEstilos((cores) => ({
-  fundo: { flex: 1, backgroundColor: cores.veu, alignItems: 'center', justifyContent: 'center' },
-  caixa: {
+  fundo: { flex: 1, backgroundColor: cores.veu, justifyContent: 'flex-end' },
+  folha: {
     backgroundColor: cores.superficie,
-    borderRadius: 18,
-    padding: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 10,
     gap: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: cores.borda,
   },
-  titulo: { color: cores.texto, fontSize: 18, fontWeight: '700' },
-  mensagem: { color: cores.textoSecundario, fontSize: 15, lineHeight: 21 },
-  botoes: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  botao: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 13, borderRadius: 12 },
-  secundario: { backgroundColor: cores.fundo },
-  textoSecundario: { color: cores.texto, fontSize: 15, fontWeight: '600' },
-  textoPrincipal: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  alca: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: cores.borda, marginBottom: 4 },
+  titulo: { color: cores.texto, fontSize: 18, fontWeight: '700', paddingHorizontal: 4 },
+  mensagem: { color: cores.textoSecundario, fontSize: 14, lineHeight: 20, paddingHorizontal: 4, marginBottom: 4 },
+  botao: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 12, marginTop: 4 },
+  textoPrincipal: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  cancelar: { alignItems: 'center', paddingVertical: 14, borderRadius: 12 },
+  cancelarTexto: { color: cores.textoSecundario, fontSize: 16, fontWeight: '600' },
 }));
