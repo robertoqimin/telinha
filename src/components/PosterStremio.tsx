@@ -45,7 +45,8 @@ export const PosterStremio = memo(function PosterStremio({ meta, onPress, largur
       accessibilityRole="button"
       accessibilityLabel={[meta.name, sub].filter(Boolean).join(', ')}
     >
-      <View style={[styles.capa, { aspectRatio: proporcaoDoPoster(meta.posterShape) }]}>
+      {/* Nas faixas e grades (largura fixa), todos os pôsteres ficam em pé e do mesmo tamanho. */}
+      <View style={[styles.capa, { aspectRatio: largura ? 2 / 3 : proporcaoDoPoster(meta.posterShape) }]}>
         {meta.poster ? (
           <Image source={{ uri: meta.poster }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={meta.id} />
         ) : (

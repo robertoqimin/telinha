@@ -127,7 +127,7 @@ function FaixaCatalogo({
             <PosterStremio
               meta={item}
               onPress={onAbrir}
-              largura={item.posterShape === 'landscape' ? 200 : item.posterShape === 'square' ? 140 : LARGURA}
+              largura={LARGURA}
             />
           )}
         />

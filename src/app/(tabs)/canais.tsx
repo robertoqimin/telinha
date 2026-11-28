@@ -16,6 +16,8 @@ import { statusDe, useStatus } from '../../store/status';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel } from '../../types';
 
+type Linha = { tipo: 'cabecalho'; nome: string; total: number } | { tipo: 'canal'; canal: Channel };
+
 export default function Canais() {
   useTemaAtual();
   const todos = useCanais();
@@ -58,7 +60,25 @@ export default function Canais() {
     );
   }, [visiveis, busca, categoria]);
 
-  const abrir = useCallback((canal: Channel) => abrirCanal(canal, filtrados), [filtrados]);
+  // Em "Todos" e sem busca, a lista vem separada por categoria (na ordem dos chips), com cabeçalho fixo no topo.
+  const agrupar = !categoria && !busca.trim();
+  const linhas = useMemo<Linha[]>(() => {
+    if (!agrupar) return filtrados.map((c) => ({ tipo: 'canal', canal: c }));
+    const porCategoria = new Map<string, Channel[]>();
+    for (const c of filtrados) {
+      const cat = c.categorias[0] ?? 'Outros';
+      porCategoria.set(cat, [...(porCategoria.get(cat) ?? []), c]);
+    }
+    const ordem = [...categorias.map((c) => c.nome).filter((n) => porCategoria.has(n)), ...[...porCategoria.keys()].filter((n) => !categorias.some((c) => c.nome === n))];
+    return ordem.flatMap((nome): Linha[] => [
+      { tipo: 'cabecalho', nome, total: porCategoria.get(nome)!.length },
+      ...porCategoria.get(nome)!.map((c): Linha => ({ tipo: 'canal', canal: c })),
+    ]);
+  }, [agrupar, filtrados, categorias]);
+  const cabecalhos = useMemo(() => linhas.flatMap((l, i) => (l.tipo === 'cabecalho' ? [i] : [])), [linhas]);
+  // A fila do player segue a ordem que aparece na tela.
+  const fila = useMemo(() => linhas.flatMap((l) => (l.tipo === 'canal' ? [l.canal] : [])), [linhas]);
+  const abrir = useCallback((canal: Channel) => abrirCanal(canal, fila), [fila]);
   const variasListas = ativas.length > 1;
 
   // Primeira carga: esqueleto. Erro sem cache: tela de erro com "tentar de novo".
@@ -123,19 +143,28 @@ export default function Canais() {
       </View>
 
       <FlashList
-        data={filtrados}
-        keyExtractor={(c) => c.id}
+        data={linhas}
+        keyExtractor={(l) => (l.tipo === 'canal' ? l.canal.id : `cabecalho/${l.nome}`)}
+        getItemType={(l) => l.tipo}
+        stickyHeaderIndices={cabecalhos}
         extraData={registros}
-        renderItem={({ item }) => (
-          <View style={styles.item}>
-            <ChannelRow
-              canal={item}
-              status={statusDe(registros, item.id)}
-              lista={variasListas && !listaValida ? nomeDaLista[item.playlistId] : undefined}
-              onPress={abrir}
-            />
-          </View>
-        )}
+        renderItem={({ item: l }) =>
+          l.tipo === 'cabecalho' ? (
+            <View style={styles.cabecalho}>
+              <Text style={styles.cabecalhoTexto}>{l.nome}</Text>
+              <Text style={styles.contagem}>{l.total}</Text>
+            </View>
+          ) : (
+            <View style={styles.item}>
+              <ChannelRow
+                canal={l.canal}
+                status={statusDe(registros, l.canal.id)}
+                lista={variasListas && !listaValida ? nomeDaLista[l.canal.playlistId] : undefined}
+                onPress={abrir}
+              />
+            </View>
+          )
+        }
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         onRefresh={atualizarTodas}
@@ -187,4 +216,14 @@ const styles = criarEstilos((cores) => ({
   contagem: { color: cores.textoSecundario, fontSize: 12 },
   link: { color: cores.destaque, fontSize: 12, fontWeight: '600' },
   item: { paddingHorizontal: 16, paddingVertical: 4 },
+  cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 6,
+    backgroundColor: cores.fundo,
+  },
+  cabecalhoTexto: { color: cores.texto, fontSize: 15, fontWeight: '700' },
 }));

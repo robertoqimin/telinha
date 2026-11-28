@@ -30,6 +30,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Durante "verificando N/M", rolar a lista e trocar de aba continua rápido
 - [ ] "Agora: …" aparece no SBT, na Gazeta e na Record News
 - [ ] Rolar rápido até o fim da lista sem travar
+- [ ] Em "Todos", a lista vem separada por categoria e o nome da categoria fica preso no topo ao rolar; com busca ou chip escolhido, volta a ser uma lista só
+- [ ] Canais com guia: barra fina de progresso do programa e "Depois, HH:MM" quando cabe (celular deitado)
 
 ## Player de canais
 - [ ] Abre em tela cheia e toca em até ~5 s
@@ -63,6 +65,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Excluir a lista padrão e "Restaurar lista padrão" em Ajustes
 
 ## Biblioteca
+- [ ] Servidor Jellyfin: a busca no topo procura no servidor todo e mostra uma grade de pôsteres
+- [ ] Pôsteres do Stremio nas faixas têm todos o mesmo tamanho
 - [ ] Toque longo num filme, série ou episódio do Jellyfin: painel com capa, ano, duração, nota, gêneros, sinopse e progresso; Assistir/Continuar e Detalhes funcionam
 - [ ] Toque longo num item de add-on do Stremio: painel com as informações do catálogo e Abrir/Ver episódios
 - [ ] Toque longo num cartão de "Continuar assistindo": painel com Continuar (e Remover quando o item é do app)

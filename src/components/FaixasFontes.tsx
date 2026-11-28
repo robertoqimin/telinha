@@ -121,7 +121,7 @@ function FaixaStremio({ faixa }: { faixa: Extract<FaixaDeFonte, { tipo: 'stremio
             <PosterStremio
               meta={item}
               onPress={(m) => abrirMetaStremio(addon.id, m)}
-              largura={item.posterShape === 'landscape' ? 200 : item.posterShape === 'square' ? 140 : LARGURA}
+              largura={LARGURA}
             />
           )}
         />

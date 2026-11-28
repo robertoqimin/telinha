@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useAgoraPassando } from '../store/epg';
+import { useAgoraPassando, useEpg } from '../store/epg';
 import { useEhFavorito } from '../store/favoritos';
 import { abrirMenuCanal } from '../store/menuCanal';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
@@ -20,7 +20,10 @@ type Props = {
 export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPress }: Props) {
   useTemaAtual();
   const favorito = useEhFavorito(canal.id);
-  const { atual } = useAgoraPassando(canal);
+  const { atual, proximo } = useAgoraPassando(canal);
+  const minuto = useEpg((s) => s.minuto);
+  // Quanto do programa de agora já passou (barra fina no pé da linha).
+  const progresso = atual ? Math.min(1, Math.max(0, (minuto * 60_000 - atual.inicio) / (atual.fim - atual.inicio))) : 0;
   const fora = status === 'fora-do-ar';
   const abrirMenu = () => abrirMenuCanal(canal, () => onPress(canal));
 
@@ -53,15 +56,27 @@ export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPre
           <Text style={styles.agora} numberOfLines={1}>
             <Text style={styles.agoraRotulo}>Agora: </Text>
             {atual.titulo}
+            {/* Aparece quando sobra espaço na linha (celular deitado, tablet). */}
+            {proximo ? <Text style={styles.depois}>{`   Depois, ${hora(proximo.inicio)}: ${proximo.titulo}`}</Text> : null}
           </Text>
         ) : (
           <Text style={styles.grupo} numberOfLines={1}>{detalhe}</Text>
         )}
       </View>
       <Ionicons name={fora ? 'alert-circle-outline' : 'play-circle'} size={28} color={fora ? cores.erro : cores.destaque} />
+      {progresso > 0 ? (
+        <View style={styles.trilho} pointerEvents="none">
+          <View style={[styles.trilhoCheio, { width: `${progresso * 100}%` }]} />
+        </View>
+      ) : null}
     </Pressable>
   );
 });
+
+function hora(ms: number) {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 const styles = criarEstilos((cores) => ({
   linha: {
@@ -81,4 +96,8 @@ const styles = criarEstilos((cores) => ({
   grupo: { color: cores.textoSecundario, fontSize: 13, marginTop: 2 },
   agora: { color: cores.texto, fontSize: 13, marginTop: 2 },
   agoraRotulo: { color: cores.noAr, fontWeight: '600' },
+  depois: { color: cores.textoSecundario },
+  // Começa depois do logo e acaba antes do ícone de play.
+  trilho: { position: 'absolute', left: 66, right: 50, bottom: 7, height: 2, borderRadius: 1, backgroundColor: cores.borda, overflow: 'hidden' },
+  trilhoCheio: { height: 2, backgroundColor: cores.noAr },
 }));
