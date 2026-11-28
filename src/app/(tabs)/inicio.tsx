@@ -1,13 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ReactNode, useMemo } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
 import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
 import { EmptyState } from '../../components/EmptyState';
+import { Faixa } from '../../components/Faixa';
+import { FaixaDeFonte, FaixaFonte, useFaixasDasFontes } from '../../components/FaixasFontes';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
 import { useContinuarServidores } from '../../hooks/useContinuarServidores';
@@ -85,6 +87,10 @@ export default function Inicio() {
     [continuar],
   );
 
+  // Muda ao puxar para atualizar: as faixas dos servidores recarregam junto.
+  const [rodada, setRodada] = useState(0);
+  const faixasDasFontes = useFaixasDasFontes(rodada);
+
   const secoes = useMemo(() => {
     const nomes = categorias.map((c) => c.nome);
     const ordem = [...DESTAQUES.filter((d) => nomes.includes(d)), ...nomes.filter((n) => !DESTAQUES.includes(n) && n !== 'Outros')];
@@ -115,6 +121,7 @@ export default function Inicio() {
           onRefresh={() => {
             atualizarTodas();
             doServidor.atualizar();
+            setRodada((r) => r + 1);
           }}
           tintColor={cores.texto}
         />
@@ -152,14 +159,18 @@ export default function Inicio() {
 
       {favoritos.length > 0 ? <Carrossel titulo="Favoritos" canais={favoritos} /> : null}
 
-      {secoes.map((secao) => (
-        <Carrossel
-          key={secao.nome}
-          titulo={secao.nome}
-          canais={secao.canais}
-          onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: secao.nome } })}
-        />
-      ))}
+      {misturar(secoes, faixasDasFontes).map((f) =>
+        f.tipo === 'canais' ? (
+          <Carrossel
+            key={`canais/${f.secao.nome}`}
+            titulo={f.secao.nome}
+            canais={f.secao.canais}
+            onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: f.secao.nome } })}
+          />
+        ) : (
+          <FaixaFonte key={`${f.faixa.chave}/${rodada}`} faixa={f.faixa} />
+        ),
+      )}
 
       <Pressable style={styles.verTodos} onPress={() => router.navigate('/canais')}>
         <Text style={styles.verTodosTexto}>Ver todos os {canais.length} canais</Text>
@@ -167,6 +178,19 @@ export default function Inicio() {
       </Pressable>
     </ScrollView>
   );
+}
+
+type SecaoCanais = { nome: string; canais: Channel[] };
+type FaixaMisturada = { tipo: 'canais'; secao: SecaoCanais } | { tipo: 'fonte'; faixa: FaixaDeFonte };
+
+/** Alterna categorias de canais e faixas da Biblioteca (servidores e add-ons): canal, fonte, canal, fonte… */
+function misturar(secoes: SecaoCanais[], fontes: FaixaDeFonte[]): FaixaMisturada[] {
+  const resultado: FaixaMisturada[] = [];
+  for (let i = 0; i < Math.max(secoes.length, fontes.length); i++) {
+    if (secoes[i]) resultado.push({ tipo: 'canais', secao: secoes[i] });
+    if (fontes[i]) resultado.push({ tipo: 'fonte', faixa: fontes[i] });
+  }
+  return resultado;
 }
 
 type CarrosselProps = {
@@ -192,32 +216,8 @@ function Carrossel({ titulo, canais, onVerTudo }: CarrosselProps) {
   );
 }
 
-/** Título da seção no mesmo formato das faixas da Biblioteca. */
-function Faixa({ titulo, total, onVerTudo, children }: { titulo: string; total?: number; onVerTudo?: () => void; children: ReactNode }) {
-  useTemaAtual();
-  return (
-    <View style={styles.secao}>
-      <View style={styles.cabecalho}>
-        <Text style={styles.titulo} numberOfLines={1}>{titulo}</Text>
-        {onVerTudo ? (
-          <Pressable onPress={onVerTudo} hitSlop={10} style={styles.verTudo} accessibilityRole="link">
-            <Text style={styles.verTudoTexto}>{total ? `Ver tudo (${total})` : 'Ver tudo'}</Text>
-            <Ionicons name="chevron-forward" size={16} color={cores.destaque} />
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 22 },
-  secao: { gap: 10 },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
-  titulo: { color: cores.texto, fontSize: 17, fontWeight: '700', flex: 1 },
-  verTudo: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  verTudoTexto: { color: cores.destaque, fontSize: 14, fontWeight: '600' },
   carrossel: { paddingHorizontal: 16, gap: 12 },
   verTodos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 },
   verTodosTexto: { color: cores.destaque, fontSize: 15, fontWeight: '600' },

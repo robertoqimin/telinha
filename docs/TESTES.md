@@ -17,6 +17,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Vídeo do celular pela metade aparece mesmo depois de assistir vários canais
 - [ ] Favoritos aparecem; sem nenhum, a seção não aparece
 - [ ] Puxar para baixo atualiza a lista
+- [ ] Com servidor Jellyfin ou add-on do Stremio: as faixas da Início misturam categorias de canais com "Novos em …" do servidor e catálogos do add-on (com o nome da fonte em cima); "Ver tudo" abre a biblioteca ou o catálogo
 
 ## Canais
 - [ ] Busca sem acento ("justica" acha "TV Justiça")
