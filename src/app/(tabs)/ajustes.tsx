@@ -182,10 +182,11 @@ export default function Ajustes() {
     const videosNoHistorico = historicoAgora.length - canaisNoHistorico;
     const seriesEFilmes = useContinuar.getState().itens.length;
     const contagem = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-    const aviso = servidores.length ? 'O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : undefined;
+    const avisoJellyfin = servidores.length ? ' O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : '';
 
-    const confirmar = (titulo: string, acao: () => void) =>
-      Alert.alert(titulo, aviso, [
+    // Sempre com uma mensagem: sem ela, o Android mostra uma caixa com um espaço em branco no meio.
+    const confirmar = (titulo: string, mensagem: string, acao: () => void) =>
+      Alert.alert(titulo, mensagem, [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Limpar', style: 'destructive', onPress: acao },
       ]);
@@ -202,7 +203,12 @@ export default function Ajustes() {
                 texto: 'Tirar os canais',
                 descricao: contagem(canaisNoHistorico, 'canal', 'canais'),
                 icone: 'tv-outline' as const,
-                acao: () => confirmar('Tirar os canais?', () => tirarDoHistorico('canal')),
+                acao: () =>
+                  confirmar(
+                    'Tirar os canais?',
+                    `${contagem(canaisNoHistorico, 'canal sai', 'canais saem')} do Continue assistindo. Eles continuam na aba Canais.`,
+                    () => tirarDoHistorico('canal'),
+                  ),
               },
             ]
           : []),
@@ -212,7 +218,12 @@ export default function Ajustes() {
                 texto: 'Tirar os vídeos do celular',
                 descricao: contagem(videosNoHistorico, 'vídeo', 'vídeos'),
                 icone: 'phone-portrait-outline' as const,
-                acao: () => confirmar('Tirar os vídeos do celular?', () => tirarDoHistorico('midia')),
+                acao: () =>
+                  confirmar(
+                    'Tirar os vídeos do celular?',
+                    `${contagem(videosNoHistorico, 'vídeo sai', 'vídeos saem')} do Continue assistindo. Os arquivos continuam na Biblioteca.`,
+                    () => tirarDoHistorico('midia'),
+                  ),
               },
             ]
           : []),
@@ -222,7 +233,12 @@ export default function Ajustes() {
                 texto: 'Tirar as séries e os filmes',
                 descricao: contagem(seriesEFilmes, 'item', 'itens'),
                 icone: 'film-outline' as const,
-                acao: () => confirmar('Tirar as séries e os filmes?', () => useContinuar.getState().limpar()),
+                acao: () =>
+                  confirmar(
+                    'Tirar as séries e os filmes?',
+                    `${contagem(seriesEFilmes, 'item sai', 'itens saem')} do Continue assistindo.${avisoJellyfin}`,
+                    () => useContinuar.getState().limpar(),
+                  ),
               },
             ]
           : []),
@@ -231,7 +247,7 @@ export default function Ajustes() {
           icone: 'trash-outline',
           perigo: true,
           acao: () =>
-            confirmar('Limpar o Continue assistindo?', () => {
+            confirmar('Limpar o Continue assistindo?', `Canais, vídeos, séries e filmes saem da lista na Início.${avisoJellyfin}`, () => {
               useHistorico.getState().limpar();
               useContinuar.getState().limpar();
             }),
