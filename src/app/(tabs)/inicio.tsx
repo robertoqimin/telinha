@@ -3,21 +3,23 @@ import { router } from 'expo-router';
 import { ReactNode, useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
+import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
 import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
-import { abrirCanal, abrirMidia } from '../../navegacao';
+import { abrirCanal, abrirMidia, continuarAssistindo } from '../../navegacao';
 import { useBiblioteca } from '../../store/biblioteca';
+import { Continuar, useContinuar } from '../../store/continuar';
 import { useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel, Midia } from '../../types';
 
-type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia };
+type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia } | { tipo: 'remoto'; item: Continuar };
 
 // Categorias mostradas primeiro na Início, se existirem.
 const DESTAQUES = ['Notícias', 'Geral', 'Esportes', 'Infantil', 'Filmes', 'Música'];
@@ -32,6 +34,7 @@ export default function Inicio() {
   const favoritosIds = useFavoritos((s) => s.ids);
   const historico = useHistorico((s) => s.itens);
   const midias = useBiblioteca((s) => s.midias);
+  const remotos = useContinuar((s) => s.itens);
   const carregando = usePlaylists((s) => s.carregando);
   const iniciado = usePlaylists((s) => s.iniciado);
   const erro = usePlaylists((s) => s.erro);
@@ -43,21 +46,23 @@ export default function Inicio() {
     () => favoritosIds.map((id) => porId.get(id)).filter((c): c is Channel => !!c),
     [favoritosIds, porId],
   );
-  // Canais e vídeos, do mais recente para o mais antigo.
+  // Canais, vídeos do celular e séries/filmes de servidores e add-ons, do mais recente para o mais antigo.
   const continuar = useMemo(() => {
     const midiaPorId = new Map(midias.map((m) => [m.id, m]));
-    const itens: ItemContinuar[] = [];
+    const itens: { em: number; item: ItemContinuar }[] = [];
     for (const i of historico) {
       if (i.tipo === 'canal') {
         const canal = porId.get(i.refId);
-        if (canal) itens.push({ tipo: 'canal', canal });
+        if (canal) itens.push({ em: i.assistidoEm, item: { tipo: 'canal', canal } });
       } else {
         const midia = midiaPorId.get(i.refId);
-        if (midia) itens.push({ tipo: 'midia', midia });
+        if (midia) itens.push({ em: i.assistidoEm, item: { tipo: 'midia', midia } });
       }
     }
-    return itens.slice(0, POR_CARROSSEL);
-  }, [historico, porId, midias]);
+    for (const r of remotos) itens.push({ em: r.atualizadoEm, item: { tipo: 'remoto', item: r } });
+    itens.sort((a, b) => b.em - a.em);
+    return itens.slice(0, POR_CARROSSEL).map((i) => i.item);
+  }, [historico, porId, midias, remotos]);
   const canaisContinuar = useMemo(
     () => continuar.flatMap((i) => (i.tipo === 'canal' ? [i.canal] : [])),
     [continuar],
@@ -73,7 +78,7 @@ export default function Inicio() {
   }, [canais, categorias]);
 
   if (!todos.length && (carregando || !iniciado)) return <SkeletonList />;
-  if (!todos.length) {
+  if (!todos.length && !continuar.length) {
     return (
       <EmptyState
         icone="tv-outline"
@@ -93,32 +98,35 @@ export default function Inicio() {
       <ProgressoCarregamento />
 
       {continuar.length > 0 && (
-        <View style={styles.secao}>
-          <View style={styles.cabecalho}>
-            <Ionicons name="time" size={16} color={cores.destaque} />
-            <Text style={styles.titulo}>Continue assistindo</Text>
-          </View>
+        <Faixa titulo="Continue assistindo">
           <FlatList
             horizontal
             data={continuar}
-            keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.midia.id)}
+            keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.tipo === 'midia' ? i.midia.id : i.item.chave)}
             renderItem={({ item }) =>
               item.tipo === 'canal' ? (
                 <ChannelCard canal={item.canal} onPress={(c) => abrirCanal(c, canaisContinuar)} />
-              ) : (
+              ) : item.tipo === 'midia' ? (
                 <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
+              ) : (
+                <CartaoContinuar item={item.item} onPress={continuarAssistindo} />
               )
             }
             contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}
             showsHorizontalScrollIndicator={false}
           />
-        </View>
+        </Faixa>
       )}
 
-      {favoritos.length > 0 ? <Carrossel titulo="Favoritos" icone="star" canais={favoritos} /> : null}
+      {favoritos.length > 0 ? <Carrossel titulo="Favoritos" canais={favoritos} /> : null}
 
       {secoes.map((secao) => (
-        <Carrossel key={secao.nome} titulo={secao.nome} total={secao.canais.length} canais={secao.canais} />
+        <Carrossel
+          key={secao.nome}
+          titulo={secao.nome}
+          canais={secao.canais}
+          onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: secao.nome } })}
+        />
       ))}
 
       <Pressable style={styles.verTodos} onPress={() => router.navigate('/canais')}>
@@ -132,20 +140,14 @@ export default function Inicio() {
 type CarrosselProps = {
   titulo: string;
   canais: Channel[];
-  total?: number;
-  icone?: 'time' | 'star';
-  acessorio?: ReactNode;
+  /** "Ver tudo (N)" à direita do título, como nas faixas da Biblioteca. */
+  onVerTudo?: () => void;
 };
 
-function Carrossel({ titulo, canais, total, icone }: CarrosselProps) {
+function Carrossel({ titulo, canais, onVerTudo }: CarrosselProps) {
   useTemaAtual();
   return (
-    <View style={styles.secao}>
-      <View style={styles.cabecalho}>
-        {icone ? <Ionicons name={icone} size={16} color={icone === 'star' ? cores.favorito : cores.destaque} /> : null}
-        <Text style={styles.titulo}>{titulo}</Text>
-        {total !== undefined ? <Text style={styles.total}>{total}</Text> : null}
-      </View>
+    <Faixa titulo={titulo} total={canais.length} onVerTudo={onVerTudo}>
       <FlatList
         horizontal
         data={canais.slice(0, POR_CARROSSEL)}
@@ -154,17 +156,37 @@ function Carrossel({ titulo, canais, total, icone }: CarrosselProps) {
         contentContainerStyle={styles.carrossel}
         showsHorizontalScrollIndicator={false}
       />
+    </Faixa>
+  );
+}
+
+/** Título da seção no mesmo formato das faixas da Biblioteca. */
+function Faixa({ titulo, total, onVerTudo, children }: { titulo: string; total?: number; onVerTudo?: () => void; children: ReactNode }) {
+  useTemaAtual();
+  return (
+    <View style={styles.secao}>
+      <View style={styles.cabecalho}>
+        <Text style={styles.titulo} numberOfLines={1}>{titulo}</Text>
+        {onVerTudo ? (
+          <Pressable onPress={onVerTudo} hitSlop={10} style={styles.verTudo} accessibilityRole="link">
+            <Text style={styles.verTudoTexto}>{total ? `Ver tudo (${total})` : 'Ver tudo'}</Text>
+            <Ionicons name="chevron-forward" size={16} color={cores.destaque} />
+          </Pressable>
+        ) : null}
+      </View>
+      {children}
     </View>
   );
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { paddingVertical: 12, gap: 20 },
+  container: { paddingVertical: 12, gap: 22 },
   secao: { gap: 10 },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  titulo: { color: cores.texto, fontSize: 18, fontWeight: '700' },
-  total: { color: cores.textoSecundario, fontSize: 13 },
-  carrossel: { paddingHorizontal: 16, gap: 10 },
+  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
+  titulo: { color: cores.texto, fontSize: 17, fontWeight: '700', flex: 1 },
+  verTudo: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  verTudoTexto: { color: cores.destaque, fontSize: 14, fontWeight: '600' },
+  carrossel: { paddingHorizontal: 16, gap: 12 },
   verTodos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 },
   verTodosTexto: { color: cores.destaque, fontSize: 15, fontWeight: '600' },
 }));

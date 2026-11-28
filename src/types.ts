@@ -43,6 +43,8 @@ export type Midia = {
   /** Nome do arquivo dentro da pasta da biblioteca (o caminho completo muda entre instalações no iPhone). */
   arquivo: string;
   miniatura?: string;
+  /** Arquivo de legenda (.srt/.vtt) na pasta da biblioteca, escolhido pela pessoa. */
+  legenda?: string;
   extensao: string;
   tamanho: number;
   /** Em segundos; 0 enquanto não for conhecida. */

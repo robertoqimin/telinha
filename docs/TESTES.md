@@ -94,3 +94,62 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 | # | Celular | Passo | O que aconteceu | Corrigido? |
 | --- | --- | --- | --- | --- |
 | 1 | | | | |
+
+## Biblioteca: servidor Jellyfin
+Para testar sem servidor próprio, use o demo público: endereço `demo.jellyfin.org/stable`, usuário `demo`, senha em branco.
+- [ ] Biblioteca → **+** → "Servidor Jellyfin" (ou o chip "Adicionar servidor") abre a tela de login
+- [ ] Senha errada mostra "Usuário ou senha incorretos"; endereço que não é Jellyfin mostra o aviso certo
+- [ ] Colar o link do navegador (`…/web/#/home`) também funciona
+- [ ] Depois de entrar, o chip do servidor aparece selecionado, com "Continuar assistindo" e uma faixa por biblioteca
+- [ ] "Ver tudo" abre a grade com busca; rolar até o fim carrega mais
+- [ ] Série: botão do próximo episódio, chips de temporada, lista de episódios com barra de progresso
+- [ ] Filme e episódio tocam; sair no meio e voltar mostra "Continuar de mm:ss" e retoma no ponto
+- [ ] No fim de um episódio aparece "Próximo: T1E2" e ele abre o seguinte
+- [ ] Um MKV no iPhone toca (o servidor converte para HLS)
+- [ ] Toque longo no chip do servidor: Renomear e Sair do servidor
+- [ ] Chip "No celular" continua mostrando os arquivos importados, como antes
+
+## Biblioteca: add-ons do Stremio
+Para testar o fluxo completo, instale o Cinemeta (catálogo e detalhes, sem vídeos): `https://v3-cinemeta.strem.io/manifest.json`. Links de vídeo dependem de um add-on de links; só tocam os que entregam um link direto (MP4/HLS).
+- [ ] Biblioteca → **+** → "Add-on do Stremio": colar o link e Instalar; o QR code também funciona
+- [ ] Link errado mostra "Não achei um add-on nesse link"; add-on que pede configuração avisa
+- [ ] O add-on aparece como chip, com uma faixa por catálogo e "Ver tudo"
+- [ ] "Ver tudo": gêneros em chips e mais itens ao rolar até o fim
+- [ ] Busca no topo do add-on mostra resultados por catálogo
+- [ ] Série: chips de temporada (Especiais no fim), toque no episódio abre a lista de links
+- [ ] Filme: links aparecem direto na tela do filme
+- [ ] Link direto toca; torrent aparece apagado e avisa que não toca; YouTube abre o app do YouTube
+- [ ] Sair no meio e voltar retoma no ponto; aparece em "Continuar assistindo" do add-on
+- [ ] Add-on só de links (sem catálogo) não vira chip, mas os links dele aparecem nos itens de outros add-ons
+- [ ] Toque longo no chip do add-on: Renomear, Gerenciar add-ons, Remover
+
+## Player da Biblioteca (arquivos, Jellyfin e add-ons)
+- [ ] Controles com degradê; pausado ou carregando, eles ficam na tela; tocando, somem em ~3,5 s
+- [ ] Botão de som liga e desliga o áudio; botão de tela cheia deita e volta para retrato
+- [ ] Trocar de episódio deitado continua deitado
+- [ ] Deslizar ↑ (ou toque longo, ou ⓘ) abre as informações; deslizar ↓ (ou o botão de lista) abre a lista de episódios/arquivos; tocar num item troca
+- [ ] ← → trocam de episódio/arquivo; sem lista (filme), pulam 10 s
+- [ ] ⏮ ⏭ aparecem com lista e ficam apagados no primeiro/último
+- [ ] Add-on: no fim do episódio, "Próximo" abre direto o link equivalente; sem equivalente, abre a lista de links
+- [ ] Vídeo com erro e com lista mostra "Próximo: …"
+
+## Legendas
+- [ ] Botão de legenda (balão) abre o painel: Desligadas, legendas do vídeo, disponíveis, abrir arquivo
+- [ ] MKV com legenda embutida: aparece em "No vídeo" e liga
+- [ ] Jellyfin com legenda .srt: aparece em "Disponíveis" com o idioma e liga
+- [ ] Add-on de legendas instalado: legendas aparecem com o nome do add-on
+- [ ] Abrir um .srt do celular (inclusive salvo em Latin-1, com acentos certos)
+- [ ] Vídeo do celular: a legenda aberta volta sozinha na próxima vez
+- [ ] Tamanho Pequena/Média/Grande e sincronia ±0,5 s mudam na hora
+- [ ] Escolher português num vídeo liga português sozinho no próximo; "Desligadas" também é lembrado
+- [ ] A legenda sobe quando os controles aparecem e desce quando somem
+
+## Continuar assistindo com séries
+- [ ] Assistir um pedaço de um episódio (Jellyfin ou add-on): na Início, "Continue assistindo" mostra a **série** (capa larga da série, selo "T1E3", "faltam N min"), junto com canais e vídeos do celular, do mais recente para o mais antigo
+- [ ] Assistir outro episódio da mesma série: continua um cartão só, agora com o episódio novo
+- [ ] Tocar no cartão: Jellyfin toca direto do ponto; add-on acha o mesmo link e toca (sem link igual, abre a lista de links do episódio)
+- [ ] Terminar um episódio: o cartão passa para o próximo episódio; terminar o último ou um filme: o cartão some
+- [ ] Toque e segure o cartão na Início: "Remover de Continuar assistindo"
+- [ ] Na Biblioteca, a faixa "Continuar assistindo" do servidor e do add-on mostra a capa da série (em pé), uma vez por série
+- [ ] Remover o servidor ou o add-on tira as séries dele da Início
+- [ ] Sem nenhum canal carregado, a Início ainda mostra as séries em andamento

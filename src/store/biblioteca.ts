@@ -84,6 +84,8 @@ type Estado = {
   excluir: (id: string) => void;
   limpar: () => void;
   salvarPosicao: (id: string, posicao: number, duracao?: number) => void;
+  /** Copia a legenda para a pasta da biblioteca e liga ao vídeo. */
+  definirLegenda: (id: string, uri: string, nome: string) => void;
 };
 
 function salvar(midias: Midia[]) {
@@ -182,7 +184,7 @@ export const useBiblioteca = create<Estado>((set, get) => ({
   excluir: (id) => {
     const midia = get().midias.find((m) => m.id === id);
     if (!midia) return;
-    for (const nome of [midia.arquivo, midia.miniatura]) {
+    for (const nome of [midia.arquivo, midia.miniatura, midia.legenda]) {
       if (!nome) continue;
       try {
         const f = new File(pasta(), nome);
@@ -203,6 +205,24 @@ export const useBiblioteca = create<Estado>((set, get) => ({
     for (const m of get().midias) useHistorico.getState().remover(m.id);
     set({ midias: [] });
     salvar([]);
+  },
+
+  definirLegenda: (id, uri, nome) => {
+    const midia = get().midias.find((m) => m.id === id);
+    if (!midia) return;
+    try {
+      const arquivo = `${id}-legenda.${extensaoDe(nome) || 'srt'}`;
+      const destino = new File(pasta(), arquivo);
+      if (destino.exists) destino.delete();
+      if (midia.legenda && midia.legenda !== arquivo) {
+        const antiga = new File(pasta(), midia.legenda);
+        if (antiga.exists) antiga.delete();
+      }
+      new File(uri).copy(destino);
+      const midias = get().midias.map((m) => (m.id === id ? { ...m, legenda: arquivo } : m));
+      set({ midias });
+      salvar(midias);
+    } catch {}
   },
 
   salvarPosicao: (id, posicao, duracao) => {

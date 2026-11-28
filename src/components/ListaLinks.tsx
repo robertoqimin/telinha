@@ -1,0 +1,156 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { ComponentProps } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
+import { useCarregar } from '../hooks/useCarregar';
+import * as st from '../sources/stremio';
+import { formatarDuracao } from '../store/biblioteca';
+import { useFontes } from '../store/fontes';
+import { useProgressoStremio } from '../store/progressoStremio';
+import { montarParaTocar, ParaTocar, useReproducaoStremio } from '../store/reproducaoStremio';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
+
+export type Contexto = ParaTocar['progresso'];
+
+const ICONES: Record<st.ComoTocar, ComponentProps<typeof Ionicons>['name']> = {
+  player: 'play-circle',
+  youtube: 'logo-youtube',
+  externo: 'open-outline',
+  torrent: 'magnet',
+  desconhecido: 'help-circle-outline',
+};
+
+const AVISOS: Partial<Record<st.ComoTocar, string>> = {
+  youtube: 'Abre no YouTube',
+  externo: 'Abre fora do app',
+  torrent: 'Torrent: não toca no Telinha',
+  desconhecido: 'Formato não suportado',
+};
+
+let ultimaAbertura = 0;
+
+/** Toca um link no player do app (ou abre fora, se for YouTube ou site). */
+function usar(s: st.StreamDoAddon, contexto: Contexto, meta?: st.Meta) {
+  const como = st.comoTocar(s);
+  if (como === 'player' && s.url) {
+    if (Date.now() - ultimaAbertura < 1000) return;
+    ultimaAbertura = Date.now();
+    useReproducaoStremio.getState().definir(montarParaTocar(s, contexto, meta));
+    router.push('/stremio/assistir');
+  } else if (como === 'youtube' && s.ytId) {
+    Linking.openURL(`https://www.youtube.com/watch?v=${encodeURIComponent(s.ytId)}`).catch(() => {});
+  } else if (como === 'externo' && s.externalUrl) {
+    Linking.openURL(s.externalUrl).catch(() => Alert.alert('Não consegui abrir esse link.'));
+  } else {
+    Alert.alert('Esse link não toca aqui', como === 'torrent' ? 'O Telinha só toca links de vídeo diretos, não torrents.' : undefined);
+  }
+}
+
+/** Links de vídeo de todos os add-ons para um filme ou episódio. */
+export function ListaLinks({ tipo, videoId, contexto, meta }: { tipo: string; videoId: string; contexto: Contexto; meta?: st.Meta }) {
+  useTemaAtual();
+  const addons = useFontes((s) => s.addons);
+  const salvo = useProgressoStremio((s) => s.itens[videoId]);
+  const temQuemAtenda = addons.some((a) => st.atende(a, 'stream', tipo, videoId));
+  const { dados, carregando, erro, recarregar } = useCarregar(
+    temQuemAtenda ? () => st.streams(addons, tipo, videoId).then(st.ordenarStreams) : null,
+    [addons, tipo, videoId],
+  );
+
+  if (!temQuemAtenda) {
+    return (
+      <Aviso
+        icone="link-outline"
+        texto="Nenhum add-on instalado tem links de vídeo para isso. Instale um add-on de links em Biblioteca → + → Add-on do Stremio."
+      />
+    );
+  }
+  if (carregando && !dados) {
+    return (
+      <View style={styles.carregando}>
+        <ActivityIndicator color={cores.destaque} />
+        <Text style={styles.detalhe}>Procurando links nos add-ons…</Text>
+      </View>
+    );
+  }
+  if (erro) return <Aviso icone="cloud-offline-outline" texto={erro} acao={{ rotulo: 'Tentar de novo', onPress: recarregar }} />;
+  if (!dados?.length) return <Aviso icone="sad-outline" texto="Os add-ons não encontraram links para isso." acao={{ rotulo: 'Procurar de novo', onPress: recarregar }} />;
+
+  const tocaveis = dados.filter((s) => st.comoTocar(s) === 'player').length;
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={styles.resumo}>
+        {dados.length} {dados.length === 1 ? 'link' : 'links'}
+        {tocaveis < dados.length ? ` · ${tocaveis} ${tocaveis === 1 ? 'toca' : 'tocam'} no app` : ''}
+        {salvo?.posicao ? ` · você parou em ${formatarDuracao(salvo.posicao)}` : ''}
+      </Text>
+      {dados.map((s, i) => {
+        const como = st.comoTocar(s);
+        const { nome, detalhe } = st.rotuloStream(s);
+        const aviso = AVISOS[como];
+        const inativo = como === 'torrent' || como === 'desconhecido';
+        return (
+          <Pressable
+            key={`${s.addonId}-${i}`}
+            onPress={() => usar(s, contexto, meta)}
+            style={({ pressed }) => [styles.link, inativo && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityLabel={[nome, detalhe, s.addonNome, aviso].filter(Boolean).join(', ')}
+          >
+            <Ionicons name={ICONES[como]} size={26} color={como === 'player' ? cores.destaque : cores.textoSecundario} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.nome} numberOfLines={2}>{nome}</Text>
+              {detalhe ? <Text style={styles.detalhe} numberOfLines={3}>{detalhe}</Text> : null}
+              <Text style={styles.origem} numberOfLines={1}>
+                {s.addonNome}
+                {aviso ? ` · ${aviso}` : ''}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Aviso({
+  icone,
+  texto,
+  acao,
+}: {
+  icone: ComponentProps<typeof Ionicons>['name'];
+  texto: string;
+  acao?: { rotulo: string; onPress: () => void };
+}) {
+  return (
+    <View style={styles.aviso}>
+      <Ionicons name={icone} size={22} color={cores.textoSecundario} />
+      <Text style={[styles.detalhe, { flex: 1 }]}>{texto}</Text>
+      {acao ? (
+        <Pressable onPress={acao.onPress} hitSlop={8}>
+          <Text style={styles.acao}>{acao.rotulo}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = criarEstilos((cores) => ({
+  carregando: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  resumo: { color: cores.textoSecundario, fontSize: 13 },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.borda,
+  },
+  nome: { color: cores.texto, fontSize: 14, fontWeight: '600' },
+  detalhe: { color: cores.textoSecundario, fontSize: 12 },
+  origem: { color: cores.textoSecundario, fontSize: 11, fontWeight: '600' },
+  aviso: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: cores.superficie },
+  acao: { color: cores.destaque, fontWeight: '600' },
+}));

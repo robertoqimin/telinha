@@ -9,8 +9,12 @@ import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
 import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
+import { useContinuar } from '../store/continuar';
+import { useFontes } from '../store/fontes';
 import { useHistorico } from '../store/historico';
 import { usePlaylists } from '../store/playlists';
+import { usePreferenciasPlayer } from '../store/preferenciasPlayer';
+import { useProgressoStremio } from '../store/progressoStremio';
 import { cores, useTema, useTemaAtual, useTemaDoSistema } from '../theme';
 
 // A tela de abertura (logo) fica até os canais estarem prontos, em vez de mostrar telas vazias.
@@ -45,6 +49,10 @@ export default function RootLayout() {
     useFavoritos.getState().carregar();
     useHistorico.getState().carregar();
     useBiblioteca.getState().carregar();
+    useFontes.getState().carregar();
+    useContinuar.getState().carregar();
+    useProgressoStremio.getState().carregar();
+    usePreferenciasPlayer.getState().carregar();
     useTema.getState().carregar();
   }, [iniciar]);
 
@@ -63,6 +71,15 @@ export default function RootLayout() {
         <Stack.Screen name="midia/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="listas/index" options={{ title: 'Minhas listas' }} />
         <Stack.Screen name="listas/adicionar" options={{ title: 'Adicionar lista', presentation: 'modal' }} />
+        <Stack.Screen name="fontes/adicionar" options={{ title: 'Adicionar servidor', presentation: 'modal' }} />
+        <Stack.Screen name="jellyfin/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
+        <Stack.Screen name="jellyfin/biblioteca" options={{ title: 'Biblioteca', headerBackTitle: 'Voltar' }} />
+        <Stack.Screen name="fontes/addon" options={{ title: 'Add-ons do Stremio', presentation: 'modal' }} />
+        <Stack.Screen name="stremio/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
+        <Stack.Screen name="stremio/catalogo" options={{ title: 'Catálogo', headerBackTitle: 'Voltar' }} />
+        <Stack.Screen name="stremio/links" options={{ title: 'Escolher link', presentation: 'modal' }} />
+        <Stack.Screen name="stremio/assistir" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="jellyfin/assistir" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
       <MenuCanal />
     </GestureHandlerRootView>
