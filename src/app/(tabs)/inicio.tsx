@@ -109,7 +109,7 @@ export default function Inicio() {
               ) : item.tipo === 'midia' ? (
                 <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
               ) : (
-                <CartaoContinuar item={item.item} onPress={continuarAssistindo} />
+                <CartaoContinuar item={item.item} formato="poster" onPress={continuarAssistindo} />
               )
             }
             contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}

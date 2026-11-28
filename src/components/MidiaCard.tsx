@@ -10,7 +10,7 @@ type Props = {
   midia: Midia;
   onPress: (midia: Midia) => void;
   onLongPress?: (midia: Midia) => void;
-  /** 'grade' na Biblioteca, 'carrossel' na Início. */
+  /** 'grade' na Biblioteca; 'carrossel' na Início, em pé (2:3) como os pôsteres. */
   variante?: 'grade' | 'carrossel';
 };
 
@@ -32,7 +32,7 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
       }${restante ? `, faltam ${formatarDuracao(restante)}` : ''}`}
       accessibilityHint={onLongPress ? 'Toque para abrir. Toque e segure para renomear ou excluir.' : 'Toque para abrir.'}
     >
-      <View style={styles.capa}>
+      <View style={[styles.capa, variante === 'carrossel' && styles.capaEmPe]}>
         {midia.miniatura ? (
           <Image source={{ uri: uriDoArquivo(midia.miniatura) }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
@@ -61,7 +61,8 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
 
 const styles = criarEstilos((cores) => ({
   cartao: { flex: 1, gap: 6 },
-  carrossel: { flex: 0, width: 168 },
+  carrossel: { flex: 0, width: 116 },
+  capaEmPe: { aspectRatio: 2 / 3 },
   capa: {
     aspectRatio: 16 / 9,
     borderRadius: 10,

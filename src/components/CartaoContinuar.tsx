@@ -8,7 +8,7 @@ import { cores, criarEstilos, useTemaAtual } from '../theme';
 type Props = {
   item: Continuar;
   onPress: (item: Continuar) => void;
-  /** 'largo' (16:9) na Início, ao lado dos canais; 'poster' (em pé) na Biblioteca. */
+  /** 'poster' (em pé, 2:3) na Início e na Biblioteca; 'largo' (16:9) onde couber melhor. */
   formato?: 'largo' | 'poster';
   /** Sem ela, o toque longo não oferece "Remover" (ex.: itens vindos do servidor). */
   removivel?: boolean;

@@ -11,8 +11,8 @@ import { Channel } from '../types';
 type Props = { canal: Channel; onPress: (canal: Channel) => void };
 
 /**
- * Cartão dos carrosséis da Início, no mesmo formato da Biblioteca:
- * capa 16:9 com o logo, nome embaixo e o programa de agora.
+ * Cartão dos carrosséis da Início, no mesmo formato dos pôsteres da Biblioteca:
+ * capa em pé (2:3) com o logo, nome embaixo e o programa de agora.
  */
 export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) {
   useTemaAtual();
@@ -53,7 +53,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) 
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={1}>{canal.nome}</Text>
+      <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
       <Text style={styles.detalhe} numberOfLines={1}>
         {atual ? (
           <>
@@ -69,9 +69,9 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) 
 });
 
 const styles = criarEstilos((cores) => ({
-  cartao: { width: 168, gap: 6 },
+  cartao: { width: 116, gap: 6 },
   capa: {
-    aspectRatio: 16 / 9,
+    aspectRatio: 2 / 3,
     borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: cores.superficie,
@@ -80,7 +80,7 @@ const styles = criarEstilos((cores) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logo: { width: '62%', height: '62%' },
+  logo: { width: '76%', height: '50%' },
   selo: { position: 'absolute', right: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 10, padding: 3 },
   nome: { color: cores.texto, fontSize: 13, fontWeight: '600' },
   detalhe: { color: cores.textoSecundario, fontSize: 11, marginTop: -3 },
