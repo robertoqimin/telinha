@@ -230,6 +230,20 @@ export async function itensDaBiblioteca(
   });
 }
 
+/** Busca séries e filmes em todas as bibliotecas do servidor (usada na busca da Início). */
+export async function buscar(s: ServidorJellyfin, deviceId: string, termo: string, limite = 20) {
+  const r = await api(s, deviceId)<Lista<ItemJellyfin>>('/Items', {
+    userId: s.userId,
+    Recursive: true,
+    SearchTerm: termo,
+    IncludeItemTypes: 'Series,Movie,Video',
+    Fields: CAMPOS,
+    Limit: limite,
+    ImageTypeLimit: 1,
+  });
+  return r.Items;
+}
+
 /** Filmes e episódios começados e não terminados. */
 export async function continuarAssistindo(s: ServidorJellyfin, deviceId: string) {
   const r = await api(s, deviceId)<Lista<ItemJellyfin>>('/UserItems/Resume', {

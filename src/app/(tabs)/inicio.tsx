@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
+import { BuscaInicio } from '../../components/BuscaInicio';
 import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
@@ -88,6 +90,13 @@ export default function Inicio() {
 
   // Muda ao puxar para atualizar: as faixas dos servidores recarregam junto.
   const [rodada, setRodada] = useState(0);
+  // Busca: espera a pessoa parar de digitar antes de procurar (nos servidores, cada letra seria uma ida à internet).
+  const [texto, setTexto] = useState('');
+  const [termo, setTermo] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setTermo(texto.trim()), 400);
+    return () => clearTimeout(t);
+  }, [texto]);
   const faixasDasFontes = useFaixasDasFontes(rodada);
 
   const secoes = useMemo(() => {
@@ -114,6 +123,8 @@ export default function Inicio() {
   return (
     <ScrollView
       contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       refreshControl={
         <RefreshControl
           refreshing={carregando}
@@ -126,51 +137,83 @@ export default function Inicio() {
         />
       }
     >
-      <AvisoTopo texto={aviso} />
-      <ProgressoCarregamento />
+      <View style={styles.busca}>
+        <Ionicons name="search" size={18} color={cores.textoSecundario} />
+        <TextInput
+          value={texto}
+          onChangeText={setTexto}
+          placeholder="Buscar canais, filmes e séries"
+          placeholderTextColor={cores.textoSecundario}
+          style={styles.buscaTexto}
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={() => setTermo(texto.trim())}
+        />
+        {texto ? (
+          <Pressable
+            onPress={() => {
+              setTexto('');
+              setTermo('');
+            }}
+            hitSlop={10}
+            accessibilityLabel="Limpar busca"
+          >
+            <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
+          </Pressable>
+        ) : null}
+      </View>
 
-      {continuar.length > 0 && (
-        <Faixa titulo="Continue assistindo">
-          <FlatList
-            horizontal
-            data={continuar}
-            keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.tipo === 'midia' ? i.midia.id : i.item.chave)}
-            renderItem={({ item }) =>
-              item.tipo === 'canal' ? (
-                <ChannelCard canal={item.canal} onPress={(c) => abrirCanal(c, canaisContinuar)} />
-              ) : item.tipo === 'midia' ? (
-                <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
-              ) : (
-                <CartaoContinuar
-                  item={item.item}
-                  formato="poster"
-                  onPress={continuarAssistindo}
-                  // O que vem do servidor voltaria na próxima atualização; por isso não oferece "Remover".
-                  removivel={!doServidor.itens.some((d) => d.chave === item.item.chave)}
-                />
-              )
-            }
-            contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}
-            showsHorizontalScrollIndicator={false}
-          />
-        </Faixa>
+      {termo ? (
+        <BuscaInicio termo={termo} />
+      ) : (
+        <>
+        <AvisoTopo texto={aviso} />
+        <ProgressoCarregamento />
+
+        {continuar.length > 0 && (
+          <Faixa titulo="Continue assistindo">
+            <FlatList
+              horizontal
+              data={continuar}
+              keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.tipo === 'midia' ? i.midia.id : i.item.chave)}
+              renderItem={({ item }) =>
+                item.tipo === 'canal' ? (
+                  <ChannelCard canal={item.canal} onPress={(c) => abrirCanal(c, canaisContinuar)} />
+                ) : item.tipo === 'midia' ? (
+                  <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
+                ) : (
+                  <CartaoContinuar
+                    item={item.item}
+                    formato="poster"
+                    onPress={continuarAssistindo}
+                    // O que vem do servidor voltaria na próxima atualização; por isso não oferece "Remover".
+                    removivel={!doServidor.itens.some((d) => d.chave === item.item.chave)}
+                  />
+                )
+              }
+              contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}
+              showsHorizontalScrollIndicator={false}
+            />
+          </Faixa>
+        )}
+
+        {favoritos.length > 0 ? <Carrossel titulo="Favoritos" canais={favoritos} /> : null}
+
+        {misturar(secoes, faixasDasFontes).map((f) =>
+          f.tipo === 'canais' ? (
+            <Carrossel
+              key={`canais/${f.secao.nome}`}
+              titulo={f.secao.nome}
+              canais={f.secao.canais}
+              onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: f.secao.nome } })}
+            />
+          ) : (
+            <FaixaFonte key={`${f.faixa.chave}/${rodada}`} faixa={f.faixa} />
+          ),
+        )}
+
+        </>
       )}
-
-      {favoritos.length > 0 ? <Carrossel titulo="Favoritos" canais={favoritos} /> : null}
-
-      {misturar(secoes, faixasDasFontes).map((f) =>
-        f.tipo === 'canais' ? (
-          <Carrossel
-            key={`canais/${f.secao.nome}`}
-            titulo={f.secao.nome}
-            canais={f.secao.canais}
-            onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: f.secao.nome } })}
-          />
-        ) : (
-          <FaixaFonte key={`${f.faixa.chave}/${rodada}`} faixa={f.faixa} />
-        ),
-      )}
-
     </ScrollView>
   );
 }
@@ -214,4 +257,16 @@ function Carrossel({ titulo, canais, onVerTudo }: CarrosselProps) {
 const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 22 },
   carrossel: { paddingHorizontal: 16, gap: 12 },
+  busca: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: cores.superficie,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: cores.borda,
+  },
+  buscaTexto: { flex: 1, color: cores.texto, fontSize: 16, paddingVertical: 10 },
 }));
