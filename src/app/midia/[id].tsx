@@ -18,6 +18,7 @@ import {
 import { useHistorico } from '../../store/historico';
 import { escuro as cores, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
+import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 
 const PULO_S = 10;
 const TEMPO_CONTROLES_MS = 3500;
@@ -70,6 +71,7 @@ function Reprodutor({ midia }: { midia: Midia }) {
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  usePausarForaDeFoco(player);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const tempo = useEvent(player, 'timeUpdate');
   const [duracao, setDuracao] = useState(midia.duracao);

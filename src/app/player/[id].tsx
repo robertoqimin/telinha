@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { useCanais, useReservas } from '../../hooks/useCanais';
+import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useAgoraPassando } from '../../store/epg';
 import { useEhFavorito, useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
@@ -132,6 +133,7 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  usePausarForaDeFoco(player);
 
   // Reage só a mudanças reais de status (um efeito rodaria de novo ao trocar de fonte).
   useEventListener(player, 'statusChange', ({ status: novo }) => {
