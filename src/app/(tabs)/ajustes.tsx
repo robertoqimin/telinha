@@ -175,24 +175,69 @@ export default function Ajustes() {
     );
   }
 
+  /** Escolhe o que tirar do "Continue assistindo": tudo ou só um tipo. */
   function limparContinuar() {
-    const temServidor = servidores.length > 0;
-    Alert.alert(
-      'Limpar "Continue assistindo"?',
-      `Canais, vídeos do celular, séries e filmes saem da lista na Início.${
-        temServidor ? ' O que estiver em andamento no Jellyfin volta a aparecer, porque vem do próprio servidor.' : ''
-      }`,
-      [
+    const historicoAgora = useHistorico.getState().itens;
+    const canaisNoHistorico = historicoAgora.filter((i) => i.tipo === 'canal').length;
+    const videosNoHistorico = historicoAgora.length - canaisNoHistorico;
+    const seriesEFilmes = useContinuar.getState().itens.length;
+    const contagem = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+    const aviso = servidores.length ? 'O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : undefined;
+
+    const confirmar = (titulo: string, acao: () => void) =>
+      Alert.alert(titulo, aviso, [
         { text: 'Cancelar', style: 'cancel' },
+        { text: 'Limpar', style: 'destructive', onPress: acao },
+      ]);
+    const tirarDoHistorico = (tipo: 'canal' | 'midia') => {
+      for (const i of useHistorico.getState().itens) if (i.tipo === tipo) useHistorico.getState().remover(i.refId);
+    };
+
+    mostrarOpcoes(
+      'Continue assistindo',
+      [
+        ...(canaisNoHistorico
+          ? [
+              {
+                texto: 'Tirar os canais',
+                descricao: contagem(canaisNoHistorico, 'canal', 'canais'),
+                icone: 'tv-outline' as const,
+                acao: () => confirmar('Tirar os canais?', () => tirarDoHistorico('canal')),
+              },
+            ]
+          : []),
+        ...(videosNoHistorico
+          ? [
+              {
+                texto: 'Tirar os vídeos do celular',
+                descricao: contagem(videosNoHistorico, 'vídeo', 'vídeos'),
+                icone: 'phone-portrait-outline' as const,
+                acao: () => confirmar('Tirar os vídeos do celular?', () => tirarDoHistorico('midia')),
+              },
+            ]
+          : []),
+        ...(seriesEFilmes
+          ? [
+              {
+                texto: 'Tirar as séries e os filmes',
+                descricao: contagem(seriesEFilmes, 'item', 'itens'),
+                icone: 'film-outline' as const,
+                acao: () => confirmar('Tirar as séries e os filmes?', () => useContinuar.getState().limpar()),
+              },
+            ]
+          : []),
         {
-          text: 'Limpar',
-          style: 'destructive',
-          onPress: () => {
-            useHistorico.getState().limpar();
-            useContinuar.getState().limpar();
-          },
+          texto: 'Limpar tudo',
+          icone: 'trash-outline',
+          perigo: true,
+          acao: () =>
+            confirmar('Limpar o Continue assistindo?', () => {
+              useHistorico.getState().limpar();
+              useContinuar.getState().limpar();
+            }),
         },
       ],
+      'O que for tirado sai da lista na Início. Os vídeos e os canais continuam no app.',
     );
   }
 
@@ -307,7 +352,7 @@ export default function Ajustes() {
       <Secao titulo="Histórico">
         <Linha
           icone="time"
-          titulo="Limpar “Continue assistindo”"
+          titulo="Continue assistindo"
           detalhe={`${itensContinuar} ${itensContinuar === 1 ? 'item' : 'itens'}`}
           onPress={itensContinuar ? limparContinuar : undefined}
         />

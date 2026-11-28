@@ -97,7 +97,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] "Mostrar canais fora do ar" continua ligado depois de fechar e abrir o app
 - [ ] Com o leitor de tela, as chaves leem o nome ("Mostrar programação, interruptor, ligado"); tocar no texto também liga/desliga
 - [ ] "Verificar canais agora" fica desativado enquanto verifica; sem internet mostra "sem internet"
-- [ ] "Limpar Continue assistindo" tira canais, vídeos, séries e filmes (o Jellyfin volta com o que está em andamento no servidor)
+- [ ] Histórico → Continue assistindo abre a lista: tirar só os canais, só os vídeos do celular, só as séries e filmes, ou limpar tudo (com confirmação)
 - [ ] Player: tamanho da legenda (P/M/G) muda no player; "Idioma da legenda" abre a lista (Sem preferência, Desligada, Português, Inglês…) com a escolha atual marcada
 - [ ] Sobre: abre os sites do iptv-org e do epgshare01
 - [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
