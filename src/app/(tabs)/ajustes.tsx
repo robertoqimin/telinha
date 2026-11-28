@@ -1,12 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { Children, cloneElement, ComponentProps, isValidElement, ReactElement, ReactNode, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { perguntar } from '../../components/Dialogo';
+import { ArquivoBackup, exportarBackup, lerBackup, restaurarBackup, resumir } from '../../backup';
+import { avisar, perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
 import { useCanais } from '../../hooks/useCanais';
+import { mensagemDe } from '../../sources/erro';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
 import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { useContinuar } from '../../store/continuar';
@@ -18,6 +23,77 @@ import { TamanhoLegenda, usePreferenciasPlayer } from '../../store/preferenciasP
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '../../tempo';
 import { cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
+
+/** Salva listas, favoritos, histórico, fontes e preferências num .json e abre o compartilhar. */
+async function exportar() {
+  try {
+    await exportarBackup();
+  } catch (e) {
+    avisar('Não consegui exportar o backup', mensagemDe(e));
+  }
+}
+
+/** Escolhe um arquivo de backup, mostra o que tem nele e pergunta se junta ou substitui. */
+async function restaurar() {
+  let backup: ArquivoBackup;
+  try {
+    const escolha = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
+    if (escolha.canceled || !escolha.assets?.[0]) return;
+    backup = lerBackup(await new File(escolha.assets[0].uri).text());
+  } catch (e) {
+    avisar('Não consegui abrir o backup', mensagemDe(e));
+    return;
+  }
+  const r = resumir(backup);
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  const conteudo = [
+    plural(r.listas, 'lista', 'listas'),
+    plural(r.canais, 'canal', 'canais'),
+    plural(r.favoritos, 'favorito', 'favoritos'),
+    r.servidores ? plural(r.servidores, 'servidor', 'servidores') : '',
+    r.addons ? plural(r.addons, 'add-on', 'add-ons') : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const aplicar = async (modo: 'juntar' | 'substituir') => {
+    try {
+      await restaurarBackup(backup, modo);
+      avisar(
+        'Backup restaurado',
+        `O app vai recarregar para mostrar os dados.${r.servidores ? ' Nos servidores Jellyfin, entre de novo com a senha.' : ''}`,
+        () => reloadAppAsync('Backup restaurado').catch(() => {}),
+      );
+    } catch (e) {
+      avisar('Não consegui restaurar o backup', mensagemDe(e));
+    }
+  };
+  mostrarOpcoes(
+    'Restaurar backup',
+    [
+      {
+        texto: 'Juntar com o que já tenho',
+        descricao: 'Soma listas, favoritos e fontes que faltam. O que já existe aqui fica como está.',
+        icone: 'git-merge-outline',
+        acao: () => aplicar('juntar'),
+      },
+      {
+        texto: 'Substituir tudo',
+        descricao: 'O app fica igual ao backup. Listas e favoritos que não estão nele somem.',
+        icone: 'swap-horizontal-outline',
+        perigo: true,
+        acao: () =>
+          perguntar({
+            titulo: 'Substituir pelo backup?',
+            mensagem: 'Listas, favoritos, histórico e fontes deste celular serão trocados pelos do backup. Os vídeos do celular não mudam.',
+            confirmar: 'Substituir',
+            perigo: true,
+            acao: () => aplicar('substituir'),
+          }),
+      },
+    ],
+    `Feito em ${new Date(r.criadoEm).toLocaleDateString('pt-BR')}: ${conteudo}.`,
+  );
+}
 
 /** O que dá para adicionar ao app: listas de TV e fontes da Biblioteca. */
 function escolherOQueAdicionar() {
@@ -309,6 +385,11 @@ export default function Ajustes() {
           detalhe={`${itensContinuar} ${itensContinuar === 1 ? 'item' : 'itens'}`}
           onPress={itensContinuar ? limparContinuar : undefined}
         />
+      </Secao>
+
+      <Secao titulo="Backup">
+        <Linha icone="cloud-upload" titulo="Exportar backup" detalhe=".json" onPress={exportar} />
+        <Linha icone="cloud-download" titulo="Restaurar backup" onPress={restaurar} />
       </Secao>
 
       <Secao titulo="Sobre">

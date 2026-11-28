@@ -101,6 +101,10 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Confirmações (limpar, apagar, sair do servidor, remover add-on, excluir lista) aparecem no visual do app, claras ou escuras conforme o tema
 - [ ] Player: tamanho da legenda (P/M/G) muda no player; "Idioma da legenda" abre a lista (Sem preferência, Desligada, Português, Inglês…) com a escolha atual marcada
 - [ ] Sobre: abre os sites do iptv-org e do epgshare01
+- [ ] Backup → Exportar: abre o compartilhar com telinha-backup-AAAA-MM-DD.json (salvar no Drive/Arquivos)
+- [ ] Backup → Restaurar com esse arquivo: mostra o resumo (listas, canais, favoritos…); "Juntar" soma o que falta; "Substituir tudo" pede confirmação; o app recarrega com os dados
+- [ ] Restaurar um arquivo qualquer (não backup): aviso "Esse arquivo não é um backup do Telinha" e nada muda
+- [ ] Servidor Jellyfin restaurado em outro celular pede a senha de novo
 - [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
 - [ ] "Adicionar lista ou fonte" oferece lista de canais, servidor Jellyfin e add-on do Stremio
 - [ ] Aparência → Tema abre a lista (Igual ao celular / Claro / Escuro) com a escolha marcada; todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo
