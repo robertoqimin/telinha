@@ -1,20 +1,24 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { memo } from 'react';
+import { Image } from 'expo-image';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAgoraPassando } from '../store/epg';
 import { useEhFavorito } from '../store/favoritos';
 import { abrirMenuCanal } from '../store/menuCanal';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel } from '../types';
-import { ChannelLogo } from './ChannelLogo';
 
 type Props = { canal: Channel; onPress: (canal: Channel) => void };
 
-/** Cartão compacto para os carrosséis da aba Início. */
+/**
+ * Cartão dos carrosséis da Início, no mesmo formato da Biblioteca:
+ * capa 16:9 com o logo, nome embaixo e o programa de agora.
+ */
 export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) {
   useTemaAtual();
   const favorito = useEhFavorito(canal.id);
   const { atual } = useAgoraPassando(canal);
+  const [semLogo, setSemLogo] = useState(!canal.logo);
   const abrirMenu = () => abrirMenuCanal(canal, () => onPress(canal));
 
   return (
@@ -29,41 +33,55 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) 
       accessibilityActions={[{ name: 'longpress', label: 'Informações do canal' }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && abrirMenu()}
     >
-      <View>
-        <ChannelLogo uri={canal.logo} tamanho={72} />
+      <View style={styles.capa}>
+        {semLogo ? (
+          <Ionicons name="tv-outline" size={32} color={cores.textoSecundario} />
+        ) : (
+          <Image
+            source={canal.logo}
+            style={styles.logo}
+            contentFit="contain"
+            cachePolicy="disk"
+            recyclingKey={canal.logo}
+            transition={150}
+            onError={() => setSemLogo(true)}
+          />
+        )}
         {favorito ? (
-          <View style={styles.estrela}>
-            <Ionicons name="star" size={12} color={cores.favorito} />
+          <View style={styles.selo}>
+            <Ionicons name="star" size={11} color={cores.favorito} />
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={atual ? 1 : 2}>{canal.nome}</Text>
-      {atual ? (
-        <Text style={styles.agora} numberOfLines={1}>{atual.titulo}</Text>
-      ) : null}
+      <Text style={styles.nome} numberOfLines={1}>{canal.nome}</Text>
+      <Text style={styles.detalhe} numberOfLines={1}>
+        {atual ? (
+          <>
+            <Text style={{ color: cores.noAr }}>Agora: </Text>
+            {atual.titulo}
+          </>
+        ) : (
+          canal.categorias.join(' · ')
+        )}
+      </Text>
     </Pressable>
   );
 });
 
 const styles = criarEstilos((cores) => ({
-  cartao: {
-    width: 112,
-    padding: 10,
-    gap: 6,
-    alignItems: 'center',
+  cartao: { width: 168, gap: 6 },
+  capa: {
+    aspectRatio: 16 / 9,
+    borderRadius: 10,
+    overflow: 'hidden',
     backgroundColor: cores.superficie,
-    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cores.borda,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  estrela: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: cores.superficie,
-    borderRadius: 10,
-    padding: 3,
-  },
-  nome: { color: cores.texto, fontSize: 13, fontWeight: '500', textAlign: 'center', minHeight: 17 },
-  agora: { color: cores.noAr, fontSize: 11, textAlign: 'center' },
+  logo: { width: '62%', height: '62%' },
+  selo: { position: 'absolute', right: 6, top: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 10, padding: 3 },
+  nome: { color: cores.texto, fontSize: 13, fontWeight: '600' },
+  detalhe: { color: cores.textoSecundario, fontSize: 11, marginTop: -3 },
 }));

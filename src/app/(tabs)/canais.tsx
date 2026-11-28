@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelRow } from '../../components/ChannelRow';
@@ -32,6 +33,14 @@ export default function Canais() {
 
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
+  // "Ver tudo" de uma faixa da Início abre esta aba já filtrada pela categoria.
+  const { categoria: categoriaPedida } = useLocalSearchParams<{ categoria?: string }>();
+  const [pedidaAplicada, setPedidaAplicada] = useState<string | undefined>();
+  if (categoriaPedida && categoriaPedida !== pedidaAplicada) {
+    setPedidaAplicada(categoriaPedida);
+    setCategoria(categoriaPedida);
+    setBusca('');
+  }
   const [listaId, setListaId] = useState<string | null>(null);
 
   const ativas = useMemo(() => playlists.filter((p) => p.ativa), [playlists]);
