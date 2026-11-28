@@ -20,8 +20,7 @@ import { usePlaylists } from '../../store/playlists';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel, Midia } from '../../types';
 
-/** O que tem progresso para continuar: vídeos do celular e séries/filmes de servidores e add-ons. */
-type ItemContinuar = { tipo: 'midia'; midia: Midia } | { tipo: 'remoto'; item: Continuar };
+type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia } | { tipo: 'remoto'; item: Continuar };
 
 // Categorias mostradas primeiro na Início, se existirem.
 const DESTAQUES = ['Notícias', 'Geral', 'Esportes', 'Infantil', 'Filmes', 'Música'];
@@ -56,8 +55,10 @@ export default function Inicio() {
     const itens: { em: number; item: ItemContinuar }[] = [];
     const midiasVistas = new Set<string>();
     for (const i of historico) {
-      // Canais ficam numa faixa própria (Canais recentes): zapear não empurra os vídeos para fora daqui.
-      if (i.tipo !== 'canal') {
+      if (i.tipo === 'canal') {
+        const canal = porId.get(i.refId);
+        if (canal) itens.push({ em: i.assistidoEm, item: { tipo: 'canal', canal } });
+      } else {
         const midia = midiaPorId.get(i.refId);
         if (midia) {
           midiasVistas.add(midia.id);
@@ -78,15 +79,10 @@ export default function Inicio() {
     for (const r of remotosPorChave.values()) itens.push({ em: r.atualizadoEm, item: { tipo: 'remoto', item: r } });
     itens.sort((a, b) => b.em - a.em);
     return itens.slice(0, POR_CARROSSEL).map((i) => i.item);
-  }, [historico, midias, remotos, doServidor.itens]);
-  const canaisRecentes = useMemo(
-    () =>
-      historico
-        .filter((i) => i.tipo === 'canal')
-        .map((i) => porId.get(i.refId))
-        .filter((c): c is Channel => !!c)
-        .slice(0, POR_CARROSSEL),
-    [historico, porId],
+  }, [historico, porId, midias, remotos, doServidor.itens]);
+  const canaisContinuar = useMemo(
+    () => continuar.flatMap((i) => (i.tipo === 'canal' ? [i.canal] : [])),
+    [continuar],
   );
 
   const secoes = useMemo(() => {
@@ -99,7 +95,7 @@ export default function Inicio() {
   }, [canais, categorias]);
 
   if (!todos.length && (carregando || !iniciado)) return <SkeletonList />;
-  if (!todos.length && !continuar.length && !canaisRecentes.length) {
+  if (!todos.length && !continuar.length) {
     return (
       <EmptyState
         icone="tv-outline"
@@ -132,9 +128,11 @@ export default function Inicio() {
           <FlatList
             horizontal
             data={continuar}
-            keyExtractor={(i) => (i.tipo === 'midia' ? i.midia.id : i.item.chave)}
+            keyExtractor={(i) => (i.tipo === 'canal' ? i.canal.id : i.tipo === 'midia' ? i.midia.id : i.item.chave)}
             renderItem={({ item }) =>
-              item.tipo === 'midia' ? (
+              item.tipo === 'canal' ? (
+                <ChannelCard canal={item.canal} onPress={(c) => abrirCanal(c, canaisContinuar)} />
+              ) : item.tipo === 'midia' ? (
                 <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
               ) : (
                 <CartaoContinuar
@@ -151,8 +149,6 @@ export default function Inicio() {
           />
         </Faixa>
       )}
-
-      {canaisRecentes.length > 0 ? <Carrossel titulo="Canais recentes" canais={canaisRecentes} /> : null}
 
       {favoritos.length > 0 ? <Carrossel titulo="Favoritos" canais={favoritos} /> : null}
 
