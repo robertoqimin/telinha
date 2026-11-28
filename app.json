@@ -2,7 +2,7 @@
   "expo": {
     "name": "Telinha",
     "slug": "telinha",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "telinha",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.telinha.app",
-      "buildNumber": "5",
+      "buildNumber": "6",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "com.telinha.app",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#1D4ED8",
         "foregroundImage": "./assets/android-icon-foreground.png",
