@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { ComponentProps } from 'react';
-import { ColorValue } from 'react-native';
+import { ColorValue, Pressable } from 'react-native';
 import { cores, useTemaAtual } from '../../theme';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
@@ -28,7 +28,24 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="inicio" options={{ title: 'Início', tabBarIcon: icone('home') }} />
-      <Tabs.Screen name="canais" options={{ title: 'Canais', tabBarIcon: icone('tv') }} />
+      <Tabs.Screen
+        name="canais"
+        options={{
+          title: 'Canais',
+          tabBarIcon: icone('tv'),
+          // Igual ao + da Biblioteca: adiciona uma lista de canais (link, arquivo ou QR code).
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push('/listas/adicionar')}
+              hitSlop={12}
+              style={{ marginRight: 16 }}
+              accessibilityLabel="Adicionar lista de canais"
+            >
+              <Ionicons name="add" size={28} color={cores.destaque} />
+            </Pressable>
+          ),
+        }}
+      />
       <Tabs.Screen name="biblioteca" options={{ title: 'Biblioteca', tabBarIcon: icone('albums') }} />
       <Tabs.Screen name="ajustes" options={{ title: 'Ajustes', tabBarIcon: icone('settings') }} />
     </Tabs>
