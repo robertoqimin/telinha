@@ -65,6 +65,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Excluir a lista padrão e "Restaurar lista padrão" em Ajustes
 
 ## Biblioteca
+- [ ] Ajustes → Add-ons do Stremio: lista dos instalados; tocar abre Abrir na Biblioteca / Renomear / Remover; + abre "Adicionar add-on"
+- [ ] "Adicionar add-on" (pelo + da Biblioteca ou de Ajustes): instalar pelo link ou QR code fecha a tela e volta
 - [ ] Servidor Jellyfin: a busca no topo procura no servidor todo e mostra uma grade de pôsteres
 - [ ] Pôsteres do Stremio nas faixas têm todos o mesmo tamanho
 - [ ] Toque longo num filme, série ou episódio do Jellyfin: painel com capa, ano, duração, nota, gêneros, sinopse e progresso; Assistir/Continuar e Detalhes funcionam

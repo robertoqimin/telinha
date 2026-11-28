@@ -172,7 +172,7 @@ export default function Ajustes() {
             icone="extension-puzzle"
             titulo="Add-ons do Stremio"
             detalhe={`${addons.length} ${addons.length === 1 ? 'add-on' : 'add-ons'}`}
-            onPress={() => router.push('/fontes/addon')}
+            onPress={() => router.push('/fontes/addons')}
           />
         ) : null}
         <Linha icone="add-circle" titulo="Adicionar lista ou fonte" onPress={escolherOQueAdicionar} />

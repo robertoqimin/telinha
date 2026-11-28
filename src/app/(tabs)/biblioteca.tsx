@@ -118,7 +118,7 @@ export default function Biblioteca() {
       nomeDoAddon(a),
       [
         { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ tipo: 'addon', id, nome: nomeDoAddon(a) }) },
-        { texto: 'Gerenciar add-ons', icone: 'extension-puzzle-outline', acao: adicionarAddon },
+        { texto: 'Gerenciar add-ons', icone: 'extension-puzzle-outline', acao: () => router.push('/fontes/addons') },
         { texto: 'Remover add-on', icone: 'trash-outline', acao: remover, perigo: true },
       ],
       a.url,

@@ -76,7 +76,8 @@ export default function RootLayout() {
         <Stack.Screen name="fontes/adicionar" options={{ title: 'Adicionar servidor', presentation: 'modal' }} />
         <Stack.Screen name="jellyfin/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="jellyfin/biblioteca" options={{ title: 'Biblioteca', headerBackTitle: 'Voltar' }} />
-        <Stack.Screen name="fontes/addon" options={{ title: 'Add-ons do Stremio', presentation: 'modal' }} />
+        <Stack.Screen name="fontes/addon" options={{ title: 'Adicionar add-on', presentation: 'modal' }} />
+        <Stack.Screen name="fontes/addons" options={{ title: 'Add-ons do Stremio', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="stremio/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="stremio/catalogo" options={{ title: 'Catálogo', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="stremio/links" options={{ title: 'Escolher link', presentation: 'modal' }} />
