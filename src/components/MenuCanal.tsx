@@ -181,16 +181,32 @@ export function InfoCanal({
       </ScrollView>
 
       <View style={styles.acoes}>
-        {assistir ? (
-          <Acao
-            icone="play"
-            texto="Assistir"
-            destaque
-            onPress={() => {
-              fechar();
-              assistir();
-            }}
-          />
+        {/* Assistir e, ao lado, tirar do "Continue assistindo" (quando o canal está lá). */}
+        {assistir || noContinuar ? (
+          <View style={styles.acoesLinha}>
+            {assistir ? (
+              <Acao
+                icone="play"
+                texto="Assistir"
+                destaque
+                onPress={() => {
+                  fechar();
+                  assistir();
+                }}
+              />
+            ) : null}
+            {noContinuar ? (
+              <Acao
+                icone="close-circle-outline"
+                texto="Remover"
+                rotulo="Tirar do Continue assistindo"
+                onPress={() => {
+                  useHistorico.getState().remover(canal.id);
+                  fechar();
+                }}
+              />
+            ) : null}
+          </View>
         ) : null}
         <View style={styles.acoesLinha}>
           <Acao
@@ -200,16 +216,6 @@ export function InfoCanal({
           />
           <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
         </View>
-        {noContinuar ? (
-          <Acao
-            icone="close-circle-outline"
-            texto="Tirar do Continue assistindo"
-            onPress={() => {
-              useHistorico.getState().remover(canal.id);
-              fechar();
-            }}
-          />
-        ) : null}
       </View>
     </View>
   );
@@ -250,12 +256,26 @@ function Info({ icone, texto, pequeno }: { icone: Icone; texto: string; pequeno?
   );
 }
 
-function Acao({ icone, texto, onPress, destaque }: { icone: Icone; texto: string; onPress: () => void; destaque?: boolean }) {
+function Acao({
+  icone,
+  texto,
+  rotulo,
+  onPress,
+  destaque,
+}: {
+  icone: Icone;
+  texto: string;
+  /** Nome lido pelo leitor de tela, quando o texto do botão é curto demais. */
+  rotulo?: string;
+  onPress: () => void;
+  destaque?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.acao, destaque && styles.acaoDestaque, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
+      accessibilityLabel={rotulo ?? texto}
     >
       <Ionicons name={icone} size={20} color={destaque ? '#fff' : icone.startsWith('star') ? cores.favorito : cores.texto} />
       <Text style={[styles.acaoTexto, destaque && { color: '#fff' }]}>{texto}</Text>
@@ -313,6 +333,6 @@ const styles = criarEstilos((cores) => ({
     borderRadius: 12,
     backgroundColor: cores.fundo,
   },
-  acaoDestaque: { backgroundColor: cores.destaque, flex: 0 },
+  acaoDestaque: { backgroundColor: cores.destaque, flex: 2 },
   acaoTexto: { color: cores.texto, fontSize: 15, fontWeight: '600' },
 }));
