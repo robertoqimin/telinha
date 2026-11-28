@@ -4,10 +4,12 @@ import { emLotes, temInternet, verificarStream } from '../sources/healthcheck';
 import { Channel, StatusCanal } from '../types';
 
 const CHAVE = 'status:v1';
-const CONCORRENCIA = 8;
+const CONCORRENCIA = 12;
 /** Depois desse tempo, o canal é verificado de novo. */
 const VALIDADE_MS = 6 * 60 * 60 * 1000;
 const SALVAR_A_CADA = 25;
+/** Os resultados da verificação são aplicados em blocos, para não redesenhar as listas a cada canal. */
+const APLICAR_A_CADA_MS = 1500;
 /** Depois de tantas falhas seguidas, confere se o problema é a internet do celular. */
 const FALHAS_PARA_CONFERIR = 12;
 
@@ -80,20 +82,32 @@ export const useStatus = create<Estado>((set, get) => ({
     // Falhas só são gravadas depois de confirmar que a internet está funcionando.
     let falhasPendentes: string[] = [];
     let semRede = false;
+    let novos: Record<string, Registro> = {};
+    let qtdNovos = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const registrar = (ids: string[], status: Registro['s']) => {
-      if (!ids.length) return;
-      const t = Date.now();
-      set((s) => {
-        const registros = { ...s.registros };
-        for (const id of ids) registros[id] = { s: status, t };
-        return { registros, feitos: s.feitos + ids.length };
-      });
-      desdeUltimoSalvar += ids.length;
+    const aplicar = () => {
+      clearTimeout(timer);
+      timer = undefined;
+      if (!qtdNovos || cancelado()) return;
+      const lote = novos;
+      const qtd = qtdNovos;
+      novos = {};
+      qtdNovos = 0;
+      set((s) => ({ registros: { ...s.registros, ...lote }, feitos: s.feitos + qtd }));
+      desdeUltimoSalvar += qtd;
       if (desdeUltimoSalvar >= SALVAR_A_CADA) {
         desdeUltimoSalvar = 0;
         salvar(get().registros);
       }
+    };
+
+    const registrar = (ids: string[], status: Registro['s']) => {
+      if (!ids.length) return;
+      const t = Date.now();
+      for (const id of ids) novos[id] = { s: status, t };
+      qtdNovos += ids.length;
+      if (!timer) timer = setTimeout(aplicar, APLICAR_A_CADA_MS);
     };
 
     const confirmarFalhas = async () => {
@@ -122,6 +136,7 @@ export const useStatus = create<Estado>((set, get) => ({
       () => cancelado() || semRede,
     );
     if (!cancelado() && !semRede && falhasPendentes.length) await confirmarFalhas();
+    aplicar();
 
     if (!cancelado()) {
       set({ verificando: false, semInternet: semRede });

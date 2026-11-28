@@ -7,7 +7,7 @@ import { ChannelRow } from '../../components/ChannelRow';
 import { EmptyState } from '../../components/EmptyState';
 import { GroupChips } from '../../components/GroupChips';
 import { SkeletonList } from '../../components/SkeletonList';
-import { normalizar, useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
+import { nomeParaBusca, normalizar, useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
 import { abrirCanal } from '../../navegacao';
 import { usePlaylists } from '../../store/playlists';
 import { statusDe, useStatus } from '../../store/status';
@@ -47,7 +47,7 @@ export default function Canais() {
   const filtrados = useMemo(() => {
     const termo = normalizar(busca);
     return visiveis.filter(
-      (c) => (!categoria || c.categorias.includes(categoria)) && (!termo || normalizar(c.nome).includes(termo)),
+      (c) => (!categoria || c.categorias.includes(categoria)) && (!termo || nomeParaBusca(c).includes(termo)),
     );
   }, [visiveis, busca, categoria]);
 

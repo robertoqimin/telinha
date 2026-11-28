@@ -84,8 +84,7 @@ export const usePlaylists = create<Estado>((set, get) => {
       if (get().iniciado || get().carregando) return;
       set({ carregando: true, erro: undefined });
       try {
-        await useStatus.getState().carregar();
-        const salvo = await AsyncStorage.getItem(CHAVE_PLAYLISTS);
+        const [, salvo] = await Promise.all([useStatus.getState().carregar(), AsyncStorage.getItem(CHAVE_PLAYLISTS)]);
         const playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
         const ativas = playlists.filter((p) => p.ativa);
         const pares = await AsyncStorage.multiGet(ativas.map((p) => chaveCanais(p.id)));
@@ -221,10 +220,17 @@ export const usePlaylists = create<Estado>((set, get) => {
   };
 });
 
-/** Todos os canais das listas ativas, em ordem alfabética. */
+// localeCompare com idioma cria um comparador a cada chamada, o que é lento no Hermes.
+const ordemAlfabetica = new Intl.Collator('pt-BR', { sensitivity: 'base' });
+let canaisCache: { playlists: Playlist[]; canaisPorLista: Record<string, Channel[]>; valor: Channel[] } | undefined;
+
+/** Todos os canais das listas ativas, em ordem alfabética. Calculado uma vez para o app todo. */
 export function selecionarCanais(s: Pick<Estado, 'playlists' | 'canaisPorLista'>): Channel[] {
+  if (canaisCache?.playlists === s.playlists && canaisCache.canaisPorLista === s.canaisPorLista) return canaisCache.valor;
   const ativas = s.playlists.filter((p) => p.ativa);
-  return ativas
+  const valor = ativas
     .flatMap((p) => s.canaisPorLista[p.id] ?? [])
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    .sort((a, b) => ordemAlfabetica.compare(a.nome, b.nome));
+  canaisCache = { playlists: s.playlists, canaisPorLista: s.canaisPorLista, valor };
+  return valor;
 }

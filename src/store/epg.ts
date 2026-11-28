@@ -104,13 +104,23 @@ export function useEpgAutomatico(pronto: boolean) {
   }, [carregado, pronto]);
 }
 
-/** Índice nome-normalizado → id do guia, recalculado só quando o guia muda. */
-function useIndiceEpg() {
-  const disponiveis = useEpg((s) => s.disponiveis);
-  return useMemo(() => {
+type IndiceEpg = { indice: Map<string, string>; conjunto: Set<string> };
+let indiceCache: { de: string[]; valor: IndiceEpg } | undefined;
+
+/**
+ * Índice nome-normalizado → id do guia, compartilhado pelo app todo e recalculado só quando o guia muda
+ * (com useMemo, cada linha da lista montava o próprio índice).
+ */
+function indiceDo(disponiveis: string[]): IndiceEpg {
+  if (indiceCache?.de !== disponiveis) {
     const conjunto = new Set(disponiveis);
-    return { indice: indexarCanaisEpg(conjunto), conjunto };
-  }, [disponiveis]);
+    indiceCache = { de: disponiveis, valor: { indice: indexarCanaisEpg(conjunto), conjunto } };
+  }
+  return indiceCache.valor;
+}
+
+function useIndiceEpg() {
+  return indiceDo(useEpg((s) => s.disponiveis));
 }
 
 /** Programa atual e próximo de um canal (vazio se não houver guia para ele). */

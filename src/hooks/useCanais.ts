@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { selecionarCanais, usePlaylists } from '../store/playlists';
+import { useFavoritos } from '../store/favoritos';
+import { useHistorico } from '../store/historico';
 import { useStatus } from '../store/status';
 import { Channel } from '../types';
 
@@ -12,13 +14,23 @@ export function useVerificacaoAutomatica() {
   const statusCarregado = useStatus((s) => s.carregado);
   useEffect(() => {
     if (!iniciado || carregando || !statusCarregado || !canais.length) return;
-    useStatus.getState().verificar(canais);
+    useStatus.getState().verificar(comPrioridade(canais));
     // Ao voltar para o app (ex.: a internet voltou), confere os canais vencidos ou pendentes.
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active' && !useStatus.getState().verificando) useStatus.getState().verificar(canais);
+      if (estado === 'active' && !useStatus.getState().verificando) useStatus.getState().verificar(comPrioridade(canais));
     });
     return () => sub.remove();
   }, [canais, iniciado, carregando, statusCarregado]);
+}
+
+/** Favoritos e "Continue assistindo" primeiro, para os canais mais usados ficarem verdes logo. */
+function comPrioridade(canais: Channel[]): Channel[] {
+  const primeiro = new Set([
+    ...useFavoritos.getState().ids,
+    ...useHistorico.getState().itens.filter((i) => i.tipo === 'canal').map((i) => i.refId),
+  ]);
+  if (!primeiro.size) return canais;
+  return [...canais.filter((c) => primeiro.has(c.id)), ...canais.filter((c) => !primeiro.has(c.id))];
 }
 
 /**
@@ -85,6 +97,18 @@ export function useReservas(canal: Channel | undefined): Channel[] {
     // Os status mudam durante a reprodução; a lista de reservas é calculada ao abrir o canal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canal, canais]);
+}
+
+const nomesNormalizados = new WeakMap<Channel, string>();
+
+/** Nome do canal sem acentos e em minúsculas, calculado uma vez por canal (usado na busca). */
+export function nomeParaBusca(canal: Channel): string {
+  let nome = nomesNormalizados.get(canal);
+  if (nome === undefined) {
+    nome = normalizar(canal.nome);
+    nomesNormalizados.set(canal, nome);
+  }
+  return nome;
 }
 
 export function normalizar(texto: string): string {
