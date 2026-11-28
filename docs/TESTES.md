@@ -13,6 +13,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Logo depois, a faixa "Conferindo quais canais estão no ar · N de M" com barra aparece na Início e em Canais e some ao terminar; depois aparece "Baixando a programação…"
 - [ ] Primeira abertura em modo avião: os canais aparecem mesmo assim, com o aviso "Sem conexão…"
 - [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
+- [ ] Série ou filme começado no Jellyfin em outro aparelho (TV, navegador) aparece no "Continue assistindo" da Início; tocar continua de onde parou
+- [ ] Vídeo do celular pela metade aparece mesmo depois de assistir vários canais
 - [ ] Favoritos aparecem; sem nenhum, a seção não aparece
 - [ ] Puxar para baixo atualiza a lista
 

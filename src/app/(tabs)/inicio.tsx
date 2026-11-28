@@ -10,6 +10,7 @@ import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
 import { EmptyState } from '../../components/EmptyState';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
+import { useContinuarServidores } from '../../hooks/useContinuarServidores';
 import { abrirCanal, abrirMidia, continuarAssistindo } from '../../navegacao';
 import { useBiblioteca } from '../../store/biblioteca';
 import { Continuar, useContinuar } from '../../store/continuar';
@@ -35,6 +36,8 @@ export default function Inicio() {
   const historico = useHistorico((s) => s.itens);
   const midias = useBiblioteca((s) => s.midias);
   const remotos = useContinuar((s) => s.itens);
+  // O que está em andamento nos servidores Jellyfin, mesmo se começou em outro aparelho.
+  const doServidor = useContinuarServidores();
   const carregando = usePlaylists((s) => s.carregando);
   const iniciado = usePlaylists((s) => s.iniciado);
   const erro = usePlaylists((s) => s.erro);
@@ -50,19 +53,33 @@ export default function Inicio() {
   const continuar = useMemo(() => {
     const midiaPorId = new Map(midias.map((m) => [m.id, m]));
     const itens: { em: number; item: ItemContinuar }[] = [];
+    const midiasVistas = new Set<string>();
     for (const i of historico) {
       if (i.tipo === 'canal') {
         const canal = porId.get(i.refId);
         if (canal) itens.push({ em: i.assistidoEm, item: { tipo: 'canal', canal } });
       } else {
         const midia = midiaPorId.get(i.refId);
-        if (midia) itens.push({ em: i.assistidoEm, item: { tipo: 'midia', midia } });
+        if (midia) {
+          midiasVistas.add(midia.id);
+          itens.push({ em: i.assistidoEm, item: { tipo: 'midia', midia } });
+        }
       }
     }
-    for (const r of remotos) itens.push({ em: r.atualizadoEm, item: { tipo: 'remoto', item: r } });
+    // Vídeos do celular pela metade, mesmo que os canais já tenham ocupado o histórico.
+    for (const m of midias) {
+      if (!midiasVistas.has(m.id) && m.posicao > 0) itens.push({ em: m.assistidaEm ?? m.adicionadaEm, item: { tipo: 'midia', midia: m } });
+    }
+    // Séries e filmes: o registro mais recente vale (o do app ou o do servidor).
+    const remotosPorChave = new Map<string, Continuar>();
+    for (const r of [...remotos, ...doServidor.itens]) {
+      const antes = remotosPorChave.get(r.chave);
+      if (!antes || r.atualizadoEm > antes.atualizadoEm) remotosPorChave.set(r.chave, r);
+    }
+    for (const r of remotosPorChave.values()) itens.push({ em: r.atualizadoEm, item: { tipo: 'remoto', item: r } });
     itens.sort((a, b) => b.em - a.em);
     return itens.slice(0, POR_CARROSSEL).map((i) => i.item);
-  }, [historico, porId, midias, remotos]);
+  }, [historico, porId, midias, remotos, doServidor.itens]);
   const canaisContinuar = useMemo(
     () => continuar.flatMap((i) => (i.tipo === 'canal' ? [i.canal] : [])),
     [continuar],
@@ -92,7 +109,16 @@ export default function Inicio() {
   return (
     <ScrollView
       contentContainerStyle={styles.container}
-      refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizarTodas} tintColor={cores.texto} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={carregando}
+          onRefresh={() => {
+            atualizarTodas();
+            doServidor.atualizar();
+          }}
+          tintColor={cores.texto}
+        />
+      }
     >
       <AvisoTopo texto={aviso} />
       <ProgressoCarregamento />
@@ -109,7 +135,13 @@ export default function Inicio() {
               ) : item.tipo === 'midia' ? (
                 <MidiaCard midia={item.midia} onPress={abrirMidia} variante="carrossel" />
               ) : (
-                <CartaoContinuar item={item.item} formato="poster" onPress={continuarAssistindo} />
+                <CartaoContinuar
+                  item={item.item}
+                  formato="poster"
+                  onPress={continuarAssistindo}
+                  // O que vem do servidor voltaria na próxima atualização; por isso não oferece "Remover".
+                  removivel={!doServidor.itens.some((d) => d.chave === item.item.chave)}
+                />
               )
             }
             contentContainerStyle={[styles.carrossel, { alignItems: 'flex-start' }]}

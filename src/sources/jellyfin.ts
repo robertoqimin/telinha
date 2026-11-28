@@ -39,7 +39,14 @@ export type ItemJellyfin = {
   ParentBackdropImageTags?: string[];
   SeriesPrimaryImageTag?: string;
   ParentThumbItemId?: string;
-  UserData?: { PlaybackPositionTicks?: number; Played?: boolean; PlayedPercentage?: number; UnplayedItemCount?: number };
+  UserData?: {
+    PlaybackPositionTicks?: number;
+    Played?: boolean;
+    PlayedPercentage?: number;
+    UnplayedItemCount?: number;
+    /** Data ISO da última vez que foi assistido (em qualquer aparelho). */
+    LastPlayedDate?: string;
+  };
 };
 
 type Lista<T> = { Items: T[]; TotalRecordCount: number };
