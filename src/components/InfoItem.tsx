@@ -219,6 +219,7 @@ const styles = criarEstilos((cores) => ({
     borderRadius: 12,
     backgroundColor: cores.fundo,
   },
-  acaoDestaque: { backgroundColor: cores.destaque },
+  // O botão principal (Assistir/Continuar) fica maior que os outros.
+  acaoDestaque: { backgroundColor: cores.destaque, flex: 2 },
   acaoTexto: { color: cores.texto, fontSize: 15, fontWeight: '600' },
 }));
