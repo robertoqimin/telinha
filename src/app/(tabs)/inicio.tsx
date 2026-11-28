@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text } from 'react-native';
+import { FlatList, RefreshControl, ScrollView } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
@@ -172,10 +171,6 @@ export default function Inicio() {
         ),
       )}
 
-      <Pressable style={styles.verTodos} onPress={() => router.navigate('/canais')}>
-        <Text style={styles.verTodosTexto}>Ver todos os {canais.length} canais</Text>
-        <Ionicons name="arrow-forward" size={18} color={cores.destaque} />
-      </Pressable>
     </ScrollView>
   );
 }
@@ -219,6 +214,4 @@ function Carrossel({ titulo, canais, onVerTudo }: CarrosselProps) {
 const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 22 },
   carrossel: { paddingHorizontal: 16, gap: 12 },
-  verTodos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 },
-  verTodosTexto: { color: cores.destaque, fontSize: 15, fontWeight: '600' },
 }));
