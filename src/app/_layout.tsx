@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { FolhaOpcoes } from '../components/FolhaOpcoes';
 import { MenuCanal } from '../components/MenuCanal';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
 import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
@@ -82,6 +83,7 @@ export default function RootLayout() {
         <Stack.Screen name="jellyfin/assistir" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
       <MenuCanal />
+      <FolhaOpcoes />
     </GestureHandlerRootView>
   );
 }

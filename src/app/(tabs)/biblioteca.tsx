@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Chip, Chips } from '../../components/Chips';
 import { EmptyState } from '../../components/EmptyState';
+import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { InicioAddon } from '../../components/InicioAddon';
 import { InicioServidor } from '../../components/InicioServidor';
 import { MidiaCard } from '../../components/MidiaCard';
@@ -39,34 +40,27 @@ function adicionarAddon() {
   router.push('/fontes/addon');
 }
 
-/** Mostra opções num menu do sistema (folha de ações no iPhone, alerta no Android). */
-function menu(titulo: string, mensagem: string | undefined, opcoes: { texto: string; acao: () => void; perigo?: boolean }[]) {
-  if (Platform.OS === 'ios') {
-    const perigo = opcoes.findIndex((o) => o.perigo);
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: titulo,
-        message: mensagem,
-        options: [...opcoes.map((o) => o.texto), 'Cancelar'],
-        cancelButtonIndex: opcoes.length,
-        destructiveButtonIndex: perigo >= 0 ? perigo : undefined,
-      },
-      (i) => opcoes[i]?.acao(),
-    );
-  } else {
-    Alert.alert(titulo, mensagem, [
-      ...opcoes.map((o) => ({ text: o.texto, onPress: o.acao, style: o.perigo ? ('destructive' as const) : undefined })),
-      { text: 'Cancelar', style: 'cancel' as const },
-    ]);
-  }
-}
-
 /** Pergunta o que adicionar: arquivo do celular, servidor ou add-on. */
 function escolherOQueAdicionar() {
-  menu('Adicionar à Biblioteca', undefined, [
-    { texto: 'Vídeo ou áudio do celular', acao: importar },
-    { texto: 'Servidor Jellyfin', acao: adicionarServidor },
-    { texto: 'Add-on do Stremio', acao: adicionarAddon },
+  mostrarOpcoes('Adicionar à Biblioteca', [
+    {
+      texto: 'Vídeo ou áudio do celular',
+      descricao: 'MP4, MKV ou MP3 baixados. Tocam sem internet.',
+      icone: 'phone-portrait-outline',
+      acao: importar,
+    },
+    {
+      texto: 'Servidor Jellyfin',
+      descricao: 'Suas séries e filmes no servidor de casa.',
+      icone: 'server-outline',
+      acao: adicionarServidor,
+    },
+    {
+      texto: 'Add-on do Stremio',
+      descricao: 'Catálogos e links de um add-on, pelo endereço.',
+      icone: 'extension-puzzle-outline',
+      acao: adicionarAddon,
+    },
   ]);
 }
 
@@ -99,10 +93,14 @@ export default function Biblioteca() {
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Sair', style: 'destructive', onPress: () => useFontes.getState().remover(id) },
         ]);
-      menu(`${s.nome} · ${s.usuario}`, s.url, [
-        { texto: 'Renomear', acao: () => setRenomeando({ tipo: 'servidor', id, nome: s.nome }) },
-        { texto: 'Sair do servidor', acao: sair, perigo: true },
-      ]);
+      mostrarOpcoes(
+        `${s.nome} · ${s.usuario}`,
+        [
+          { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ tipo: 'servidor', id, nome: s.nome }) },
+          { texto: 'Sair do servidor', icone: 'log-out-outline', acao: sair, perigo: true },
+        ],
+        s.url,
+      );
       return;
     }
     const a = useFontes.getState().addons.find((x) => x.id === id);
@@ -112,11 +110,15 @@ export default function Biblioteca() {
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Remover', style: 'destructive', onPress: () => useFontes.getState().removerAddon(id) },
       ]);
-    menu(nomeDoAddon(a), a.url, [
-      { texto: 'Renomear', acao: () => setRenomeando({ tipo: 'addon', id, nome: nomeDoAddon(a) }) },
-      { texto: 'Gerenciar add-ons', acao: adicionarAddon },
-      { texto: 'Remover add-on', acao: remover, perigo: true },
-    ]);
+    mostrarOpcoes(
+      nomeDoAddon(a),
+      [
+        { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ tipo: 'addon', id, nome: nomeDoAddon(a) }) },
+        { texto: 'Gerenciar add-ons', icone: 'extension-puzzle-outline', acao: adicionarAddon },
+        { texto: 'Remover add-on', icone: 'trash-outline', acao: remover, perigo: true },
+      ],
+      a.url,
+    );
   }
 
   const selecionado = servidor?.id ?? addon?.id ?? FONTE_LOCAL;
@@ -182,18 +184,10 @@ function ArquivosLocais() {
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Excluir', style: 'destructive', onPress: () => useBiblioteca.getState().excluir(midia.id) },
       ]);
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title: midia.nome, options: ['Renomear', 'Excluir', 'Cancelar'], destructiveButtonIndex: 1, cancelButtonIndex: 2 },
-        (i) => (i === 0 ? setRenomeando(midia) : i === 1 ? excluir() : undefined),
-      );
-    } else {
-      Alert.alert(midia.nome, undefined, [
-        { text: 'Renomear', onPress: () => setRenomeando(midia) },
-        { text: 'Excluir', style: 'destructive', onPress: excluir },
-        { text: 'Cancelar', style: 'cancel' },
-      ]);
-    }
+    mostrarOpcoes(midia.nome, [
+      { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando(midia) },
+      { texto: 'Excluir do celular', icone: 'trash-outline', acao: excluir, perigo: true },
+    ]);
   }
 
   return (
