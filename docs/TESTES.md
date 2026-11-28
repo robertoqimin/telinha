@@ -34,7 +34,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Pausar: selo AO VIVO fica cinza e os controles ficam na tela; continuar depois de 10 s volta para o momento atual
 - [ ] ⏮ / ⏭ e deslizar ← / → no vídeo trocam de canal
 - [ ] Deslizar ↑ no vídeo: abre as informações e a programação embaixo (deitado: à direita) e o vídeo sobe para o espaço que sobra
-- [ ] Deslizar ↓ no vídeo: abre a lista de canais em cima (deitado: à esquerda) e o vídeo desce; tocar num canal troca
+- [ ] Deslizar ↓ no vídeo: abre a lista de canais embaixo (deitado: à direita) e o vídeo fica em cima; tocar num canal troca
 - [ ] Com um painel aberto: deslizar no sentido contrário, tocar no vídeo ou no X fecha; deslizar ← / → troca de canal e o painel continua aberto
 - [ ] Botão de som liga e desliga o áudio
 - [ ] Botão de tela cheia deita o vídeo; o mesmo botão volta para retrato

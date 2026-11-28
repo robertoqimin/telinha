@@ -46,7 +46,7 @@ export default function PlayerScreen() {
     return fila.map((i) => porId.get(i)).filter((c): c is Channel => !!c);
   }, [fila, canais]);
 
-  // Painel aberto ao lado do vídeo: informações do canal (deslizar ↑) ou lista de canais (deslizar ↓).
+  // Painel embaixo do vídeo (deitado: à direita): informações do canal (deslizar ↑) ou lista de canais (deslizar ↓).
   // Fica aqui para continuar aberto ao trocar de canal.
   const [painel, setPainel] = useState<Painel>(null);
   const mudarPainel = useCallback((novo: Painel) => {
@@ -295,24 +295,13 @@ function Player({
   const progresso = duracao > 0 ? Math.min(1, atualSeg / duracao) : 0;
   const [larguraBarra, setLarguraBarra] = useState(0);
 
-  // Com um painel aberto, o vídeo encolhe para o espaço que sobra (em cima/embaixo em pé, ao lado deitado).
+  // Com um painel aberto, o vídeo encolhe para o espaço que sobra: fica em cima (deitado: à esquerda).
   const tamanhoPainel = paisagem ? { width: Math.round(width * 0.42) } : { height: Math.round(height * 0.6) };
   const mostrarControlesNoVideo = visiveis && !painel;
 
   return (
     <View style={[styles.tela, { flexDirection: paisagem ? 'row' : 'column' }]}>
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
-
-      {painel === 'canais' && (
-        <SafeAreaView style={[styles.painel, tamanhoPainel]} edges={paisagem ? ['left', 'top', 'bottom'] : ['top', 'left', 'right']}>
-          <ListaCanaisPainel
-            canais={filaCanais}
-            atualId={canal.id}
-            onEscolher={(c) => (c.id === canal.id ? onPainel(null) : onEscolher(c))}
-            onFechar={() => onPainel(null)}
-          />
-        </SafeAreaView>
-      )}
 
       <GestureDetector gesture={gestos}>
         <View style={styles.areaVideo}>
@@ -478,6 +467,17 @@ function Player({
 
         </View>
       </GestureDetector>
+
+      {painel === 'canais' && (
+        <SafeAreaView style={[styles.painel, tamanhoPainel]} edges={paisagem ? ['right', 'top', 'bottom'] : ['bottom', 'left', 'right']}>
+          <ListaCanaisPainel
+            canais={filaCanais}
+            atualId={canal.id}
+            onEscolher={(c) => (c.id === canal.id ? onPainel(null) : onEscolher(c))}
+            onFechar={() => onPainel(null)}
+          />
+        </SafeAreaView>
+      )}
 
       {painel === 'info' && (
         <SafeAreaView

@@ -59,7 +59,7 @@ Na hora de apresentar, evite canais de filmes e esportes pagos que aparecem na l
 **3. Navegação (1 min)**
 - No player, **deslize para o lado**: troca de canal.
 - **Deslize para cima**: a programação abre embaixo e o vídeo sobe, sem parar. **Deslize para baixo** para fechar.
-- **Deslize para baixo** de novo: abre a lista de canais em cima; toque em outro canal para trocar.
+- **Deslize para baixo** de novo: abre a lista de canais embaixo do vídeo; toque em outro canal para trocar.
 - Feche e vá na aba **Canais**:
   - busque "gazeta";
   - limpe a busca e toque no chip **Notícias**;
