@@ -83,6 +83,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Voltar a internet e reabrir o app: a verificação continua
 
 ## Ajustes
+- [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
+- [ ] "Adicionar lista ou fonte" oferece lista de canais, servidor Jellyfin e add-on do Stremio
 - [ ] Aparência → Claro / Escuro / Igual ao celular: todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo
 - [ ] "Igual ao celular": trocar o tema do sistema com o app aberto muda o app
 - [ ] Fechar e abrir o app: o tema escolhido continua

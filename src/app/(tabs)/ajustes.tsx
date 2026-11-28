@@ -1,17 +1,44 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ComponentProps, ReactNode } from 'react';
+import { ComponentProps, ReactNode, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { mostrarOpcoes } from '../../components/FolhaOpcoes';
+import { PedirNome } from '../../components/PedirNome';
 import { useCanais } from '../../hooks/useCanais';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
 import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { useEpg } from '../../store/epg';
+import { useFontes } from '../../store/fontes';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '../../tempo';
 import { cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
+
+/** O que dá para adicionar ao app: listas de TV e fontes da Biblioteca. */
+function escolherOQueAdicionar() {
+  mostrarOpcoes('Adicionar', [
+    {
+      texto: 'Lista de canais',
+      descricao: 'Lista IPTV por link, arquivo .m3u ou QR code.',
+      icone: 'tv-outline',
+      acao: () => router.push('/listas/adicionar'),
+    },
+    {
+      texto: 'Servidor Jellyfin',
+      descricao: 'Suas séries e filmes no servidor de casa.',
+      icone: 'server-outline',
+      acao: () => router.push('/fontes/adicionar'),
+    },
+    {
+      texto: 'Add-on do Stremio',
+      descricao: 'Catálogos e links de um add-on, pelo endereço.',
+      icone: 'extension-puzzle-outline',
+      acao: () => router.push('/fontes/addon'),
+    },
+  ]);
+}
 
 const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: 'phone-portrait' | 'sunny' | 'moon' }[] = [
   { id: 'sistema', rotulo: 'Igual ao celular', icone: 'phone-portrait' },
@@ -41,19 +68,58 @@ export default function Ajustes() {
   const totalMidias = useBiblioteca((s) => s.midias.length);
   const espaco = useEspacoBiblioteca();
 
+  const servidores = useFontes((s) => s.servidores);
+  const addons = useFontes((s) => s.addons);
+  const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null);
+
+  function opcoesServidor(id: string) {
+    const sv = useFontes.getState().servidores.find((x) => x.id === id);
+    if (!sv) return;
+    const sairDoServidor = () =>
+      Alert.alert('Sair do servidor?', `"${sv.nome}" some da Biblioteca. Os vídeos continuam no servidor.`, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Sair', style: 'destructive', onPress: () => useFontes.getState().remover(id) },
+      ]);
+    mostrarOpcoes(
+      `${sv.nome} · ${sv.usuario}`,
+      [
+        {
+          texto: 'Abrir na Biblioteca',
+          icone: 'albums-outline',
+          acao: () => {
+            useFontes.getState().selecionar(id);
+            router.navigate('/biblioteca');
+          },
+        },
+        { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ id, nome: sv.nome }) },
+        { texto: 'Sair do servidor', icone: 'log-out-outline', acao: sairDoServidor, perigo: true },
+      ],
+      sv.url,
+    );
+  }
+
   const noAr = canais.filter((c) => registros[c.id]?.s === 'no-ar').length;
   const temPadrao = playlists.some((p) => p.id === LISTA_PADRAO.id);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Secao titulo="Listas">
+      <Secao titulo="Listas e fontes">
         <Linha
-          icone="list"
-          titulo="Minhas listas"
+          icone="tv"
+          titulo="Listas de canais"
           detalhe={`${playlists.length} ${playlists.length === 1 ? 'lista' : 'listas'}`}
           onPress={() => router.push('/listas')}
         />
-        <Linha icone="add-circle" titulo="Adicionar lista" onPress={() => router.push('/listas/adicionar')} />
+        {servidores.map((sv) => (
+          <Linha key={sv.id} icone="server" titulo={sv.nome} detalhe={sv.usuario} onPress={() => opcoesServidor(sv.id)} />
+        ))}
+        <Linha
+          icone="extension-puzzle"
+          titulo="Add-ons do Stremio"
+          detalhe={`${addons.length} ${addons.length === 1 ? 'add-on' : 'add-ons'}`}
+          onPress={() => router.push('/fontes/addon')}
+        />
+        <Linha icone="add-circle" titulo="Adicionar lista ou fonte" onPress={escolherOQueAdicionar} />
         {!temPadrao && (
           <Linha icone="refresh-circle" titulo="Restaurar lista padrão" onPress={restaurarPadrao} />
         )}
@@ -160,6 +226,13 @@ export default function Ajustes() {
       </Secao>
 
       <Text style={styles.versao}>Telinha · versão {Constants.expoConfig?.version ?? '—'}</Text>
+      <PedirNome
+        visivel={!!renomeando}
+        titulo="Renomear servidor"
+        valorInicial={renomeando?.nome ?? ''}
+        onConfirmar={(nome) => renomeando && useFontes.getState().renomear(renomeando.id, nome)}
+        onFechar={() => setRenomeando(null)}
+      />
     </ScrollView>
   );
 }
