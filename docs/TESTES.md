@@ -10,14 +10,16 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 ## Abertura e Início
 - [ ] Primeira abertura (sem dados): aparece o esqueleto e depois os carrosséis, nunca tela branca
 - [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
-- [ ] Favoritos aparecem; sem nenhum, aparece a dica "Toque e segure…"
+- [ ] Favoritos aparecem; sem nenhum, aparece a dica "Toque e segure um canal e escolha Favoritar."
 - [ ] Puxar para baixo atualiza a lista
 
 ## Canais
 - [ ] Busca sem acento ("justica" acha "TV Justiça")
 - [ ] Chips de categoria e de lista filtram certo
 - [ ] Pontos verdes aparecem; "Mostrar N fora do ar" mostra e esconde
-- [ ] Toque longo favorita (vibra + ⭐)
+- [ ] Toque longo abre o menu do canal (vibra): status, "Agora/Depois", lista e link
+- [ ] No menu: Assistir abre o player; Favoritar põe a ⭐; Compartilhar link abre o compartilhamento do celular
+- [ ] Durante "verificando N/M", rolar a lista e trocar de aba continua rápido
 - [ ] "Agora: …" aparece no SBT, na Gazeta e na Record News
 - [ ] Rolar rápido até o fim da lista sem travar
 

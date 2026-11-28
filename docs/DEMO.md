@@ -51,7 +51,7 @@ Na hora de apresentar, evite canais de filmes e esportes pagos que aparecem na l
 - Feche e vá na aba **Canais**:
   - busque "gazeta";
   - limpe a busca e toque no chip **Notícias**;
-  - **toque e segure** um canal: o celular vibra e aparece a ⭐.
+  - **toque e segure** um canal: o celular vibra e abre o menu com status, programação e link; toque em **Favoritar** e aparece a ⭐.
 - Ponto a destacar: o contador (cerca de 250 canais, de uns 390 na lista) mostra que os canais fora do ar **já foram escondidos**.
 
 **4. Adicionar lista (1 min)**

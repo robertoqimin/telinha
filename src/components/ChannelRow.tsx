@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAgoraPassando } from '../store/epg';
-import { useEhFavorito, useFavoritos } from '../store/favoritos';
+import { useEhFavorito } from '../store/favoritos';
+import { abrirMenuCanal } from '../store/menuCanal';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel, StatusCanal } from '../types';
 import { ChannelLogo } from './ChannelLogo';
@@ -21,21 +22,21 @@ export const ChannelRow = memo(function ChannelRow({ canal, status, lista, onPre
   const favorito = useEhFavorito(canal.id);
   const { atual } = useAgoraPassando(canal);
   const fora = status === 'fora-do-ar';
-  const alternarFavorito = () => useFavoritos.getState().alternar(canal.id);
+  const abrirMenu = () => abrirMenuCanal(canal, () => onPress(canal));
 
   const detalhe = [lista, ...canal.categorias].filter(Boolean).join(' · ');
 
   return (
     <Pressable
       onPress={() => onPress(canal)}
-      onLongPress={alternarFavorito}
+      onLongPress={abrirMenu}
       delayLongPress={350}
       style={({ pressed }) => [styles.linha, fora && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
       accessibilityLabel={`${canal.nome}${favorito ? ', favorito' : ''}${fora ? ', fora do ar' : ''}${atual ? `, agora: ${atual.titulo}` : ''}`}
-      accessibilityHint="Toque para assistir. Toque e segure para favoritar."
-      accessibilityActions={[{ name: 'longpress', label: favorito ? 'Remover dos favoritos' : 'Favoritar' }]}
-      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && alternarFavorito()}
+      accessibilityHint="Toque para assistir. Toque e segure para ver informações e favoritar."
+      accessibilityActions={[{ name: 'longpress', label: 'Informações do canal' }]}
+      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && abrirMenu()}
     >
       <View>
         <ChannelLogo uri={canal.logo} />

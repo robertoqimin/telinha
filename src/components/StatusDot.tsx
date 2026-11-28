@@ -2,11 +2,9 @@ import { View } from 'react-native';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { StatusCanal } from '../types';
 
-const COR: Record<StatusCanal, string> = {
-  'no-ar': cores.noAr,
-  'fora-do-ar': cores.erro,
-  desconhecido: cores.textoSecundario,
-};
+// Lida na hora do desenho, para seguir o tema atual.
+const cor = (status: StatusCanal) =>
+  status === 'no-ar' ? cores.noAr : status === 'fora-do-ar' ? cores.erro : cores.textoSecundario;
 
 const ROTULO: Record<StatusCanal, string> = {
   'no-ar': 'No ar',
@@ -19,7 +17,7 @@ export function StatusDot({ status }: { status: StatusCanal }) {
   useTemaAtual();
   return (
     <View
-      style={[styles.dot, { backgroundColor: COR[status] }]}
+      style={[styles.dot, { backgroundColor: cor(status) }]}
       accessibilityLabel={ROTULO[status]}
     />
   );

@@ -118,7 +118,7 @@ export default function Inicio() {
       ) : (
         <View style={styles.dica}>
           <Ionicons name="star-outline" size={22} color={cores.favorito} />
-          <Text style={styles.dicaTexto}>Toque e segure um canal para colocar nos favoritos.</Text>
+          <Text style={styles.dicaTexto}>Toque e segure um canal e escolha Favoritar.</Text>
         </View>
       )}
 

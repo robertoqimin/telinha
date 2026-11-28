@@ -3,6 +3,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { MenuCanal } from '../components/MenuCanal';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
 import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
@@ -47,6 +48,7 @@ export default function RootLayout() {
         <Stack.Screen name="listas/index" options={{ title: 'Minhas listas' }} />
         <Stack.Screen name="listas/adicionar" options={{ title: 'Adicionar lista', presentation: 'modal' }} />
       </Stack>
+      <MenuCanal />
     </GestureHandlerRootView>
   );
 }
