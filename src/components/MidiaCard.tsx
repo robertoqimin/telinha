@@ -12,10 +12,12 @@ type Props = {
   onLongPress?: (midia: Midia) => void;
   /** 'grade' na Biblioteca; 'carrossel' na Início, em pé (2:3) como os pôsteres. */
   variante?: 'grade' | 'carrossel';
+  /** Largura fixa no formato em pé (ex.: grade da busca). */
+  largura?: number;
 };
 
 /** Miniatura, duração e barra de progresso de um vídeo ou áudio da biblioteca. */
-export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, variante = 'grade' }: Props) {
+export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, variante = 'grade', largura }: Props) {
   useTemaAtual();
   const progresso = midia.duracao > 0 ? Math.min(1, midia.posicao / midia.duracao) : 0;
   const restante = midia.duracao > 0 && midia.posicao > 0 ? midia.duracao - midia.posicao : 0;
@@ -25,7 +27,12 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
       onPress={() => onPress(midia)}
       onLongPress={onLongPress ? () => onLongPress(midia) : undefined}
       delayLongPress={350}
-      style={({ pressed }) => [styles.cartao, variante === 'carrossel' && styles.carrossel, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [
+        styles.cartao,
+        variante === 'carrossel' && styles.carrossel,
+        variante === 'carrossel' && largura ? { width: largura } : null,
+        pressed && { opacity: 0.6 },
+      ]}
       accessibilityRole="button"
       accessibilityLabel={`${midia.nome}, ${midia.tipo === 'audio' ? 'áudio' : 'vídeo'}${
         midia.duracao ? `, ${formatarDuracao(midia.duracao)}` : ''

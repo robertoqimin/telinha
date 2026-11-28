@@ -8,13 +8,18 @@ import { abrirMenuCanal } from '../store/menuCanal';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel } from '../types';
 
-type Props = { canal: Channel; onPress: (canal: Channel) => void };
+type Props = {
+  canal: Channel;
+  onPress: (canal: Channel) => void;
+  /** Largura da coluna numa grade (padrão: 116 nos carrosséis). */
+  largura?: number;
+};
 
 /**
  * Cartão dos carrosséis da Início, no mesmo formato dos pôsteres da Biblioteca:
  * capa em pé (2:3) com o logo, nome embaixo e o programa de agora.
  */
-export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) {
+export const ChannelCard = memo(function ChannelCard({ canal, onPress, largura }: Props) {
   useTemaAtual();
   const favorito = useEhFavorito(canal.id);
   const { atual } = useAgoraPassando(canal);
@@ -26,7 +31,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress }: Props) 
       onPress={() => onPress(canal)}
       onLongPress={abrirMenu}
       delayLongPress={350}
-      style={({ pressed }) => [styles.cartao, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.cartao, largura ? { width: largura } : null, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
       accessibilityLabel={`${canal.nome}${favorito ? ', favorito' : ''}${atual ? `, agora: ${atual.titulo}` : ''}`}
       accessibilityHint="Toque para assistir. Toque e segure para ver informações e favoritar."
