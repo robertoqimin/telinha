@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEpg, useProgramacao } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
-import { OrigemMenu, useMenuCanal } from '../store/menuCanal';
+import { useMenuCanal } from '../store/menuCanal';
 import { usePlaylists } from '../store/playlists';
 import { useStatus } from '../store/status';
 import { Programa } from '../sources/xmltv';
@@ -41,15 +41,12 @@ const TEXTO_STATUS: Record<StatusCanal, string> = {
   desconhecido: 'Ainda não verificado',
 };
 
-/**
- * Painel com as informações e a programação do canal.
- * Um fica no layout raiz (toque longo nas listas) e outro dentro do player (toque longo no vídeo),
- * porque um modal da raiz não aparece por cima do player em tela cheia.
- */
-export function MenuCanal({ origem = 'lista' }: { origem?: OrigemMenu }) {
+/** Menu das listas: aparece por cima de tudo quando um canal recebe um toque longo. */
+export function MenuCanal() {
   useTemaAtual();
-  const canal = useMenuCanal((s) => (s.origem === origem ? s.canal : undefined));
+  const canal = useMenuCanal((s) => s.canal);
   const fechar = useMenuCanal((s) => s.fechar);
+  const assistir = useMenuCanal((s) => s.assistir);
   return (
     <Modal
       visible={!!canal}
@@ -59,39 +56,16 @@ export function MenuCanal({ origem = 'lista' }: { origem?: OrigemMenu }) {
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
     >
-      {canal ? <Conteudo canal={canal} fechar={fechar} /> : null}
+      {canal ? <Folha canal={canal} fechar={fechar} assistir={assistir} /> : null}
     </Modal>
   );
 }
 
-function Conteudo({ canal, fechar }: { canal: Channel; fechar: () => void }) {
+function Folha({ canal, fechar, assistir }: { canal: Channel; fechar: () => void; assistir?: () => void }) {
   useTemaAtual();
   const margens = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
-  const favorito = useEhFavorito(canal.id);
-  const registro = useStatus((s) => s.registros[canal.id]);
-  const status: StatusCanal = registro?.s ?? 'desconhecido';
-  const lista = usePlaylists((s) => s.playlists.find((p) => p.id === canal.playlistId)?.nome);
-  const programacao = useProgramacao(canal);
-  const minuto = useEpg((s) => s.minuto);
-  const assistir = useMenuCanal((s) => s.assistir);
-
-  const agora = minuto * 60_000;
-  const atual = programacao[0] && programacao[0].inicio <= agora ? programacao[0] : undefined;
-  const seguintes = atual ? programacao.slice(1) : programacao;
-  const progresso = atual ? Math.min(1, Math.max(0, (agora - atual.inicio) / (atual.fim - atual.inicio))) : 0;
-  const corStatus = status === 'no-ar' ? cores.noAr : status === 'fora-do-ar' ? cores.erro : cores.textoSecundario;
-
-  function alternarFavorito() {
-    useFavoritos.getState().alternar(canal.id);
-    fechar();
-  }
-
-  function compartilhar() {
-    Share.share({ message: `${canal.nome}\n${canal.url}` }).catch(() => {});
-  }
-
   return (
     <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
@@ -104,81 +78,125 @@ function Conteudo({ canal, fechar }: { canal: Channel; fechar: () => void }) {
         accessibilityViewIsModal
       >
         <View style={styles.alca} />
+        <InfoCanal canal={canal} fechar={fechar} assistir={assistir} />
+      </View>
+    </View>
+  );
+}
 
-        <View style={styles.cabecalho}>
-          <ChannelLogo uri={canal.logo} tamanho={52} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <View style={styles.linhaNome}>
-              <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
-              {favorito ? <Ionicons name="star" size={16} color={cores.favorito} /> : null}
-            </View>
-            <View style={styles.linhaStatus}>
-              <View style={[styles.ponto, { backgroundColor: corStatus }]} />
-              <Text style={styles.detalhe}>
-                {TEXTO_STATUS[status]}
-                {registro ? ` · verificado ${haQuanto(registro.t)}` : ''}
-              </Text>
-            </View>
+/**
+ * Informações, programação e ações do canal.
+ * Usado no menu das listas e no painel do player (deslizar para cima no vídeo).
+ */
+export function InfoCanal({
+  canal,
+  fechar,
+  assistir,
+}: {
+  canal: Channel;
+  fechar: () => void;
+  /** Sem ele (ex.: dentro do player), o botão Assistir não aparece. */
+  assistir?: () => void;
+}) {
+  useTemaAtual();
+  const favorito = useEhFavorito(canal.id);
+  const registro = useStatus((s) => s.registros[canal.id]);
+  const status: StatusCanal = registro?.s ?? 'desconhecido';
+  const lista = usePlaylists((s) => s.playlists.find((p) => p.id === canal.playlistId)?.nome);
+  const programacao = useProgramacao(canal);
+  const minuto = useEpg((s) => s.minuto);
+
+  const agora = minuto * 60_000;
+  const atual = programacao[0] && programacao[0].inicio <= agora ? programacao[0] : undefined;
+  const seguintes = atual ? programacao.slice(1) : programacao;
+  const progresso = atual ? Math.min(1, Math.max(0, (agora - atual.inicio) / (atual.fim - atual.inicio))) : 0;
+  const corStatus = status === 'no-ar' ? cores.noAr : status === 'fora-do-ar' ? cores.erro : cores.textoSecundario;
+
+  function alternarFavorito() {
+    useFavoritos.getState().alternar(canal.id);
+    // Na lista, fecha o menu; no player, o painel continua aberto mostrando a estrela.
+    if (assistir) fechar();
+  }
+
+  function compartilhar() {
+    Share.share({ message: `${canal.nome}\n${canal.url}` }).catch(() => {});
+  }
+
+  return (
+    <View style={styles.info}>
+      <View style={styles.cabecalho}>
+        <ChannelLogo uri={canal.logo} tamanho={52} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={styles.linhaNome}>
+            <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
+            {favorito ? <Ionicons name="star" size={16} color={cores.favorito} /> : null}
           </View>
-          <Pressable onPress={fechar} hitSlop={12} accessibilityLabel="Fechar">
-            <Ionicons name="close-circle" size={28} color={cores.textoSecundario} />
-          </Pressable>
+          <View style={styles.linhaStatus}>
+            <View style={[styles.ponto, { backgroundColor: corStatus }]} />
+            <Text style={styles.detalhe}>
+              {TEXTO_STATUS[status]}
+              {registro ? ` · verificado ${haQuanto(registro.t)}` : ''}
+            </Text>
+          </View>
         </View>
+        <Pressable onPress={fechar} hitSlop={12} accessibilityLabel="Fechar">
+          <Ionicons name="close-circle" size={28} color={cores.textoSecundario} />
+        </Pressable>
+      </View>
 
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
-          {atual ? (
-            <View style={styles.caixa}>
-              <Text style={styles.rotulo}>
-                <Text style={{ color: cores.noAr }}>Agora</Text> · {hora(atual.inicio)}–{hora(atual.fim)}
-              </Text>
-              <Text style={styles.programa} numberOfLines={2}>{atual.titulo}</Text>
-              <View style={styles.barra}>
-                <View style={[styles.barraCheia, { width: `${progresso * 100}%` }]} />
-              </View>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
+        {atual ? (
+          <View style={styles.caixa}>
+            <Text style={styles.rotulo}>
+              <Text style={{ color: cores.noAr }}>Agora</Text> · {hora(atual.inicio)}–{hora(atual.fim)}
+            </Text>
+            <Text style={styles.programa} numberOfLines={2}>{atual.titulo}</Text>
+            <View style={styles.barra}>
+              <View style={[styles.barraCheia, { width: `${progresso * 100}%` }]} />
             </View>
-          ) : null}
-
-          {seguintes.length ? (
-            <View>
-              <Text style={styles.secao}>Programação</Text>
-              <Grade programas={seguintes} />
-            </View>
-          ) : (
-            <View style={styles.semGuia}>
-              <Ionicons name="calendar-outline" size={18} color={cores.textoSecundario} />
-              <Text style={[styles.detalhe, { flex: 1 }]}>
-                {atual ? 'Sem mais programas no guia por enquanto.' : 'Este canal não tem programação no guia.'}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.info}>
-            {lista ? <Info icone="list" texto={`Lista: ${lista}`} /> : null}
-            {canal.categorias.length ? <Info icone="pricetag-outline" texto={canal.categorias.join(' · ')} /> : null}
-            <Info icone="link-outline" texto={canal.url} pequeno />
           </View>
-        </ScrollView>
+        ) : null}
 
-        <View style={styles.acoes}>
-          {assistir ? (
-            <Acao
-              icone="play"
-              texto="Assistir"
-              destaque
-              onPress={() => {
-                fechar();
-                assistir();
-              }}
-            />
-          ) : null}
-          <View style={styles.acoesLinha}>
-            <Acao
-              icone={favorito ? 'star' : 'star-outline'}
-              texto={favorito ? 'Desfavoritar' : 'Favoritar'}
-              onPress={alternarFavorito}
-            />
-            <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
+        {seguintes.length ? (
+          <View>
+            <Text style={styles.secao}>Programação</Text>
+            <Grade programas={seguintes} />
           </View>
+        ) : (
+          <View style={styles.semGuia}>
+            <Ionicons name="calendar-outline" size={18} color={cores.textoSecundario} />
+            <Text style={[styles.detalhe, { flex: 1 }]}>
+              {atual ? 'Sem mais programas no guia por enquanto.' : 'Este canal não tem programação no guia.'}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.dados}>
+          {lista ? <Info icone="list" texto={`Lista: ${lista}`} /> : null}
+          {canal.categorias.length ? <Info icone="pricetag-outline" texto={canal.categorias.join(' · ')} /> : null}
+          <Info icone="link-outline" texto={canal.url} pequeno />
+        </View>
+      </ScrollView>
+
+      <View style={styles.acoes}>
+        {assistir ? (
+          <Acao
+            icone="play"
+            texto="Assistir"
+            destaque
+            onPress={() => {
+              fechar();
+              assistir();
+            }}
+          />
+        ) : null}
+        <View style={styles.acoesLinha}>
+          <Acao
+            icone={favorito ? 'star' : 'star-outline'}
+            texto={favorito ? 'Desfavoritar' : 'Favoritar'}
+            onPress={alternarFavorito}
+          />
+          <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
         </View>
       </View>
     </View>
@@ -267,7 +285,8 @@ const styles = criarEstilos((cores) => ({
   horaPrograma: { color: cores.textoSecundario, fontSize: 14, fontWeight: '600', width: 44, fontVariant: ['tabular-nums'] },
   tituloPrograma: { color: cores.texto, fontSize: 14, flex: 1 },
   semGuia: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  info: { gap: 8 },
+  info: { flexShrink: 1, gap: 14 },
+  dados: { gap: 8 },
   linhaInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   acoes: { gap: 8 },
   acoesLinha: { flexDirection: 'row', gap: 8 },

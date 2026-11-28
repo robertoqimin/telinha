@@ -1,19 +1,20 @@
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { Accelerometer } from 'expo-sensors';
 import { useCallback, useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { Dimensions, Platform } from 'react-native';
 
 type Posicao = 'retrato' | 'paisagem';
 
-// ActivityInfo.SCREEN_ORIENTATION_SENSOR: gira pelo sensor (sem ficar de cabeça para baixo),
-// mesmo com a rotação automática do Android desligada, como nos apps de vídeo.
-const SENSOR_ANDROID = 4;
+// ActivityInfo.SCREEN_ORIENTATION_USER: gira só se a rotação automática do celular estiver ligada
+// e nunca fica de cabeça para baixo.
+const USER_ANDROID = 2;
 
-/** Deixa o vídeo seguir o sensor do celular. */
-function girarLivre() {
+/** Rotação do app inteiro: segue a configuração do celular, sem ficar de cabeça para baixo. */
+export function rotacaoDoSistema() {
   if (Platform.OS === 'android') {
-    return ScreenOrientation.lockPlatformAsync({ screenOrientationConstantAndroid: SENSOR_ANDROID });
+    return ScreenOrientation.lockPlatformAsync({ screenOrientationConstantAndroid: USER_ANDROID });
   }
+  // No iPhone o padrão já segue a trava de rotação e não usa a posição de cabeça para baixo.
   return ScreenOrientation.unlockAsync();
 }
 
@@ -26,12 +27,22 @@ function posicaoFisica(x: number, y: number): Posicao | null {
   return null;
 }
 
+const posicaoDaTela = (): Posicao => {
+  const { width, height } = Dimensions.get('window');
+  return width > height ? 'paisagem' : 'retrato';
+};
+
 /**
- * Rotação do player.
- * - O vídeo gira sozinho com o celular.
- * - O botão de tela cheia força deitar (ou ficar em pé). Assim que a pessoa gira o celular
- *   para essa mesma posição, a trava sai e a rotação automática volta (como no YouTube).
- * - Ao sair do player, o app volta a seguir a configuração do sistema.
+ * Descoberto na primeira vez que a trava é solta: com a rotação automática desligada,
+ * a tela voltaria para a posição do sistema, então a trava do botão fica até sair do player.
+ */
+let rotacaoAutomaticaDesligada = false;
+
+/**
+ * Botão de tela cheia do player.
+ * Força deitar (ou ficar em pé). Com a rotação automática ligada, quando a pessoa gira o celular
+ * para essa mesma posição a trava sai e o vídeo volta a girar sozinho (como no YouTube).
+ * Com ela desligada, a posição escolhida fica até sair do player.
  */
 export function useRotacaoDoPlayer(paisagem: boolean) {
   const sensor = useRef<{ remove: () => void } | null>(null);
@@ -41,20 +52,21 @@ export function useRotacaoDoPlayer(paisagem: boolean) {
     sensor.current = null;
   }, []);
 
-  useEffect(() => {
-    girarLivre().catch(() => {});
-    return () => {
+  useEffect(
+    () => () => {
       pararSensor();
-      ScreenOrientation.unlockAsync().catch(() => {});
-    };
-  }, [pararSensor]);
+      rotacaoDoSistema().catch(() => {});
+    },
+    [pararSensor],
+  );
 
   return useCallback(async () => {
     const alvo: Posicao = paisagem ? 'retrato' : 'paisagem';
+    const trava =
+      alvo === 'paisagem' ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP;
     pararSensor();
-    await ScreenOrientation.lockAsync(
-      alvo === 'paisagem' ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP,
-    ).catch(() => {});
+    await ScreenOrientation.lockAsync(trava).catch(() => {});
+    if (rotacaoAutomaticaDesligada) return;
     if (!(await Accelerometer.isAvailableAsync().catch(() => false))) return;
 
     // Espera o celular sair da posição antiga e chegar na nova antes de soltar a trava.
@@ -63,10 +75,18 @@ export function useRotacaoDoPlayer(paisagem: boolean) {
     sensor.current = Accelerometer.addListener(({ x, y }) => {
       const fisica = posicaoFisica(x, y);
       if (fisica && fisica !== alvo) saiu = true;
-      if (fisica === alvo && saiu) {
-        pararSensor();
-        girarLivre().catch(() => {});
-      }
+      if (fisica !== alvo || !saiu) return;
+      pararSensor();
+      rotacaoDoSistema()
+        .then(() => new Promise((r) => setTimeout(r, 700)))
+        .then(() => {
+          // A tela não ficou na posição em que o celular está: a rotação automática está desligada.
+          if (posicaoDaTela() !== alvo) {
+            rotacaoAutomaticaDesligada = true;
+            return ScreenOrientation.lockAsync(trava);
+          }
+        })
+        .catch(() => {});
     });
   }, [paisagem, pararSensor]);
 }

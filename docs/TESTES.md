@@ -30,16 +30,19 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Canal ao vivo: selo vermelho **AO VIVO** embaixo, sem barra de reprodução
 - [ ] Controles somem após ~3,5 s tocando; um toque mostra, outro toque esconde
 - [ ] Pausar: selo AO VIVO fica cinza e os controles ficam na tela; continuar depois de 10 s volta para o momento atual
-- [ ] ⏮ / ⏭ e deslizar ↑/↓ trocam de canal
+- [ ] ⏮ / ⏭ e deslizar ← / → no vídeo trocam de canal
+- [ ] Deslizar ↑ no vídeo: abre as informações e a programação embaixo (deitado: à direita) e o vídeo sobe para o espaço que sobra
+- [ ] Deslizar ↓ no vídeo: abre a lista de canais em cima (deitado: à esquerda) e o vídeo desce; tocar num canal troca
+- [ ] Com um painel aberto: deslizar no sentido contrário, tocar no vídeo ou no X fecha; deslizar ← / → troca de canal e o painel continua aberto
 - [ ] Botão de som liga e desliga o áudio
 - [ ] Botão de tela cheia deita o vídeo; o mesmo botão volta para retrato
-- [ ] Depois do botão de tela cheia, deitar o celular e voltar a pôr em pé: o vídeo volta a girar sozinho
-- [ ] Com a rotação automática do celular desligada, o vídeo gira mesmo assim (as abas, não)
+- [ ] Rotação automática ligada: depois do botão de tela cheia, deitar o celular e voltar a pôr em pé: o vídeo volta a girar sozinho
+- [ ] Rotação automática desligada: o app e o vídeo não giram sozinhos; o botão de tela cheia continua funcionando
+- [ ] Nunca fica de cabeça para baixo
 - [ ] Girar o celular: paisagem ocupa a tela
 - [ ] Usar o botão de tela cheia, fechar o player e girar o celular: as abas voltam a girar
 - [ ] ⭐ no player favorita
-- [ ] Toque longo no vídeo (ou o ícone de calendário) abre a programação por cima do player, em retrato e em paisagem, sem parar o vídeo
-- [ ] Deslizar para outro canal com o painel fechado e abrir de novo: mostra a programação do canal novo
+- [ ] Toque longo no vídeo ou o ícone de calendário também abrem as informações, sem parar o vídeo
 - [ ] Canal quebrado: "Canal indisponível" + Tentar de novo / Próximo canal
 - [ ] Link reserva com canal avulso de mesmo nome e link quebrado (ver DEMO.md)
 

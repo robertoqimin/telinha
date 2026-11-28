@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { MenuCanal } from '../components/MenuCanal';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
+import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
 import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
@@ -22,8 +22,8 @@ export default function RootLayout() {
   useEpgAutomatico(prontos);
 
   useEffect(() => {
-    // O app gira junto com o celular (retrato e paisagem).
-    ScreenOrientation.unlockAsync().catch(() => {});
+    // Gira com o celular se a rotação automática estiver ligada; nunca de cabeça para baixo.
+    rotacaoDoSistema().catch(() => {});
     // Carrega os canais do cache e, na primeira abertura, baixa a lista padrão.
     iniciar();
     useFavoritos.getState().carregar();
