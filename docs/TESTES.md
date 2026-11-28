@@ -11,7 +11,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Primeira abertura (sem dados): os carrosséis aparecem direto, sem esqueleto, e sem canais que somem em seguida
 - [ ] Primeira abertura em modo avião: os canais aparecem mesmo assim, com o aviso "Sem conexão…"
 - [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
-- [ ] Favoritos aparecem; sem nenhum, aparece a dica "Toque e segure um canal e escolha Favoritar."
+- [ ] Favoritos aparecem; sem nenhum, a seção não aparece
 - [ ] Puxar para baixo atualiza a lista
 
 ## Canais
@@ -34,7 +34,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Botão de som liga e desliga o áudio
 - [ ] Botão de tela cheia deita o vídeo; o mesmo botão volta para retrato
 - [ ] Girar o celular: paisagem ocupa a tela
-- [ ] Voltar ao retrato e fechar: as abas continuam em retrato
+- [ ] Usar o botão de tela cheia, fechar o player e girar o celular: as abas voltam a girar
 - [ ] ⭐ no player favorita
 - [ ] Toque longo no vídeo (ou o ícone de calendário) abre a programação por cima do player, em retrato e em paisagem, sem parar o vídeo
 - [ ] Deslizar para outro canal com o painel fechado e abrir de novo: mostra a programação do canal novo
@@ -61,6 +61,12 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] **Modo avião: o vídeo toca**
 - [ ] Renomear e excluir com toque longo
 - [ ] Ajustes mostra o espaço usado; "Apagar toda a biblioteca" funciona
+
+## Rotação
+- [ ] Início, Canais, Biblioteca e Ajustes giram com o celular; nada fica cortado ou esticado
+- [ ] Canais deitado: os chips de categoria ficam numa faixa baixa e a lista aparece embaixo
+- [ ] Biblioteca deitada: mostra mais colunas
+- [ ] Menu do canal, Renomear e leitor de QR funcionam deitados
 
 ## Sem internet
 - [ ] Abrir o app em modo avião: canais do cache aparecem com o aviso "Sem conexão…"

@@ -22,8 +22,8 @@ export default function RootLayout() {
   useEpgAutomatico(prontos);
 
   useEffect(() => {
-    // O app fica em retrato; só o player libera a rotação.
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    // O app gira junto com o celular (retrato e paisagem).
+    ScreenOrientation.unlockAsync().catch(() => {});
     // Carrega os canais do cache e, na primeira abertura, baixa a lista padrão.
     iniciar();
     useFavoritos.getState().carregar();

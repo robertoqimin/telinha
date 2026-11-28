@@ -14,7 +14,13 @@ type Props = {
 export function PedirNome({ visivel, titulo, valorInicial, onConfirmar, onFechar }: Props) {
   useTemaAtual();
   return (
-    <Modal visible={visivel} transparent animationType="fade" onRequestClose={onFechar}>
+    <Modal
+      visible={visivel}
+      transparent
+      animationType="fade"
+      onRequestClose={onFechar}
+      supportedOrientations={['portrait', 'landscape']}
+    >
       {visivel ? (
         <Conteudo titulo={titulo} valorInicial={valorInicial} onConfirmar={onConfirmar} onFechar={onFechar} />
       ) : null}

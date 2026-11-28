@@ -16,7 +16,13 @@ type Props = {
 /** Câmera em tela cheia que lê um QR code (ex.: o link de uma lista). */
 export function LeitorQr({ visivel, onLido, onFechar }: Props) {
   return (
-    <Modal visible={visivel} animationType="slide" onRequestClose={onFechar} presentationStyle="fullScreen">
+    <Modal
+      visible={visivel}
+      animationType="slide"
+      onRequestClose={onFechar}
+      presentationStyle="fullScreen"
+      supportedOrientations={['portrait', 'landscape']}
+    >
       {visivel ? <Conteudo onLido={onLido} onFechar={onFechar} /> : null}
     </Modal>
   );

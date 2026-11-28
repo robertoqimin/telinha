@@ -38,9 +38,8 @@ export default function MidiaScreen() {
   const carregado = useBiblioteca((s) => s.carregado);
 
   useEffect(() => {
-    ScreenOrientation.unlockAsync().catch(() => {});
     return () => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      ScreenOrientation.unlockAsync().catch(() => {});
     };
   }, []);
 

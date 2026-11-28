@@ -23,6 +23,8 @@ export function GroupChips({ categorias, selecionada, onSelecionar, rotulos, rot
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      // Sem isso a faixa cresce na vertical quando sobra espaço (ex.: celular deitado).
+      style={styles.faixa}
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
@@ -46,7 +48,8 @@ export function GroupChips({ categorias, selecionada, onSelecionar, rotulos, rot
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { paddingHorizontal: 16, gap: 8, paddingVertical: 4 },
+  faixa: { flexGrow: 0, flexShrink: 0 },
+  container: { paddingHorizontal: 16, gap: 8, paddingVertical: 4, alignItems: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

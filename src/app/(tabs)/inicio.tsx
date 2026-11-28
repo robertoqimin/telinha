@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { ReactNode, useMemo } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
@@ -113,14 +113,7 @@ export default function Inicio() {
         </View>
       )}
 
-      {favoritos.length > 0 ? (
-        <Carrossel titulo="Favoritos" icone="star" canais={favoritos} />
-      ) : (
-        <View style={styles.dica}>
-          <Ionicons name="star-outline" size={22} color={cores.favorito} />
-          <Text style={styles.dicaTexto}>Toque e segure um canal e escolha Favoritar.</Text>
-        </View>
-      )}
+      {favoritos.length > 0 ? <Carrossel titulo="Favoritos" icone="star" canais={favoritos} /> : null}
 
       {secoes.map((secao) => (
         <Carrossel key={secao.nome} titulo={secao.nome} total={secao.canais.length} canais={secao.canais} />
@@ -170,18 +163,6 @@ const styles = criarEstilos((cores) => ({
   titulo: { color: cores.texto, fontSize: 18, fontWeight: '700' },
   total: { color: cores.textoSecundario, fontSize: 13 },
   carrossel: { paddingHorizontal: 16, gap: 10 },
-  dica: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: 16,
-    padding: 14,
-    borderRadius: 12,
-    backgroundColor: cores.superficie,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: cores.borda,
-  },
-  dicaTexto: { color: cores.textoSecundario, flex: 1, fontSize: 14 },
   verTodos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16 },
   verTodosTexto: { color: cores.destaque, fontSize: 15, fontWeight: '600' },
 }));

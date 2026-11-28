@@ -42,11 +42,10 @@ export default function PlayerScreen() {
   const reservas = useReservas(canal);
   const posicao = fila.indexOf(id);
 
-  // Libera a rotação só no player; as abas continuam em retrato.
+  // O botão de tela cheia trava a orientação; ao sair, o app volta a girar livremente.
   useEffect(() => {
-    ScreenOrientation.unlockAsync().catch(() => {});
     return () => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      ScreenOrientation.unlockAsync().catch(() => {});
     };
   }, []);
 

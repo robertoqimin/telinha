@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, Text, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { MidiaCard } from '../../components/MidiaCard';
 import { PedirNome } from '../../components/PedirNome';
@@ -11,6 +11,8 @@ import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
 
 export default function Biblioteca() {
+  // 2 colunas no celular em pé; mais quando a tela fica larga (deitado ou tablet).
+  const colunas = Math.max(2, Math.floor(useWindowDimensions().width / 220));
   useTemaAtual();
   const midias = useBiblioteca((s) => s.midias);
   const importando = useBiblioteca((s) => s.importando);
@@ -65,7 +67,8 @@ export default function Biblioteca() {
       <FlatList
         data={midias}
         keyExtractor={(m) => m.id}
-        numColumns={2}
+        key={`colunas-${colunas}`}
+        numColumns={colunas}
         columnWrapperStyle={styles.linha}
         contentContainerStyle={[styles.container, !midias.length && { flex: 1 }]}
         renderItem={({ item }) => (
