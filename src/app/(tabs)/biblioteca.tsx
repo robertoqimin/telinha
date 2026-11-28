@@ -16,8 +16,6 @@ import { FONTE_LOCAL, useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
 
-const ADICIONAR = '__adicionar';
-
 async function importar() {
   try {
     const resultado = await useBiblioteca.getState().importar();
@@ -72,17 +70,23 @@ export default function Biblioteca() {
   const servidores = useFontes((s) => s.servidores);
   const addons = useFontes((s) => s.addons);
   const atual = useFontes((s) => s.atual);
-  const servidor = servidores.find((s) => s.id === atual);
   // Só add-ons com catálogo viram chip; os de links aparecem dentro dos itens.
   const comCatalogo = addons.filter(temCatalogos);
-  const addon = comCatalogo.find((a) => a.id === atual);
   const [renomeando, setRenomeando] = useState<Renomeando | null>(null);
+  // "No celular" só aparece quando há algum vídeo ou áudio importado (ou sendo copiado).
+  const temLocal = useBiblioteca((s) => s.midias.length > 0 || s.importando > 0);
 
+  // Sem nada no celular, a fonte escolhida (ou a primeira que existir) aparece no lugar.
+  const escolhidoServidor = servidores.find((s) => s.id === atual);
+  const escolhidoAddon = comCatalogo.find((a) => a.id === atual);
+  const servidor = escolhidoServidor ?? (!escolhidoAddon && !temLocal ? servidores[0] : undefined);
+  const addon = escolhidoAddon ?? (!servidor && !temLocal ? comCatalogo[0] : undefined);
+
+  // Para adicionar, só o + do cabeçalho.
   const chips: Chip[] = [
-    { valor: FONTE_LOCAL, rotulo: 'No celular', icone: 'phone-portrait-outline' },
+    ...(temLocal ? [{ valor: FONTE_LOCAL, rotulo: 'No celular', icone: 'phone-portrait-outline' as const }] : []),
     ...servidores.map((s) => ({ valor: s.id, rotulo: s.nome, icone: 'server-outline' as const })),
     ...comCatalogo.map((a) => ({ valor: a.id, rotulo: nomeDoAddon(a), icone: 'extension-puzzle-outline' as const })),
-    { valor: ADICIONAR, rotulo: servidores.length || addons.length ? 'Fonte' : 'Adicionar fonte', icone: 'add', acao: true },
   ];
 
   function opcoes(id: string) {
@@ -139,14 +143,16 @@ export default function Biblioteca() {
           ),
         }}
       />
-      <View style={styles.fontes}>
-        <Chips
-          itens={chips}
-          selecionado={selecionado}
-          onSelecionar={(v) => (v === ADICIONAR ? escolherOQueAdicionar() : useFontes.getState().selecionar(v))}
-          onSegurar={(v) => v !== FONTE_LOCAL && opcoes(v)}
-        />
-      </View>
+      {chips.length ? (
+        <View style={styles.fontes}>
+          <Chips
+            itens={chips}
+            selecionado={selecionado}
+            onSelecionar={(v) => useFontes.getState().selecionar(v)}
+            onSegurar={(v) => v !== FONTE_LOCAL && opcoes(v)}
+          />
+        </View>
+      ) : null}
       {servidor ? (
         <InicioServidor key={servidor.id} servidor={servidor} />
       ) : addon ? (
@@ -224,8 +230,7 @@ function ArquivosLocais() {
             <EmptyState
               icone="albums-outline"
               titulo="Sua biblioteca está vazia"
-              texto="Adicione vídeos e áudios baixados no celular (MP4, MKV, MP3), ou conecte um servidor Jellyfin para ver suas séries e filmes."
-              acao={{ rotulo: 'Adicionar', onPress: () => escolherOQueAdicionar() }}
+              texto="Toque no + lá em cima para adicionar vídeos e áudios do celular (MP4, MKV, MP3), um servidor Jellyfin ou um add-on do Stremio."
             />
           )
         }
