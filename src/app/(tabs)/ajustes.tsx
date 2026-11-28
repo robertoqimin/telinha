@@ -10,7 +10,7 @@ import { ArquivoBackup, exportarBackup, lerBackup, restaurarBackup, resumir } fr
 import { avisar, perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
-import { useCanais } from '../../hooks/useCanais';
+import { LIMITE_VERIFICACAO_AUTOMATICA, useCanais } from '../../hooks/useCanais';
 import { mensagemDe } from '../../sources/erro';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
 import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
@@ -320,7 +320,19 @@ export default function Ajustes() {
           titulo="Verificar canais agora"
           detalhe={detalheVerificacao}
           // Durante a verificação, tocar de novo recomeçaria do zero.
-          onPress={verificando ? undefined : () => useStatus.getState().verificar(canais, { forcar: true })}
+          onPress={
+            verificando
+              ? undefined
+              : canais.length > LIMITE_VERIFICACAO_AUTOMATICA
+                ? () =>
+                    perguntar({
+                      titulo: `Verificar os ${canais.length} canais?`,
+                      mensagem: 'Com muitos canais, isso leva alguns minutos e pode gastar dados móveis. Prefira estar no Wi-Fi.',
+                      confirmar: 'Verificar',
+                      acao: () => useStatus.getState().verificar(canais, { forcar: true }),
+                    })
+                : () => useStatus.getState().verificar(canais, { forcar: true })
+          }
         />
         <Linha icone="eye-off" titulo="Mostrar canais fora do ar" chave={{ valor: mostrarForaDoAr, alternar: alternarMostrarForaDoAr }} />
       </Secao>

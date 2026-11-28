@@ -55,6 +55,9 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Link reserva com canal avulso de mesmo nome e link quebrado (ver DEMO.md)
 
 ## Listas
+- [ ] Depois de atualizar o app, as listas que já existiam continuam aparecendo (os canais passam do armazenamento antigo para arquivos sozinhos)
+- [ ] Lista grande (5 mil+ canais): adiciona, fecha e abre o app de novo, e os canais continuam lá
+- [ ] Lista grande: a verificação automática conta no máximo 1000 canais; "Verificar canais agora" pede confirmação antes de testar todos
 - [ ] Adicionar por URL (lista de Portugal): prévia → Adicionar → canais aparecem
 - [ ] Ler QR code (`docs/qr-lista-portugal.png`): pede permissão da câmera, preenche o link e mostra a prévia
 - [ ] QR code sem link (ex.: um texto qualquer): aviso na tela, câmera continua aberta

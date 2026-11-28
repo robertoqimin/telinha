@@ -5,12 +5,11 @@ import listaInicialJson from '../sources/listaInicial.json';
 import { LISTA_PADRAO } from '../sources/listasPadrao';
 import { hashTexto, traduzirCategoria } from '../sources/m3u';
 import { Channel, Playlist, TipoPlaylist } from '../types';
+import { apagarCanais, gravarCanais, lerCanais as lerArquivoCanais } from './arquivoCanais';
 import { useStatus } from './status';
 
-// Uma chave por lista, para não carregar tudo de uma vez.
+// Listas no AsyncStorage (pequeno); os canais de cada lista ficam em arquivos (ver arquivoCanais.ts).
 const CHAVE_PLAYLISTS = 'playlists:v1';
-const PREFIXO_CANAIS = 'canais:v1:';
-const chaveCanais = (id: string) => `${PREFIXO_CANAIS}${id}`;
 export const ID_AVULSOS = 'avulsos';
 
 /** Cópia da lista padrão embutida no app (gerada por scripts/lista-inicial.ts). */
@@ -63,8 +62,7 @@ async function salvarPlaylists(playlists: Playlist[]) {
 }
 
 async function lerCanais(id: string): Promise<Channel[]> {
-  const valor = await AsyncStorage.getItem(chaveCanais(id));
-  return valor ? JSON.parse(valor) : [];
+  return (await lerArquivoCanais(id)) ?? [];
 }
 
 function novoId() {
@@ -74,7 +72,7 @@ function novoId() {
 export const usePlaylists = create<Estado>((set, get) => {
   /** Grava a lista de playlists e os canais de uma delas, e atualiza o estado. */
   async function gravar(playlists: Playlist[], id?: string, canais?: Channel[]) {
-    if (id && canais) await AsyncStorage.setItem(chaveCanais(id), JSON.stringify(canais));
+    if (id && canais) await gravarCanais(id, canais);
     await salvarPlaylists(playlists);
     set((s) => ({
       playlists,
@@ -97,11 +95,11 @@ export const usePlaylists = create<Estado>((set, get) => {
         const [, salvo] = await Promise.all([useStatus.getState().carregar(), AsyncStorage.getItem(CHAVE_PLAYLISTS)]);
         let playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
         const ativas = playlists.filter((p) => p.ativa);
-        const pares = await AsyncStorage.multiGet(ativas.map((p) => chaveCanais(p.id)));
+        // Cada lista é lida à parte: uma lista com o arquivo estragado não esconde as outras
+        // (ela fica sem canais e é baixada de novo logo abaixo).
+        const lidas = await Promise.all(ativas.map(async (p) => [p.id, await lerArquivoCanais(p.id)] as const));
         const canaisPorLista: Record<string, Channel[]> = {};
-        for (const [chave, valor] of pares) {
-          if (valor) canaisPorLista[chave.slice(PREFIXO_CANAIS.length)] = JSON.parse(valor);
-        }
+        for (const [id, canais] of lidas) if (canais?.length) canaisPorLista[id] = canais;
 
         // Primeira abertura: a lista padrão aparece na hora com a cópia embutida no app,
         // com os canais que estavam fora do ar já escondidos. A versão atual é baixada logo depois.
@@ -226,7 +224,7 @@ export const usePlaylists = create<Estado>((set, get) => {
 
     excluir: async (id) => {
       const ids = (get().canaisPorLista[id] ?? (await lerCanais(id))).map((c) => c.id);
-      await AsyncStorage.removeItem(chaveCanais(id));
+      await apagarCanais(id);
       const playlists = get().playlists.filter((p) => p.id !== id);
       await salvarPlaylists(playlists);
       set((s) => {

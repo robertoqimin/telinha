@@ -14,13 +14,25 @@ export function useVerificacaoAutomatica() {
   const statusCarregado = useStatus((s) => s.carregado);
   useEffect(() => {
     if (!iniciado || carregando || !statusCarregado || !canais.length) return;
-    useStatus.getState().verificar(comPrioridade(canais));
+    useStatus.getState().verificar(paraVerificarSozinho(canais));
     // Ao voltar para o app (ex.: a internet voltou), confere os canais vencidos ou pendentes.
     const sub = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active' && !useStatus.getState().verificando) useStatus.getState().verificar(comPrioridade(canais));
+      if (estado === 'active' && !useStatus.getState().verificando) useStatus.getState().verificar(paraVerificarSozinho(canais));
     });
     return () => sub.remove();
   }, [canais, iniciado, carregando, statusCarregado]);
+}
+
+/**
+ * Quantos canais a verificação automática testa (a cada 6 horas). Listas grandes têm milhares de canais:
+ * testar todos gastaria dados móveis e bateria. O resto fica cinza ("ainda não verificado") e pode ser
+ * conferido em Ajustes → Verificar canais agora, ou ao abrir o canal.
+ */
+export const LIMITE_VERIFICACAO_AUTOMATICA = 1000;
+
+/** Os canais que a verificação automática testa: favoritos e histórico primeiro, até o limite. */
+function paraVerificarSozinho(canais: Channel[]) {
+  return comPrioridade(canais).slice(0, LIMITE_VERIFICACAO_AUTOMATICA);
 }
 
 /** Favoritos e "Continue assistindo" primeiro, para os canais mais usados ficarem verdes logo. */

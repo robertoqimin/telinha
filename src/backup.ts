@@ -5,6 +5,8 @@ import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ErroAmigavel } from './sources/erro';
+import { apagarCanais, gravarCanais, lerCanais } from './store/arquivoCanais';
+import { type Channel } from './types';
 
 const APP = 'telinha';
 const VERSAO = 1;
@@ -65,13 +67,16 @@ const lista = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? (v 
 
 /** Monta o conteúdo do backup a partir do que está salvo no celular. */
 export async function montarBackup(): Promise<ArquivoBackup> {
-  const todas = await AsyncStorage.getAllKeys();
-  const chaves = [...Object.values(CHAVES), ...todas.filter((k) => k.startsWith(PREFIXO_CANAIS))];
-  const pares = await AsyncStorage.multiGet(chaves);
+  const pares = await AsyncStorage.multiGet(Object.values(CHAVES));
   const dados: Record<string, unknown> = {};
   for (const [chave, valor] of pares) {
     if (valor == null) continue;
     dados[chave] = lerJson(valor);
+  }
+  // Canais de cada lista (ficam em arquivos). No backup continuam como "canais:v1:<id>".
+  for (const p of lista(dados[CHAVES.playlists])) {
+    const canais = await lerCanais(String(p.id));
+    if (canais) dados[PREFIXO_CANAIS + p.id] = canais;
   }
   // O token de login do Jellyfin não sai do celular: ao restaurar, o servidor pede a senha de novo.
   dados[CHAVES.servidores] = lista(dados[CHAVES.servidores]).map((s) => ({ ...s, token: '' }));
@@ -147,29 +152,31 @@ function juntarPorData(chave: string, campoData: string, a: unknown, b: unknown)
  */
 export async function restaurarBackup(b: ArquivoBackup, modo: 'substituir' | 'juntar') {
   const dados = b.dados;
-  const lidas = await AsyncStorage.multiGet([
-    ...Object.values(CHAVES),
-    ...(await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIXO_CANAIS)),
-  ]);
+  const lidas = await AsyncStorage.multiGet(Object.values(CHAVES));
   // Só o que existe de verdade neste celular (chave sem valor conta como "não tem").
   const atuais = new Map(lidas.filter(([, v]) => v != null).map(([k, v]) => [k, lerJson(v)] as const));
+  const listasAqui = new Set(lista(atuais.get(CHAVES.playlists)).map((p) => String(p.id)));
+  const canaisDoBackup = Object.entries(dados).filter(([k]) => k.startsWith(PREFIXO_CANAIS));
   const gravar: [string, string][] = [];
   // Tudo é gravado em JSON, como as telas gravam (o valor de "mostrar fora do ar" vira true/false, que também é JSON).
   const set = (k: string, v: unknown) => gravar.push([k, JSON.stringify(v)]);
 
   if (modo === 'substituir') {
     // Canais de listas que não estão no backup saem junto.
-    const apagar = [...atuais.keys()].filter((k) => k.startsWith(PREFIXO_CANAIS) && !(k in dados));
-    if (apagar.length) await AsyncStorage.multiRemove(apagar);
+    for (const id of listasAqui) if (!(PREFIXO_CANAIS + id in dados)) await apagarCanais(id);
+    for (const [k, v] of canaisDoBackup) await gravarCanais(k.slice(PREFIXO_CANAIS.length), lista(v) as unknown as Channel[]);
     for (const [k, v] of Object.entries(dados)) {
+      if (k.startsWith(PREFIXO_CANAIS)) continue;
       // Servidor já logado neste celular continua logado (o backup não traz token).
       if (k === CHAVES.servidores) set(k, juntarPor('id', lista(atuais.get(k)).filter((s) => lista(v).some((n) => n.id === s.id)), v));
       else set(k, v);
     }
   } else {
     set(CHAVES.playlists, juntarPor('id', atuais.get(CHAVES.playlists), dados[CHAVES.playlists]));
-    for (const [k, v] of Object.entries(dados)) {
-      if (k.startsWith(PREFIXO_CANAIS) && !atuais.has(k)) set(k, v);
+    // Só as listas que este celular ainda não tem recebem os canais do backup.
+    for (const [k, v] of canaisDoBackup) {
+      const id = k.slice(PREFIXO_CANAIS.length);
+      if (!listasAqui.has(id)) await gravarCanais(id, lista(v) as unknown as Channel[]);
     }
     const favoritos = [...new Set([...((atuais.get(CHAVES.favoritos) as string[]) ?? []), ...((dados[CHAVES.favoritos] as string[]) ?? [])])];
     set(CHAVES.favoritos, favoritos);
