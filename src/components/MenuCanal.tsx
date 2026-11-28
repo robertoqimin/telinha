@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEpg, useProgramacao } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
+import { useHistorico } from '../store/historico';
 import { useMenuCanal } from '../store/menuCanal';
 import { usePlaylists } from '../store/playlists';
 import { useStatus } from '../store/status';
@@ -105,6 +106,7 @@ export function InfoCanal({
   const lista = usePlaylists((s) => s.playlists.find((p) => p.id === canal.playlistId)?.nome);
   const programacao = useProgramacao(canal);
   const minuto = useEpg((s) => s.minuto);
+  const noContinuar = useHistorico((s) => s.itens.some((i) => i.refId === canal.id));
 
   const agora = minuto * 60_000;
   const atual = programacao[0] && programacao[0].inicio <= agora ? programacao[0] : undefined;
@@ -198,6 +200,16 @@ export function InfoCanal({
           />
           <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
         </View>
+        {noContinuar ? (
+          <Acao
+            icone="close-circle-outline"
+            texto="Tirar do Continue assistindo"
+            onPress={() => {
+              useHistorico.getState().remover(canal.id);
+              fechar();
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );
