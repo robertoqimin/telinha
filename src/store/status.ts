@@ -4,6 +4,7 @@ import { emLotes, temInternet, verificarStream } from '../sources/healthcheck';
 import { Channel, StatusCanal } from '../types';
 
 const CHAVE = 'status:v1';
+const CHAVE_MOSTRAR = 'status:mostrarForaDoAr:v1';
 const CONCORRENCIA = 12;
 /** Depois desse tempo, o canal é verificado de novo. */
 const VALIDADE_MS = 6 * 60 * 60 * 1000;
@@ -53,8 +54,8 @@ export const useStatus = create<Estado>((set, get) => ({
   carregar: async () => {
     if (get().carregado) return;
     try {
-      const salvo = await AsyncStorage.getItem(CHAVE);
-      set({ registros: salvo ? JSON.parse(salvo) : {}, carregado: true });
+      const [salvo, mostrar] = await Promise.all([AsyncStorage.getItem(CHAVE), AsyncStorage.getItem(CHAVE_MOSTRAR)]);
+      set({ registros: salvo ? JSON.parse(salvo) : {}, mostrarForaDoAr: mostrar === 'true', carregado: true });
     } catch {
       set({ carregado: true });
     }
@@ -167,7 +168,12 @@ export const useStatus = create<Estado>((set, get) => ({
     salvar(registros);
   },
 
-  alternarMostrarForaDoAr: () => set((s) => ({ mostrarForaDoAr: !s.mostrarForaDoAr })),
+  alternarMostrarForaDoAr: () => {
+    const mostrarForaDoAr = !get().mostrarForaDoAr;
+    set({ mostrarForaDoAr });
+    // Fica salvo, como as outras opções de Ajustes.
+    AsyncStorage.setItem(CHAVE_MOSTRAR, String(mostrarForaDoAr)).catch(() => {});
+  },
 }));
 
 export function statusDe(registros: Record<string, Registro>, id: string): StatusCanal {

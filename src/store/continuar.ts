@@ -40,6 +40,8 @@ type Estado = {
   carregar: () => Promise<void>;
   registrar: (c: Omit<Continuar, 'chave' | 'atualizadoEm'>) => void;
   remover: (chave: string) => void;
+  /** Esvazia a lista (Ajustes → Limpar "Continue assistindo"). */
+  limpar: () => void;
   /** Some com tudo de uma fonte (ex.: servidor removido). */
   removerFonte: (fonteId: string) => void;
 };
@@ -61,6 +63,11 @@ export const useContinuar = create<Estado>((set, get) => ({
     const itens = get().itens.filter((i) => i.chave !== chave);
     set({ itens });
     gravar(CHAVE, itens);
+  },
+
+  limpar: () => {
+    set({ itens: [] });
+    gravar(CHAVE, []);
   },
 
   removerFonte: (fonteId) => {
