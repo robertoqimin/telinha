@@ -62,10 +62,41 @@ function nomeDoIdioma(idioma?: string) {
   return IDIOMAS[idioma] ?? idioma.toUpperCase();
 }
 
+const marcador = (marcado: boolean) => (marcado ? ('checkmark-circle' as const) : ('ellipse-outline' as const));
+
+function escolherTema(atual: PreferenciaTema) {
+  const descricoes: Record<PreferenciaTema, string> = {
+    sistema: 'Muda junto com o claro/escuro do celular.',
+    claro: 'Fundo claro, sempre.',
+    escuro: 'Fundo escuro, sempre. O player é sempre escuro.',
+  };
+  mostrarOpcoes(
+    'Tema',
+    OPCOES_TEMA.map((o) => ({
+      texto: o.rotulo,
+      descricao: descricoes[o.id],
+      icone: marcador(atual === o.id),
+      acao: () => useTema.getState().definir(o.id),
+    })),
+  );
+}
+
+function escolherTamanhoLegenda(atual: TamanhoLegenda) {
+  mostrarOpcoes(
+    'Tamanho da legenda',
+    TAMANHOS.map((t) => ({
+      texto: t.rotulo,
+      icone: marcador(atual === t.id),
+      acao: () => usePreferenciasPlayer.getState().definir({ tamanhoLegenda: t.id }),
+    })),
+    'Também dá para mudar dentro do player, no botão de legendas.',
+  );
+}
+
 /** Escolhe o idioma que o player liga sozinho ao abrir um vídeo (o player também lembra a última escolha). */
 function escolherIdiomaLegenda(atual?: string) {
   const definir = (idiomaLegenda?: string) => usePreferenciasPlayer.getState().definir({ idiomaLegenda });
-  const icone = (marcado: boolean) => (marcado ? ('checkmark-circle' as const) : ('ellipse-outline' as const));
+  const icone = marcador;
   mostrarOpcoes(
     'Idioma da legenda',
     [
@@ -200,15 +231,12 @@ export default function Ajustes() {
       </Secao>
 
       <Secao titulo="Aparência">
-        {OPCOES_TEMA.map((o) => (
-          <Linha
-            key={o.id}
-            icone={o.icone}
-            titulo={o.rotulo}
-            onPress={() => useTema.getState().definir(o.id)}
-            selecionado={preferenciaTema === o.id}
-          />
-        ))}
+        <Linha
+          icone={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.icone ?? 'phone-portrait'}
+          titulo="Tema"
+          detalhe={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.rotulo}
+          onPress={() => escolherTema(preferenciaTema)}
+        />
       </Secao>
 
       <Secao titulo="Canais">
@@ -236,15 +264,12 @@ export default function Ajustes() {
       </Secao>
 
       <Secao titulo="Player">
-        {TAMANHOS.map((t) => (
-          <Linha
-            key={t.id}
-            icone="text"
-            titulo={`Legenda ${t.rotulo.toLowerCase()}`}
-            onPress={() => usePreferenciasPlayer.getState().definir({ tamanhoLegenda: t.id })}
-            selecionado={tamanhoLegenda === t.id}
-          />
-        ))}
+        <Linha
+          icone="text"
+          titulo="Tamanho da legenda"
+          detalhe={TAMANHOS.find((x) => x.id === tamanhoLegenda)?.rotulo}
+          onPress={() => escolherTamanhoLegenda(tamanhoLegenda)}
+        />
         <Linha
           icone="language"
           titulo="Idioma da legenda"

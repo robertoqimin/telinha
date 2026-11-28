@@ -102,7 +102,7 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Sobre: abre os sites do iptv-org e do epgshare01
 - [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
 - [ ] "Adicionar lista ou fonte" oferece lista de canais, servidor Jellyfin e add-on do Stremio
-- [ ] Aparência → Claro / Escuro / Igual ao celular: todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo
+- [ ] Aparência → Tema abre a lista (Igual ao celular / Claro / Escuro) com a escolha marcada; todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo
 - [ ] "Igual ao celular": trocar o tema do sistema com o app aberto muda o app
 - [ ] Fechar e abrir o app: o tema escolhido continua
 - [ ] Player e leitor de QR continuam escuros no tema claro
