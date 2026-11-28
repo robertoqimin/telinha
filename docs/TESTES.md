@@ -12,7 +12,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Primeira abertura: o logo fica até os canais aparecerem (no máximo ~3 s); se demorar mais, aparece "Carregando seus canais…" e a mensagem muda com o tempo
 - [ ] Logo depois, a faixa "Conferindo quais canais estão no ar · N de M" com barra aparece na Início e em Canais e some ao terminar; depois aparece "Baixando a programação…"
 - [ ] Primeira abertura em modo avião: os canais aparecem mesmo assim, com o aviso "Sem conexão…"
-- [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
+- [ ] "Continue assistindo" mostra vídeos do celular, séries e filmes em andamento, do mais recente para o mais antigo (canais não entram)
+- [ ] "Canais recentes" mostra os últimos canais assistidos; zapear vários canais não tira os vídeos do "Continue assistindo"
 - [ ] Série ou filme começado no Jellyfin em outro aparelho (TV, navegador) aparece no "Continue assistindo" da Início; tocar continua de onde parou
 - [ ] Vídeo do celular pela metade aparece mesmo depois de assistir vários canais
 - [ ] Favoritos aparecem; sem nenhum, a seção não aparece
