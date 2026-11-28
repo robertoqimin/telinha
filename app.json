@@ -52,7 +52,11 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0E1116"
+          "backgroundColor": "#F4F6F9",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0E1116"
+          }
         }
       ],
       "expo-font",
@@ -65,7 +69,8 @@
           "recordAudioAndroid": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

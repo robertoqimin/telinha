@@ -18,6 +18,7 @@ import { abrirCanal, abrirMidia, continuarAssistindo } from '../../navegacao';
 import { useBiblioteca } from '../../store/biblioteca';
 import { Continuar, useContinuar } from '../../store/continuar';
 import { useFavoritos } from '../../store/favoritos';
+import { useFontes } from '../../store/fontes';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
@@ -39,6 +40,7 @@ export default function Inicio() {
   const historico = useHistorico((s) => s.itens);
   const midias = useBiblioteca((s) => s.midias);
   const remotos = useContinuar((s) => s.itens);
+  const temServidorOuAddon = useFontes((s) => s.servidores.length > 0 || s.addons.length > 0);
   // O que está em andamento nos servidores Jellyfin, mesmo se começou em outro aparelho.
   const doServidor = useContinuarServidores();
   const carregando = usePlaylists((s) => s.carregando);
@@ -108,8 +110,10 @@ export default function Inicio() {
     }));
   }, [canais, categorias]);
 
-  if (!todos.length && (carregando || !iniciado)) return <SkeletonList />;
-  if (!todos.length && !continuar.length) {
+  // Sem canais, a Início continua útil se houver vídeos, servidores ou add-ons (busca, Continue assistindo e faixas).
+  const temFontes = temServidorOuAddon || midias.length > 0;
+  if (!todos.length && !temFontes && (carregando || !iniciado)) return <SkeletonList />;
+  if (!todos.length && !continuar.length && !temFontes) {
     return (
       <EmptyState
         icone="tv-outline"
@@ -205,7 +209,7 @@ export default function Inicio() {
               key={`canais/${f.secao.nome}`}
               titulo={f.secao.nome}
               canais={f.secao.canais}
-              onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: f.secao.nome } })}
+              onVerTudo={() => router.navigate({ pathname: '/canais', params: { categoria: f.secao.nome, pedido: String(Date.now()) } })}
             />
           ) : (
             <FaixaFonte key={`${f.faixa.chave}/${rodada}`} faixa={f.faixa} />

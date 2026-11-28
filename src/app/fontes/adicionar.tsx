@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { Botao, Campo, MensagemErro } from '../../components/Form';
 import { entrar, ErroJellyfin } from '../../sources/jellyfin';
 import { useFontes } from '../../store/fontes';
-import { criarEstilos, useTemaAtual } from '../../theme';
+import { cores, criarEstilos, useTemaAtual } from '../../theme';
 
 /** Adiciona um servidor Jellyfin como fonte da Biblioteca. */
 export default function AdicionarFonte() {
@@ -14,6 +14,8 @@ export default function AdicionarFonte() {
   const inicial = useLocalSearchParams<{ endereco?: string; usuario?: string }>();
   const [endereco, setEndereco] = useState(inicial.endereco ?? '');
   const [usuario, setUsuario] = useState(inicial.usuario ?? '');
+  // Sem https (ou sem nada, que vira http), a senha vai sem criptografia até o servidor.
+  const semCriptografia = !!endereco.trim() && !/^https:\/\//i.test(endereco.trim());
   const [senha, setSenha] = useState('');
   const [entrando, setEntrando] = useState(false);
   const [erro, setErro] = useState<string>();
@@ -55,6 +57,15 @@ export default function AdicionarFonte() {
           textContentType="URL"
           returnKeyType="next"
         />
+        {semCriptografia ? (
+          <View style={styles.aviso} accessibilityRole="alert">
+            <Ionicons name="lock-open-outline" size={18} color={cores.avisoTexto} />
+            <Text style={styles.avisoTexto}>
+              Conexão sem criptografia (http). Na rede de casa tudo bem; fora dela, prefira um endereço https:// para a senha não
+              trafegar aberta.
+            </Text>
+          </View>
+        ) : null}
         <Campo
           rotulo="Usuário"
           value={usuario}
@@ -108,4 +119,6 @@ const styles = criarEstilos((cores) => ({
   },
   titulo: { color: cores.texto, fontSize: 17, fontWeight: '700' },
   ajuda: { color: cores.textoSecundario, fontSize: 13 },
+  aviso: { flexDirection: 'row', gap: 8, padding: 12, borderRadius: 10, backgroundColor: cores.avisoFundo, marginTop: -6 },
+  avisoTexto: { color: cores.avisoTexto, fontSize: 13, flex: 1 },
 }));

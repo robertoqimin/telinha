@@ -2,7 +2,7 @@
 // Lê e grava as mesmas chaves do AsyncStorage que as telas usam (ver src/store).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ErroAmigavel } from './sources/erro';
 import { apagarCanais, gravarCanais, lerCanais } from './store/arquivoCanais';
@@ -87,8 +87,13 @@ export async function montarBackup(): Promise<ArquivoBackup> {
 export async function exportarBackup() {
   const backup = await montarBackup();
   const dia = new Date(backup.criadoEm).toISOString().slice(0, 10);
+  // Só o backup mais novo fica no cache (os antigos têm favoritos e histórico, não precisam ficar por aí).
+  try {
+    for (const item of new Directory(Paths.cache).list()) {
+      if (item instanceof File && /^telinha-backup-.*\.json$/.test(item.name)) item.delete();
+    }
+  } catch {}
   const arquivo = new File(Paths.cache, `telinha-backup-${dia}.json`);
-  if (arquivo.exists) arquivo.delete();
   arquivo.create();
   arquivo.write(JSON.stringify(backup));
   if (!(await Sharing.isAvailableAsync())) throw new ErroBackup('Este celular não deixa compartilhar arquivos.');

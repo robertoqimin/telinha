@@ -36,11 +36,13 @@ export default function Canais() {
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   // "Ver tudo" de uma faixa da Início abre esta aba já filtrada pela categoria.
-  const { categoria: categoriaPedida } = useLocalSearchParams<{ categoria?: string }>();
+  // "pedido" muda a cada toque, então a mesma categoria é aplicada de novo se a pessoa trocou o chip no meio.
+  const { categoria: categoriaPedida, pedido } = useLocalSearchParams<{ categoria?: string; pedido?: string }>();
   const [pedidaAplicada, setPedidaAplicada] = useState<string | undefined>();
-  if (categoriaPedida && categoriaPedida !== pedidaAplicada) {
-    setPedidaAplicada(categoriaPedida);
-    setCategoria(categoriaPedida);
+  const marca = categoriaPedida ? `${categoriaPedida}|${pedido ?? ''}` : undefined;
+  if (marca && marca !== pedidaAplicada) {
+    setPedidaAplicada(marca);
+    setCategoria(categoriaPedida ?? null);
     setBusca('');
   }
   const [listaId, setListaId] = useState<string | null>(null);

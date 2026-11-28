@@ -108,6 +108,11 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Backup → Restaurar com esse arquivo: mostra o resumo (listas, canais, favoritos…); "Juntar" soma o que falta; "Substituir tudo" pede confirmação; o app recarrega com os dados
 - [ ] Restaurar um arquivo qualquer (não backup): aviso "Esse arquivo não é um backup do Telinha" e nada muda
 - [ ] Servidor Jellyfin restaurado em outro celular pede a senha de novo
+- [ ] Depois de atualizar, o servidor Jellyfin continua logado (o token passa para o cofre do sistema sozinho)
+- [ ] Login do Jellyfin com endereço http:// mostra o aviso amarelo de conexão sem criptografia; com https:// não mostra
+- [ ] Sem nenhuma lista de canais mas com servidor ou add-on: a Início mostra a busca, o Continue assistindo e as faixas das fontes
+- [ ] "Ver tudo" de uma categoria, trocar o chip em Canais, voltar e tocar no mesmo "Ver tudo": a categoria é aplicada de novo
+- [ ] APK: a tela de abertura é clara no tema claro do celular e escura no escuro
 - [ ] "Listas e fontes": Listas de canais, cada servidor Jellyfin (tocar abre Abrir na Biblioteca / Renomear / Sair) e Add-ons do Stremio
 - [ ] "Adicionar lista ou fonte" oferece lista de canais, servidor Jellyfin e add-on do Stremio
 - [ ] Aparência → Tema abre a lista (Igual ao celular / Claro / Escuro) com a escolha marcada; todas as abas, Minhas listas, Adicionar lista e Renomear mudam na hora, sem texto sumindo

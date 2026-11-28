@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
 import { sair, ServidorJellyfin } from '../sources/jellyfin';
 import { AddonStremio, atualizarManifesto } from '../sources/stremio';
@@ -33,6 +34,21 @@ type Estado = {
   atualizarAddons: () => Promise<void>;
 };
 
+// O token de login do Jellyfin fica no cofre do sistema (Keystore no Android, Keychain no iPhone).
+// No AsyncStorage, que não é criptografado, a lista de servidores é gravada com o token vazio.
+const chaveToken = (id: string) => `jellyfin_token_${id.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+
+function salvarServidores(servidores: ServidorJellyfin[]) {
+  gravar(
+    CHAVE_SERVIDORES,
+    servidores.map((s) => ({ ...s, token: '' })),
+  );
+}
+
+async function guardarToken(id: string, token: string) {
+  await SecureStore.setItemAsync(chaveToken(id), token).catch(() => {});
+}
+
 function novoDeviceId() {
   return `telinha-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -45,12 +61,26 @@ export const useFontes = create<Estado>((set, get) => ({
   carregado: false,
 
   carregar: async () => {
-    const [servidores, addons, salvo, atual] = await Promise.all([
+    const [salvos, addons, salvo, atual] = await Promise.all([
       ler<ServidorJellyfin[]>(CHAVE_SERVIDORES, []),
       ler<AddonStremio[]>(CHAVE_ADDONS, []),
       ler<string>(CHAVE_APARELHO, ''),
       ler<string>(CHAVE_ATUAL, FONTE_LOCAL),
     ]);
+    // Versões antigas guardavam o token junto: ele vai para o cofre e sai do AsyncStorage.
+    let migrou = false;
+    const servidores = await Promise.all(
+      salvos.map(async (s) => {
+        if (s.token) {
+          migrou = true;
+          await guardarToken(s.id, s.token);
+          return s;
+        }
+        const token = await SecureStore.getItemAsync(chaveToken(s.id)).catch(() => null);
+        return { ...s, token: token ?? '' };
+      }),
+    );
+    if (migrou) salvarServidores(servidores);
     const deviceId = salvo || novoDeviceId();
     if (!salvo) gravar(CHAVE_APARELHO, deviceId);
     const existe = servidores.some((s) => s.id === atual) || addons.some((a) => a.id === atual);
@@ -62,14 +92,15 @@ export const useFontes = create<Estado>((set, get) => ({
     // Entrar de novo no mesmo servidor com o mesmo usuário troca o token.
     const servidores = [...get().servidores.filter((s) => s.id !== novo.id), novo];
     set({ servidores, atual: novo.id });
-    gravar(CHAVE_SERVIDORES, servidores);
+    guardarToken(novo.id, novo.token);
+    salvarServidores(servidores);
     gravar(CHAVE_ATUAL, novo.id);
   },
 
   renomear: (id, nome) => {
     const servidores = get().servidores.map((s) => (s.id === id ? { ...s, nome: nome.trim() || s.nome } : s));
     set({ servidores });
-    gravar(CHAVE_SERVIDORES, servidores);
+    salvarServidores(servidores);
   },
 
   remover: (id) => {
@@ -79,7 +110,8 @@ export const useFontes = create<Estado>((set, get) => ({
     const servidores = get().servidores.filter((s) => s.id !== id);
     const atual = get().atual === id ? FONTE_LOCAL : get().atual;
     set({ servidores, atual });
-    gravar(CHAVE_SERVIDORES, servidores);
+    salvarServidores(servidores);
+    SecureStore.deleteItemAsync(chaveToken(id)).catch(() => {});
     gravar(CHAVE_ATUAL, atual);
   },
 
