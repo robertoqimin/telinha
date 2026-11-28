@@ -3,23 +3,17 @@ import { useEvent, useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
-import { useVideoPlayer, VideoSource, VideoView } from 'expo-video';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
+import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import {
-  Directions,
-  GestureDetector,
-  useFlingGesture,
-  useLongPressGesture,
-  useSimultaneousGestures,
-  useTapGesture,
-} from 'react-native-gesture-handler';
+import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { MenuCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
+import { formatarDuracao } from '../../store/biblioteca';
 import { useAgoraPassando } from '../../store/epg';
 import { useEhFavorito, useFavoritos } from '../../store/favoritos';
 import { useHistorico } from '../../store/historico';
@@ -29,7 +23,10 @@ import { useStatus } from '../../store/status';
 import { escuro as cores, useTemaAtual } from '../../theme';
 import { Channel } from '../../types';
 
-const TEMPO_BARRA_MS = 3000;
+/** Tempo até os controles sumirem enquanto o vídeo toca. */
+const TEMPO_CONTROLES_MS = 3500;
+/** Pausado por mais tempo que isso, um canal ao vivo volta para o momento atual ao continuar. */
+const VOLTAR_AO_VIVO_APOS_MS = 10_000;
 
 export default function PlayerScreen() {
   // O player é sempre escuro; só a tela de "não encontrado" segue o tema.
@@ -116,6 +113,14 @@ function hora(ms: number) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+// Fora do componente: a regra de hooks não deixa alterar o objeto devolvido por um hook.
+function irPara(player: VideoPlayer, segundos: number) {
+  player.currentTime = segundos;
+}
+function silenciar(player: VideoPlayer, mudo: boolean) {
+  player.muted = mudo;
+}
+
 function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: PlayerProps) {
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
@@ -133,15 +138,26 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
   const listaDaReserva = nomesDasListas.find((p) => p.id === fonte.playlistId)?.nome;
 
   const player = useVideoPlayer(fonteDo(canal, canal.nome), (p) => {
+    p.timeUpdateEventInterval = 1;
     p.play();
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+  const { muted } = useEvent(player, 'mutedChange', { muted: player.muted });
+  const tempo = useEvent(player, 'timeUpdate');
   usePausarForaDeFoco(player);
+
+  // Canais IPTV quase sempre são ao vivo; só depois de carregar dá para saber se é um vídeo gravado.
+  const [aoVivo, setAoVivo] = useState(true);
+  const [duracao, setDuracao] = useState(0);
+  const pausadoEm = useRef<number | null>(null);
 
   // Reage só a mudanças reais de status (um efeito rodaria de novo ao trocar de fonte).
   useEventListener(player, 'statusChange', ({ status: novo }) => {
     const atualFonte = fonteAtual.current;
     if (novo === 'readyToPlay') {
+      setAoVivo(player.isLive || !Number.isFinite(player.duration) || player.duration <= 0);
+      setDuracao(Number.isFinite(player.duration) ? player.duration : 0);
       useStatus.getState().marcar(atualFonte.id, 'no-ar');
       // Entra em "Continue assistindo" quando o canal realmente começa a tocar.
       if (!registrado.current) {
@@ -165,16 +181,44 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
     }
   });
 
-  // Barra superior: sempre visível em retrato; em paisagem some após alguns segundos.
-  const [barraVisivel, setBarraVisivel] = useState(true);
+  // Controles: aparecem com um toque e somem sozinhos enquanto o vídeo toca.
+  const [controles, setControles] = useState(true);
+  const [mexeuEm, setMexeuEm] = useState(0);
+  const mostrarControles = () => {
+    setControles(true);
+    setMexeuEm(Date.now());
+  };
+  const fixos = !isPlaying || status !== 'readyToPlay';
   useEffect(() => {
-    if (!paisagem || !barraVisivel) return;
-    const t = setTimeout(() => setBarraVisivel(false), TEMPO_BARRA_MS);
+    if (!controles || fixos) return;
+    const t = setTimeout(() => setControles(false), TEMPO_CONTROLES_MS);
     return () => clearTimeout(t);
-  }, [paisagem, barraVisivel]);
-  const mostrarBarra = !paisagem || barraVisivel;
+  }, [controles, fixos, mexeuEm]);
+  const visiveis = controles || fixos;
 
-  // Deslizar para cima → próximo canal; para baixo → anterior. Toque mostra a barra.
+  function alternarPlay() {
+    mostrarControles();
+    if (isPlaying) {
+      pausadoEm.current = Date.now();
+      player.pause();
+      return;
+    }
+    // Ao vivo, depois de muito tempo pausado, volta para o momento atual da transmissão.
+    if (aoVivo && pausadoEm.current && Date.now() - pausadoEm.current > VOLTAR_AO_VIVO_APOS_MS) {
+      player.replace(fonteDo(fonteAtual.current, canal.nome));
+    }
+    pausadoEm.current = null;
+    player.play();
+  }
+
+  function girar() {
+    mostrarControles();
+    ScreenOrientation.lockAsync(
+      paisagem ? ScreenOrientation.OrientationLock.PORTRAIT_UP : ScreenOrientation.OrientationLock.LANDSCAPE,
+    ).catch(() => {});
+  }
+
+  // Deslizar para cima → próximo canal; para baixo → anterior.
   // (o plugin de worklets não aceita spread nestes objetos, então as opções vão por extenso)
   const paraCima = useFlingGesture({
     runOnJS: true,
@@ -188,21 +232,10 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
     direction: Directions.DOWN,
     onActivate: onAnterior,
   });
-  const toque = useTapGesture({
-    runOnJS: true,
-    disableReanimated: true,
-    onActivate: () => setBarraVisivel(true),
-  });
-  // Toque longo no vídeo: informações e programação do canal.
-  const abrirProgramacao = () => abrirMenuCanal(canal, undefined, 'player');
-  const segurar = useLongPressGesture({
-    runOnJS: true,
-    disableReanimated: true,
-    minDuration: 450,
-    onActivate: abrirProgramacao,
-  });
-  const gestos = useSimultaneousGestures(paraCima, paraBaixo, toque, segurar);
+  const gestos = useSimultaneousGestures(paraCima, paraBaixo);
 
+  // Toque longo no vídeo (ou o ícone de calendário): informações e programação do canal.
+  const abrirProgramacao = () => abrirMenuCanal(canal, undefined, 'player');
   // Ao trocar de canal ou fechar o player, o painel deste canal não fica aberto.
   useEffect(() => () => {
     if (useMenuCanal.getState().origem === 'player') useMenuCanal.getState().fechar();
@@ -217,26 +250,149 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
     player.play();
   }
 
+  const carregando = status === 'loading' || status === 'idle' || (status === 'error' && !semMaisReservas);
+  const atualSeg = tempo?.currentTime ?? 0;
+  const progresso = duracao > 0 ? Math.min(1, atualSeg / duracao) : 0;
+  const [larguraBarra, setLarguraBarra] = useState(0);
+
   return (
     <GestureDetector gesture={gestos}>
       <View style={styles.tela}>
-        <StatusBar hidden={paisagem} style="light" />
-        <VideoView
-          player={player}
+        <StatusBar hidden={paisagem || !visiveis} style="light" />
+        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
+
+        {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). */}
+        <Pressable
           style={StyleSheet.absoluteFill}
-          contentFit="contain"
-          nativeControls={status !== 'error'}
-          fullscreenOptions={{ enable: true }}
+          onPress={() => (visiveis && !fixos ? setControles(false) : mostrarControles())}
+          onLongPress={abrirProgramacao}
+          delayLongPress={450}
+          accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}
+          accessibilityHint="Toque e segure para ver a programação"
         />
 
-        {(status === 'loading' || (status === 'error' && !semMaisReservas)) && (
+        {carregando && (
           <View style={styles.sobreposicao} pointerEvents="none">
             <ChannelLogo uri={canal.logo} tamanho={72} />
             <ActivityIndicator size="large" color={cores.texto} />
             <Text style={styles.textoClaro}>
-              {usandoReserva ? 'Tentando link reserva…' : `Carregando ${canal.nome}…`}
+              {usandoReserva || status === 'error' ? 'Tentando link reserva…' : `Carregando ${canal.nome}…`}
             </Text>
           </View>
+        )}
+
+        {visiveis && !semMaisReservas && (
+          <>
+            <Degrade lado="topo" />
+            <Degrade lado="base" />
+
+            {/* Topo: fechar, canal, programação e favorito */}
+            <SafeAreaView style={styles.topo} edges={['top', 'left', 'right']} pointerEvents="box-none">
+              <Botao icone="chevron-down" rotulo="Fechar player" onPress={() => router.back()} />
+              <View style={styles.canal} pointerEvents="none">
+                <ChannelLogo uri={canal.logo} tamanho={36} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.titulo} numberOfLines={1}>{canal.nome}</Text>
+                  {usandoReserva && status === 'readyToPlay' ? (
+                    <Text style={styles.reserva} numberOfLines={1}>
+                      Link reserva{listaDaReserva ? ` · ${listaDaReserva}` : ''}
+                    </Text>
+                  ) : total > 1 ? (
+                    <Text style={styles.subtitulo} numberOfLines={1}>
+                      {posicao + 1} de {total} · deslize ↑↓ para trocar
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+              <Botao icone="calendar-outline" rotulo="Programação e informações do canal" onPress={abrirProgramacao} />
+              <Botao
+                icone={favorito ? 'star' : 'star-outline'}
+                cor={favorito ? cores.favorito : '#fff'}
+                rotulo={favorito ? 'Remover dos favoritos' : 'Favoritar'}
+                onPress={() => {
+                  mostrarControles();
+                  useFavoritos.getState().alternar(canal.id);
+                }}
+              />
+            </SafeAreaView>
+
+            {/* Centro: canal anterior, play/pause, próximo canal */}
+            {!carregando && (
+              <View style={styles.centro} pointerEvents="box-none">
+                {total > 1 ? <Botao icone="play-skip-back" tamanho={30} rotulo="Canal anterior" onPress={onAnterior} grande /> : null}
+                <Pressable
+                  onPress={alternarPlay}
+                  style={({ pressed }) => [styles.play, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={isPlaying ? 'Pausar' : 'Continuar'}
+                >
+                  <Ionicons name={isPlaying ? 'pause' : 'play'} size={40} color="#fff" style={!isPlaying && { marginLeft: 4 }} />
+                </Pressable>
+                {total > 1 ? <Botao icone="play-skip-forward" tamanho={30} rotulo="Próximo canal" onPress={onProximo} grande /> : null}
+              </View>
+            )}
+
+            {/* Base: AO VIVO (ou a barra de um vídeo gravado), programa atual, som e girar */}
+            <SafeAreaView style={styles.base} edges={['bottom', 'left', 'right']} pointerEvents="box-none">
+              {!aoVivo && duracao > 0 ? (
+                <View style={styles.linhaTempo}>
+                  <Text style={styles.tempo}>{formatarDuracao(atualSeg)}</Text>
+                  <Pressable
+                    style={styles.areaBarra}
+                    onLayout={(e) => setLarguraBarra(e.nativeEvent.layout.width)}
+                    onPress={(e) => {
+                      mostrarControles();
+                      if (larguraBarra) irPara(player, (e.nativeEvent.locationX / larguraBarra) * duracao);
+                    }}
+                    accessibilityRole="adjustable"
+                    accessibilityLabel={`Posição ${formatarDuracao(atualSeg)} de ${formatarDuracao(duracao)}`}
+                  >
+                    <View style={styles.trilho}>
+                      <View style={[styles.trilhoCheio, { width: `${progresso * 100}%` }]} />
+                    </View>
+                  </Pressable>
+                  <Text style={styles.tempo}>{formatarDuracao(duracao)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.linhaBase}>
+                {aoVivo ? (
+                  <View
+                    style={[styles.aoVivo, !isPlaying && styles.aoVivoPausado]}
+                    accessibilityLabel={isPlaying ? 'Ao vivo' : 'Ao vivo, pausado'}
+                  >
+                    <View style={styles.pontoVivo} />
+                    <Text style={styles.aoVivoTexto}>AO VIVO</Text>
+                  </View>
+                ) : null}
+                <Text style={styles.agora} numberOfLines={1}>
+                  {atual ? (
+                    <>
+                      <Text style={{ color: cores.noAr, fontWeight: '600' }}>Agora: </Text>
+                      {atual.titulo}
+                      <Text style={styles.ate}> · até {hora(atual.fim)}</Text>
+                    </>
+                  ) : proximo ? (
+                    `Às ${hora(proximo.inicio)}: ${proximo.titulo}`
+                  ) : (
+                    ''
+                  )}
+                </Text>
+                <Botao
+                  icone={muted ? 'volume-mute' : 'volume-high'}
+                  rotulo={muted ? 'Ligar o som' : 'Tirar o som'}
+                  onPress={() => {
+                    mostrarControles();
+                    silenciar(player, !muted);
+                  }}
+                />
+                <Botao
+                  icone={paisagem ? 'contract' : 'expand'}
+                  rotulo={paisagem ? 'Voltar para retrato' : 'Tela cheia deitada'}
+                  onPress={girar}
+                />
+              </View>
+            </SafeAreaView>
+          </>
         )}
 
         {semMaisReservas && (
@@ -257,54 +413,57 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
                 </Pressable>
               )}
             </View>
+            <Pressable onPress={() => router.back()} hitSlop={12} style={{ marginTop: 8 }}>
+              <Text style={styles.link}>Voltar</Text>
+            </Pressable>
           </View>
         )}
 
-        {mostrarBarra && (
-          <SafeAreaView style={styles.topo} edges={['top', 'left', 'right']} pointerEvents="box-none">
-            <Pressable onPress={() => router.back()} style={styles.botaoRedondo} accessibilityLabel="Fechar player" hitSlop={12}>
-              <Ionicons name="chevron-down" size={26} color="#fff" />
-            </Pressable>
-            <View style={{ flex: 1 }} pointerEvents="none">
-              <Text style={styles.titulo} numberOfLines={1}>{canal.nome}</Text>
-              {atual ? (
-                <Text style={styles.subtitulo} numberOfLines={1}>
-                  <Text style={{ color: cores.noAr, fontWeight: '600' }}>Agora: </Text>
-                  {atual.titulo}
-                  {proximo ? `  ·  ${hora(proximo.inicio)} ${proximo.titulo}` : ''}
-                </Text>
-              ) : total > 1 ? (
-                <Text style={styles.subtitulo}>
-                  {posicao + 1} de {total} · deslize ↑↓ para trocar
-                </Text>
-              ) : null}
-              {usandoReserva && status === 'readyToPlay' && (
-                <Text style={styles.reserva} numberOfLines={1}>
-                  Link reserva{listaDaReserva ? ` · ${listaDaReserva}` : ''}
-                </Text>
-              )}
-            </View>
-            <Pressable
-              onPress={abrirProgramacao}
-              style={styles.botaoRedondo}
-              accessibilityLabel="Programação e informações do canal"
-              hitSlop={12}
-            >
-              <Ionicons name="calendar-outline" size={22} color="#fff" />
-            </Pressable>
-            <Pressable
-              onPress={() => useFavoritos.getState().alternar(canal.id)}
-              style={styles.botaoRedondo}
-              accessibilityLabel={favorito ? 'Remover dos favoritos' : 'Favoritar'}
-              hitSlop={12}
-            >
-              <Ionicons name={favorito ? 'star' : 'star-outline'} size={22} color={favorito ? cores.favorito : '#fff'} />
-            </Pressable>
-          </SafeAreaView>
-        )}
         <MenuCanal origem="player" />
       </View>
     </GestureDetector>
+  );
+}
+
+type Icone = ComponentProps<typeof Ionicons>['name'];
+
+function Botao({
+  icone,
+  rotulo,
+  onPress,
+  cor = '#fff',
+  tamanho = 22,
+  grande,
+}: {
+  icone: Icone;
+  rotulo: string;
+  onPress: () => void;
+  cor?: string;
+  tamanho?: number;
+  grande?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      style={({ pressed }) => [grande ? styles.botaoGrande : styles.botaoRedondo, pressed && { opacity: 0.6 }]}
+      accessibilityRole="button"
+      accessibilityLabel={rotulo}
+    >
+      <Ionicons name={icone} size={tamanho} color={cor} />
+    </Pressable>
+  );
+}
+
+/** Escurece o topo ou a base para os controles aparecerem sobre qualquer imagem. */
+function Degrade({ lado }: { lado: 'topo' | 'base' }) {
+  const faixas = [0.55, 0.4, 0.25, 0.12, 0.04];
+  return (
+    <View style={[styles.degrade, lado === 'topo' ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }]} pointerEvents="none">
+      {faixas.map((o) => (
+        <View key={o} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${o})` }} />
+      ))}
+    </View>
   );
 }
 
@@ -328,6 +487,8 @@ const styles = StyleSheet.create({
   botao: { backgroundColor: cores.destaque, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 10 },
   botaoSecundario: { backgroundColor: cores.superficie },
   botaoTexto: { color: '#fff', fontWeight: '600' },
+  link: { color: cores.textoSecundario, fontWeight: '600' },
+  degrade: { position: 'absolute', left: 0, right: 0, height: 150 },
   topo: {
     position: 'absolute',
     top: 0,
@@ -335,11 +496,56 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 8,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
-  botaoRedondo: { backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, padding: 6 },
-  titulo: { color: '#fff', fontSize: 16, fontWeight: '600', textShadowColor: '#000', textShadowRadius: 4 },
-  subtitulo: { color: '#ddd', fontSize: 12, textShadowColor: '#000', textShadowRadius: 4 },
+  canal: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 4 },
+  botaoRedondo: { padding: 7, borderRadius: 20 },
+  botaoGrande: { padding: 12, borderRadius: 30, backgroundColor: 'rgba(0,0,0,0.35)' },
+  titulo: { color: '#fff', fontSize: 16, fontWeight: '700', textShadowColor: '#000', textShadowRadius: 4 },
+  subtitulo: { color: '#d4d8de', fontSize: 12, textShadowColor: '#000', textShadowRadius: 4 },
   reserva: { color: cores.favorito, fontSize: 11, fontWeight: '600', marginTop: 2 },
+  centro: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 36,
+  },
+  play: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  base: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 14, paddingBottom: 8, gap: 6 },
+  linhaBase: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  aoVivo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: cores.erro,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  aoVivoPausado: { backgroundColor: 'rgba(255,255,255,0.22)' },
+  pontoVivo: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
+  aoVivoTexto: { color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  agora: { flex: 1, color: '#fff', fontSize: 13, marginLeft: 4, textShadowColor: '#000', textShadowRadius: 4 },
+  ate: { color: '#c3c8cf' },
+  linhaTempo: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tempo: { color: '#fff', fontSize: 12, fontVariant: ['tabular-nums'], minWidth: 40, textAlign: 'center' },
+  areaBarra: { flex: 1, paddingVertical: 10 },
+  trilho: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
+  trilhoCheio: { height: 4, backgroundColor: cores.erro },
 });

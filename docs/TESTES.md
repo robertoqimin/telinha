@@ -26,8 +26,13 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 
 ## Player de canais
 - [ ] Abre em tela cheia e toca em até ~5 s
-- [ ] Deslizar ↑/↓ troca de canal
-- [ ] Girar: paisagem ocupa a tela, a barra some após 3 s e volta com um toque
+- [ ] Canal ao vivo: selo vermelho **AO VIVO** embaixo, sem barra de reprodução
+- [ ] Controles somem após ~3,5 s tocando; um toque mostra, outro toque esconde
+- [ ] Pausar: selo AO VIVO fica cinza e os controles ficam na tela; continuar depois de 10 s volta para o momento atual
+- [ ] ⏮ / ⏭ e deslizar ↑/↓ trocam de canal
+- [ ] Botão de som liga e desliga o áudio
+- [ ] Botão de tela cheia deita o vídeo; o mesmo botão volta para retrato
+- [ ] Girar o celular: paisagem ocupa a tela
 - [ ] Voltar ao retrato e fechar: as abas continuam em retrato
 - [ ] ⭐ no player favorita
 - [ ] Toque longo no vídeo (ou o ícone de calendário) abre a programação por cima do player, em retrato e em paisagem, sem parar o vídeo
