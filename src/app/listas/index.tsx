@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { perguntar } from '../../components/Dialogo';
 import { EmptyState } from '../../components/EmptyState';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
@@ -69,14 +70,13 @@ function CartaoLista({ playlist }: { playlist: Playlist }) {
   }
 
   function confirmarExclusao() {
-    Alert.alert(
-      'Excluir lista?',
-      `"${playlist.nome}" e os ${playlist.totalCanais} canais dela vão sair do app.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Excluir', style: 'destructive', onPress: () => excluir(playlist.id) },
-      ],
-    );
+    perguntar({
+      titulo: 'Excluir lista?',
+      mensagem: `"${playlist.nome}" e os ${playlist.totalCanais} canais dela vão sair do app.`,
+      confirmar: 'Excluir',
+      perigo: true,
+      acao: () => excluir(playlist.id),
+    });
   }
 
   function verificarAgora() {

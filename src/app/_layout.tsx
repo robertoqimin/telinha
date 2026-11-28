@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Dialogo } from '../components/Dialogo';
 import { FolhaOpcoes } from '../components/FolhaOpcoes';
 import { InfoItem } from '../components/InfoItem';
 import { MenuCanal } from '../components/MenuCanal';
@@ -87,6 +88,7 @@ export default function RootLayout() {
       <MenuCanal />
       <FolhaOpcoes />
       <InfoItem />
+      <Dialogo />
     </GestureHandlerRootView>
   );
 }

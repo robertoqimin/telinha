@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
+import { perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
 import { AddonStremio, nomeDoAddon } from '../../sources/stremio';
@@ -31,10 +32,13 @@ export default function AddonsStremio() {
   function opcoes(a: AddonStremio) {
     const nome = nomeDoAddon(a);
     const remover = () =>
-      Alert.alert('Remover add-on?', `"${nome}" sai da Biblioteca.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Remover', style: 'destructive', onPress: () => useFontes.getState().removerAddon(a.id) },
-      ]);
+      perguntar({
+        titulo: 'Remover add-on?',
+        mensagem: `"${nome}" sai da Biblioteca.`,
+        confirmar: 'Remover',
+        perigo: true,
+        acao: () => useFontes.getState().removerAddon(a.id),
+      });
     mostrarOpcoes(
       nome,
       [

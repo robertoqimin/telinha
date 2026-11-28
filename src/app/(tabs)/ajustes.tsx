@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Children, cloneElement, ComponentProps, isValidElement, ReactElement, ReactNode, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
 import { useCanais } from '../../hooks/useCanais';
@@ -153,10 +154,13 @@ export default function Ajustes() {
     const sv = useFontes.getState().servidores.find((x) => x.id === id);
     if (!sv) return;
     const sairDoServidor = () =>
-      Alert.alert('Sair do servidor?', `"${sv.nome}" some da Biblioteca. Os vídeos continuam no servidor.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Sair', style: 'destructive', onPress: () => useFontes.getState().remover(id) },
-      ]);
+      perguntar({
+        titulo: 'Sair do servidor?',
+        mensagem: `"${sv.nome}" some da Biblioteca. Os vídeos continuam no servidor.`,
+        confirmar: 'Sair',
+        perigo: true,
+        acao: () => useFontes.getState().remover(id),
+      });
     mostrarOpcoes(
       `${sv.nome} · ${sv.usuario}`,
       [
@@ -175,86 +179,20 @@ export default function Ajustes() {
     );
   }
 
-  /** Escolhe o que tirar do "Continue assistindo": tudo ou só um tipo. */
+  /** Um toque limpa tudo (canais, vídeos, séries e filmes), depois de confirmar. */
   function limparContinuar() {
-    const historicoAgora = useHistorico.getState().itens;
-    const canaisNoHistorico = historicoAgora.filter((i) => i.tipo === 'canal').length;
-    const videosNoHistorico = historicoAgora.length - canaisNoHistorico;
-    const seriesEFilmes = useContinuar.getState().itens.length;
-    const contagem = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-    const avisoJellyfin = servidores.length ? ' O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : '';
-
-    // Sempre com uma mensagem: sem ela, o Android mostra uma caixa com um espaço em branco no meio.
-    const confirmar = (titulo: string, mensagem: string, acao: () => void) =>
-      Alert.alert(titulo, mensagem, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Limpar', style: 'destructive', onPress: acao },
-      ]);
-    const tirarDoHistorico = (tipo: 'canal' | 'midia') => {
-      for (const i of useHistorico.getState().itens) if (i.tipo === tipo) useHistorico.getState().remover(i.refId);
-    };
-
-    mostrarOpcoes(
-      'Continue assistindo',
-      [
-        ...(canaisNoHistorico
-          ? [
-              {
-                texto: 'Tirar os canais',
-                descricao: contagem(canaisNoHistorico, 'canal', 'canais'),
-                icone: 'tv-outline' as const,
-                acao: () =>
-                  confirmar(
-                    'Tirar os canais?',
-                    `${contagem(canaisNoHistorico, 'canal sai', 'canais saem')} do Continue assistindo. Eles continuam na aba Canais.`,
-                    () => tirarDoHistorico('canal'),
-                  ),
-              },
-            ]
-          : []),
-        ...(videosNoHistorico
-          ? [
-              {
-                texto: 'Tirar os vídeos do celular',
-                descricao: contagem(videosNoHistorico, 'vídeo', 'vídeos'),
-                icone: 'phone-portrait-outline' as const,
-                acao: () =>
-                  confirmar(
-                    'Tirar os vídeos do celular?',
-                    `${contagem(videosNoHistorico, 'vídeo sai', 'vídeos saem')} do Continue assistindo. Os arquivos continuam na Biblioteca.`,
-                    () => tirarDoHistorico('midia'),
-                  ),
-              },
-            ]
-          : []),
-        ...(seriesEFilmes
-          ? [
-              {
-                texto: 'Tirar as séries e os filmes',
-                descricao: contagem(seriesEFilmes, 'item', 'itens'),
-                icone: 'film-outline' as const,
-                acao: () =>
-                  confirmar(
-                    'Tirar as séries e os filmes?',
-                    `${contagem(seriesEFilmes, 'item sai', 'itens saem')} do Continue assistindo.${avisoJellyfin}`,
-                    () => useContinuar.getState().limpar(),
-                  ),
-              },
-            ]
-          : []),
-        {
-          texto: 'Limpar tudo',
-          icone: 'trash-outline',
-          perigo: true,
-          acao: () =>
-            confirmar('Limpar o Continue assistindo?', `Canais, vídeos, séries e filmes saem da lista na Início.${avisoJellyfin}`, () => {
-              useHistorico.getState().limpar();
-              useContinuar.getState().limpar();
-            }),
-        },
-      ],
-      'O que for tirado sai da lista na Início. Os vídeos e os canais continuam no app.',
-    );
+    perguntar({
+      titulo: 'Limpar o Continue assistindo?',
+      mensagem: `Canais, vídeos, séries e filmes saem da lista na Início. Nada é apagado do app.${
+        servidores.length ? ' O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : ''
+      }`,
+      confirmar: 'Limpar',
+      perigo: true,
+      acao: () => {
+        useHistorico.getState().limpar();
+        useContinuar.getState().limpar();
+      },
+    });
   }
 
   const noAr = canais.filter((c) => registros[c.id]?.s === 'no-ar').length;
@@ -352,14 +290,13 @@ export default function Ajustes() {
           onPress={
             totalMidias
               ? () =>
-                  Alert.alert(
-                    'Apagar os arquivos do celular?',
-                    `Os ${totalMidias} vídeos e áudios importados (${formatarTamanho(espaco)}) serão apagados. Servidores e add-ons não mudam. Não dá para desfazer.`,
-                    [
-                      { text: 'Cancelar', style: 'cancel' },
-                      { text: 'Apagar', style: 'destructive', onPress: () => useBiblioteca.getState().limpar() },
-                    ],
-                  )
+                  perguntar({
+                    titulo: 'Apagar os arquivos do celular?',
+                    mensagem: `Os ${totalMidias} vídeos e áudios importados (${formatarTamanho(espaco)}) serão apagados. Servidores e add-ons não mudam. Não dá para desfazer.`,
+                    confirmar: 'Apagar',
+                    perigo: true,
+                    acao: () => useBiblioteca.getState().limpar(),
+                  })
               : undefined
           }
         />

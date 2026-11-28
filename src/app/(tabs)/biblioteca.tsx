@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Chip, Chips } from '../../components/Chips';
+import { avisar, perguntar } from '../../components/Dialogo';
 import { EmptyState } from '../../components/EmptyState';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { InicioAddon } from '../../components/InicioAddon';
@@ -20,13 +21,13 @@ async function importar() {
   try {
     const resultado = await useBiblioteca.getState().importar();
     if (resultado?.recusadas.length) {
-      Alert.alert(
+      avisar(
         resultado.recusadas.length === 1 ? 'Arquivo não adicionado' : 'Alguns arquivos não foram adicionados',
         `${MENSAGEM_FORMATO}\n\n${resultado.recusadas.join('\n')}\n\nUse MP4 para vídeo e MP3 para áudio.`,
       );
     }
   } catch {
-    Alert.alert('Não consegui importar', 'Tente de novo ou escolha outro arquivo.');
+    avisar('Não consegui importar', 'Tente de novo ou escolha outro arquivo.');
   }
 }
 
@@ -93,10 +94,13 @@ export default function Biblioteca() {
     const s = useFontes.getState().servidores.find((x) => x.id === id);
     if (s) {
       const sair = () =>
-        Alert.alert('Sair do servidor?', `"${s.nome}" some da Biblioteca. Os vídeos continuam no servidor.`, [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Sair', style: 'destructive', onPress: () => useFontes.getState().remover(id) },
-        ]);
+        perguntar({
+          titulo: 'Sair do servidor?',
+          mensagem: `"${s.nome}" some da Biblioteca. Os vídeos continuam no servidor.`,
+          confirmar: 'Sair',
+          perigo: true,
+          acao: () => useFontes.getState().remover(id),
+        });
       mostrarOpcoes(
         `${s.nome} · ${s.usuario}`,
         [
@@ -110,10 +114,13 @@ export default function Biblioteca() {
     const a = useFontes.getState().addons.find((x) => x.id === id);
     if (!a) return;
     const remover = () =>
-      Alert.alert('Remover add-on?', `"${nomeDoAddon(a)}" sai da Biblioteca.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Remover', style: 'destructive', onPress: () => useFontes.getState().removerAddon(id) },
-      ]);
+      perguntar({
+        titulo: 'Remover add-on?',
+        mensagem: `"${nomeDoAddon(a)}" sai da Biblioteca.`,
+        confirmar: 'Remover',
+        perigo: true,
+        acao: () => useFontes.getState().removerAddon(id),
+      });
     mostrarOpcoes(
       nomeDoAddon(a),
       [
@@ -186,10 +193,13 @@ function ArquivosLocais() {
 
   function opcoes(midia: Midia) {
     const excluir = () =>
-      Alert.alert('Excluir da biblioteca?', `"${midia.nome}" será apagado do celular.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Excluir', style: 'destructive', onPress: () => useBiblioteca.getState().excluir(midia.id) },
-      ]);
+      perguntar({
+        titulo: 'Excluir do celular?',
+        mensagem: `"${midia.nome}" será apagado do celular. Não dá para desfazer.`,
+        confirmar: 'Excluir',
+        perigo: true,
+        acao: () => useBiblioteca.getState().excluir(midia.id),
+      });
     mostrarOpcoes(midia.nome, [
       { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando(midia) },
       { texto: 'Excluir do celular', icone: 'trash-outline', acao: excluir, perigo: true },
