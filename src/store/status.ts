@@ -29,6 +29,8 @@ type Estado = {
   carregar: () => Promise<void>;
   verificar: (canais: Channel[], opcoes?: { forcar?: boolean }) => Promise<void>;
   marcar: (id: string, status: Registro['s']) => void;
+  /** Status de partida (da cópia embutida da lista), só para canais ainda sem registro. */
+  semear: (status: Record<string, Registro['s']>, t: number) => void;
   esquecer: (ids: string[]) => void;
   alternarMostrarForaDoAr: () => void;
 };
@@ -148,6 +150,14 @@ export const useStatus = create<Estado>((set, get) => ({
   marcar: (id, status) => {
     set((s) => ({ registros: { ...s.registros, [id]: { s: status, t: Date.now() } } }));
     salvar(get().registros);
+  },
+
+  semear: (status, t) => {
+    set((s) => {
+      const registros = { ...s.registros };
+      for (const [id, st] of Object.entries(status)) if (!registros[id]) registros[id] = { s: st, t };
+      return { registros };
+    });
   },
 
   esquecer: (ids) => {

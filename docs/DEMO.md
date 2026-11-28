@@ -2,6 +2,16 @@
 
 Cerca de 5 minutos, na ordem problema → uso → diferenciais. Ensaiar **2 vezes** do início ao fim, cronometrando.
 
+## Antes de gerar o APK
+
+Atualize a cópia da lista padrão que vai dentro do app. É com ela que a primeira abertura mostra os canais na hora, já sem os que estão fora do ar:
+
+```bash
+npm run lista-inicial
+```
+
+Leva uns 30 segundos. Faça o commit do `src/sources/listaInicial.json` e só então rode `npm run build:apk`.
+
 ## Preparação (no dia, 1 hora antes)
 
 1. No computador, rode o teste dos canais na mesma rede da apresentação, se der:

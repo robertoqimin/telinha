@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { baixarTexto, canaisDoTexto, ErroLista } from '../sources/baixarLista';
+import listaInicialJson from '../sources/listaInicial.json';
 import { LISTA_PADRAO } from '../sources/listasPadrao';
 import { hashTexto, traduzirCategoria } from '../sources/m3u';
 import { Channel, Playlist, TipoPlaylist } from '../types';
@@ -11,6 +12,15 @@ const CHAVE_PLAYLISTS = 'playlists:v1';
 const PREFIXO_CANAIS = 'canais:v1:';
 const chaveCanais = (id: string) => `${PREFIXO_CANAIS}${id}`;
 export const ID_AVULSOS = 'avulsos';
+
+/** Cópia da lista padrão embutida no app (gerada por scripts/lista-inicial.ts). */
+type ListaInicial = {
+  geradaEm: number;
+  epgUrl?: string;
+  canais: Channel[];
+  status: Record<string, 'no-ar' | 'fora-do-ar'>;
+};
+const LISTA_INICIAL = listaInicialJson as unknown as ListaInicial;
 
 export type NovaPlaylist = {
   nome: string;
@@ -85,15 +95,32 @@ export const usePlaylists = create<Estado>((set, get) => {
       set({ carregando: true, erro: undefined });
       try {
         const [, salvo] = await Promise.all([useStatus.getState().carregar(), AsyncStorage.getItem(CHAVE_PLAYLISTS)]);
-        const playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
+        let playlists: Playlist[] = salvo ? JSON.parse(salvo) : [LISTA_PADRAO];
         const ativas = playlists.filter((p) => p.ativa);
         const pares = await AsyncStorage.multiGet(ativas.map((p) => chaveCanais(p.id)));
         const canaisPorLista: Record<string, Channel[]> = {};
         for (const [chave, valor] of pares) {
           if (valor) canaisPorLista[chave.slice(PREFIXO_CANAIS.length)] = JSON.parse(valor);
         }
+
+        // Primeira abertura: a lista padrão aparece na hora com a cópia embutida no app,
+        // com os canais que estavam fora do ar já escondidos. A versão atual é baixada logo depois.
+        const padrao = ativas.find((p) => p.id === LISTA_PADRAO.id);
+        const usouCopia = !!padrao && !canaisPorLista[padrao.id]?.length && LISTA_INICIAL.canais.length > 0;
+        if (padrao && usouCopia) {
+          canaisPorLista[padrao.id] = LISTA_INICIAL.canais;
+          playlists = playlists.map((p) =>
+            p.id === padrao.id
+              ? { ...p, totalCanais: LISTA_INICIAL.canais.length, epgUrl: p.epgUrl ?? LISTA_INICIAL.epgUrl }
+              : p,
+          );
+          useStatus.getState().semear(LISTA_INICIAL.status, LISTA_INICIAL.geradaEm);
+        }
+
         set({ playlists, canaisPorLista, iniciado: true, carregando: false });
         if (!salvo) await salvarPlaylists(playlists);
+        // Em segundo plano, sem esqueleto: troca a cópia pela lista atual (os ids não mudam).
+        if (padrao && usouCopia) get().atualizarLista(padrao.id);
 
         // Primeira abertura (ou cache vazio): baixa as listas com URL que ainda não têm canais.
         const semCache = ativas.filter((p) => p.url && !canaisPorLista[p.id]?.length);

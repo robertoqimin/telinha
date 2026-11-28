@@ -8,7 +8,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 | Expo Go ou APK | | |
 
 ## Abertura e Início
-- [ ] Primeira abertura (sem dados): aparece o esqueleto e depois os carrosséis, nunca tela branca
+- [ ] Primeira abertura (sem dados): os carrosséis aparecem direto, sem esqueleto, e sem canais que somem em seguida
+- [ ] Primeira abertura em modo avião: os canais aparecem mesmo assim, com o aviso "Sem conexão…"
 - [ ] "Continue assistindo" mostra canais e vídeos, do mais recente para o mais antigo
 - [ ] Favoritos aparecem; sem nenhum, aparece a dica "Toque e segure um canal e escolha Favoritar."
 - [ ] Puxar para baixo atualiza a lista
