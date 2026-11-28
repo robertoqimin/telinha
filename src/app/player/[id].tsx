@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEvent, useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +12,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { MenuCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
+import { useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
 import { useAgoraPassando } from '../../store/epg';
 import { useEhFavorito, useFavoritos } from '../../store/favoritos';
@@ -42,12 +42,9 @@ export default function PlayerScreen() {
   const reservas = useReservas(canal);
   const posicao = fila.indexOf(id);
 
-  // O botão de tela cheia trava a orientação; ao sair, o app volta a girar livremente.
-  useEffect(() => {
-    return () => {
-      ScreenOrientation.unlockAsync().catch(() => {});
-    };
-  }, []);
+  // Fica aqui (e não no Player) para a trava da tela cheia continuar ao trocar de canal.
+  const { width, height } = useWindowDimensions();
+  const girarTela = useRotacaoDoPlayer(width > height);
 
   const trocar = useCallback(
     (passo: 1 | -1) => {
@@ -84,6 +81,7 @@ export default function PlayerScreen() {
       total={fila.length}
       onProximo={() => trocar(1)}
       onAnterior={() => trocar(-1)}
+      onGirar={girarTela}
     />
   );
 }
@@ -96,6 +94,8 @@ type PlayerProps = {
   total: number;
   onProximo: () => void;
   onAnterior: () => void;
+  /** Botão de tela cheia: deita ou levanta o vídeo. */
+  onGirar: () => void;
 };
 
 function fonteDo(canal: Channel, nome: string): VideoSource {
@@ -120,7 +120,7 @@ function silenciar(player: VideoPlayer, mudo: boolean) {
   player.muted = mudo;
 }
 
-function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: PlayerProps) {
+function Player({ canal, reservas, posicao, total, onProximo, onAnterior, onGirar }: PlayerProps) {
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
   const favorito = useEhFavorito(canal.id);
@@ -212,9 +212,7 @@ function Player({ canal, reservas, posicao, total, onProximo, onAnterior }: Play
 
   function girar() {
     mostrarControles();
-    ScreenOrientation.lockAsync(
-      paisagem ? ScreenOrientation.OrientationLock.PORTRAIT_UP : ScreenOrientation.OrientationLock.LANDSCAPE,
-    ).catch(() => {});
+    onGirar();
   }
 
   // Deslizar para cima → próximo canal; para baixo → anterior.

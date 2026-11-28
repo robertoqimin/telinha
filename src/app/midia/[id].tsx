@@ -1,7 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEvent, useEventListener } from 'expo';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoPlayer, VideoView } from 'expo-video';
 import { ComponentProps, useEffect, useRef, useState } from 'react';
@@ -19,6 +18,7 @@ import { useHistorico } from '../../store/historico';
 import { escuro as cores, useTemaAtual } from '../../theme';
 import { Midia } from '../../types';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
+import { useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 
 const PULO_S = 10;
 const TEMPO_CONTROLES_MS = 3500;
@@ -37,11 +37,9 @@ export default function MidiaScreen() {
   const midia = useBiblioteca((s) => s.midias.find((m) => m.id === id));
   const carregado = useBiblioteca((s) => s.carregado);
 
-  useEffect(() => {
-    return () => {
-      ScreenOrientation.unlockAsync().catch(() => {});
-    };
-  }, []);
+  // O vídeo gira sozinho com o celular; ao sair, o app volta à configuração do sistema.
+  const { width: largura, height: altura } = useWindowDimensions();
+  useRotacaoDoPlayer(largura > altura);
 
   if (!midia) {
     return (

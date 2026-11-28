@@ -33,6 +33,8 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] ⏮ / ⏭ e deslizar ↑/↓ trocam de canal
 - [ ] Botão de som liga e desliga o áudio
 - [ ] Botão de tela cheia deita o vídeo; o mesmo botão volta para retrato
+- [ ] Depois do botão de tela cheia, deitar o celular e voltar a pôr em pé: o vídeo volta a girar sozinho
+- [ ] Com a rotação automática do celular desligada, o vídeo gira mesmo assim (as abas, não)
 - [ ] Girar o celular: paisagem ocupa a tela
 - [ ] Usar o botão de tela cheia, fechar o player e girar o celular: as abas voltam a girar
 - [ ] ⭐ no player favorita
