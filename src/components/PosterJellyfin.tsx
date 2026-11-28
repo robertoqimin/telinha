@@ -1,8 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { imagemLarga, ItemJellyfin, poster, progressoDe, rotuloEpisodio, ServidorJellyfin } from '../sources/jellyfin';
+import { assistirJellyfin } from '../navegacao';
+import {
+  capaDaSerie,
+  imagemLarga,
+  ItemJellyfin,
+  poster,
+  progressoDe,
+  rotuloEpisodio,
+  ServidorJellyfin,
+  ticksParaSegundos,
+} from '../sources/jellyfin';
+import { DadosItem, mostrarInfoItem } from './InfoItem';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 type Props = {
@@ -21,6 +33,44 @@ function legenda(i: ItemJellyfin) {
   return i.ProductionYear ? String(i.ProductionYear) : '';
 }
 
+/** "1h 52min" ou "45 min". */
+export function duracaoLegivel(segundos: number) {
+  const min = Math.round(segundos / 60);
+  if (!min) return '';
+  return min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}min` : `${min} min`;
+}
+
+const TIPO: Partial<Record<string, string>> = { Movie: 'Filme', Series: 'Série', Episode: 'Episódio', Video: 'Vídeo', Season: 'Temporada' };
+
+/** Informações do toque longo: o que dá para saber do item sem abrir outra tela. */
+function infoJellyfin(servidor: ServidorJellyfin, item: ItemJellyfin, abrir: () => void): DadosItem {
+  const episodio = item.Type === 'Episode';
+  const tocavel = item.Type === 'Movie' || item.Type === 'Episode' || item.Type === 'Video';
+  const duracao = ticksParaSegundos(item.RunTimeTicks);
+  const progresso = progressoDe(item);
+  const faltam = duracao * (1 - progresso);
+  const acoes: DadosItem['acoes'] = tocavel
+    ? [
+        { texto: progresso > 0 ? 'Continuar' : 'Assistir', icone: 'play', destaque: true, acao: () => assistirJellyfin(servidor.id, item.Id) },
+        { texto: 'Detalhes', icone: 'information-circle-outline', acao: () => router.push({ pathname: '/jellyfin/item', params: { servidor: servidor.id, id: item.Id } }) },
+      ]
+    : [{ texto: item.Type === 'Series' ? 'Ver episódios' : 'Abrir', icone: 'albums-outline', destaque: true, acao: abrir }];
+  return {
+    titulo: item.Name,
+    sobretitulo: episodio ? [item.SeriesName, rotuloEpisodio(item)].filter(Boolean).join(' · ') : undefined,
+    imagem: episodio ? capaDaSerie(servidor, item, 300) : poster(servidor, item, 300),
+    detalhes: [TIPO[item.Type] ?? '', item.ProductionYear ? String(item.ProductionYear) : '', duracaoLegivel(duracao), item.OfficialRating ?? ''].filter(Boolean),
+    nota: item.CommunityRating ? item.CommunityRating.toFixed(1) : undefined,
+    generos: item.Genres,
+    descricao: item.Overview,
+    progresso: item.UserData?.Played ? undefined : progresso,
+    legendaProgresso: faltam > 60 ? `Faltam ${duracaoLegivel(faltam)}` : 'Quase no fim',
+    visto: item.UserData?.Played,
+    fonte: servidor.nome,
+    acoes,
+  };
+}
+
 /** Capa de um filme, série ou episódio de um servidor Jellyfin. */
 export const PosterJellyfin = memo(function PosterJellyfin({ servidor, item, onPress, formato = 'poster', largura }: Props) {
   useTemaAtual();
@@ -32,6 +82,9 @@ export const PosterJellyfin = memo(function PosterJellyfin({ servidor, item, onP
   return (
     <Pressable
       onPress={() => onPress(item)}
+      onLongPress={() => mostrarInfoItem(infoJellyfin(servidor, item, () => onPress(item)))}
+      delayLongPress={350}
+      accessibilityHint="Toque para abrir. Toque e segure para ver as informações."
       style={({ pressed }) => [largura ? { width: largura } : styles.flexivel, styles.cartao, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
       accessibilityLabel={[item.Name, sub, visto ? 'assistido' : ''].filter(Boolean).join(', ')}

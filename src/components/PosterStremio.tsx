@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MetaPrevia, proporcaoDoPoster } from '../sources/stremio';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { mostrarInfoItem } from './InfoItem';
 
 type Props = {
   meta: MetaPrevia;
@@ -14,6 +15,22 @@ type Props = {
   legenda?: string;
 };
 
+function infoStremio(meta: MetaPrevia, abrir: () => void, progresso?: number, legenda?: string) {
+  const serie = meta.type === 'series';
+  mostrarInfoItem({
+    titulo: meta.name,
+    imagem: meta.poster,
+    proporcao: proporcaoDoPoster(meta.posterShape),
+    detalhes: [serie ? 'Série' : meta.type === 'movie' ? 'Filme' : '', meta.releaseInfo ? String(meta.releaseInfo) : '', meta.runtime ?? ''].filter(Boolean),
+    nota: meta.imdbRating ? `${meta.imdbRating} no IMDb` : undefined,
+    generos: meta.genres,
+    descricao: meta.description,
+    progresso,
+    legendaProgresso: legenda,
+    acoes: [{ texto: serie ? 'Ver episódios' : 'Abrir', icone: serie ? 'albums-outline' : 'play', destaque: true, acao: abrir }],
+  });
+}
+
 /** Capa de um item de catálogo de add-on do Stremio. */
 export const PosterStremio = memo(function PosterStremio({ meta, onPress, largura, progresso, legenda }: Props) {
   useTemaAtual();
@@ -21,6 +38,9 @@ export const PosterStremio = memo(function PosterStremio({ meta, onPress, largur
   return (
     <Pressable
       onPress={() => onPress(meta)}
+      onLongPress={() => infoStremio(meta, () => onPress(meta), progresso, legenda)}
+      delayLongPress={350}
+      accessibilityHint="Toque para abrir. Toque e segure para ver as informações."
       style={({ pressed }) => [largura ? { width: largura } : styles.flexivel, styles.cartao, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
       accessibilityLabel={[meta.name, sub].filter(Boolean).join(', ')}

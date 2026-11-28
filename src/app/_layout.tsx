@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { FolhaOpcoes } from '../components/FolhaOpcoes';
+import { InfoItem } from '../components/InfoItem';
 import { MenuCanal } from '../components/MenuCanal';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
 import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
@@ -84,6 +85,7 @@ export default function RootLayout() {
       </Stack>
       <MenuCanal />
       <FolhaOpcoes />
+      <InfoItem />
     </GestureHandlerRootView>
   );
 }

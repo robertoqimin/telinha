@@ -61,6 +61,9 @@ Faça em **1 Android e 1 iPhone** e marque o que passou. Anote modelo e versão 
 - [ ] Excluir a lista padrão e "Restaurar lista padrão" em Ajustes
 
 ## Biblioteca
+- [ ] Toque longo num filme, série ou episódio do Jellyfin: painel com capa, ano, duração, nota, gêneros, sinopse e progresso; Assistir/Continuar e Detalhes funcionam
+- [ ] Toque longo num item de add-on do Stremio: painel com as informações do catálogo e Abrir/Ver episódios
+- [ ] Toque longo num cartão de "Continuar assistindo": painel com Continuar (e Remover quando o item é do app)
 - [ ] Importar 1 MP4: miniatura + duração
 - [ ] Importar vários de uma vez (MP4 + MP3)
 - [ ] MKV: toca no Android; no iPhone é recusado com "Esse formato não é suportado neste celular."

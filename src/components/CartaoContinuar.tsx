@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Continuar, legendaDe, progressoDe, useContinuar } from '../store/continuar';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { mostrarInfoItem } from './InfoItem';
 
 type Props = {
   item: Continuar;
@@ -14,19 +15,23 @@ type Props = {
   removivel?: boolean;
 };
 
-function perguntarRemocao(item: Continuar) {
-  const remover = () => useContinuar.getState().remover(item.chave);
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: item.nome, options: ['Remover de Continuar assistindo', 'Cancelar'], destructiveButtonIndex: 0, cancelButtonIndex: 1 },
-      (i) => i === 0 && remover(),
-    );
-  } else {
-    Alert.alert(item.nome, undefined, [
-      { text: 'Remover de Continuar assistindo', style: 'destructive', onPress: remover },
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
-  }
+/** Toque longo: o mesmo painel de informações dos pôsteres da Biblioteca. */
+function mostrarInfo(item: Continuar, onPress: (item: Continuar) => void, removivel: boolean) {
+  mostrarInfoItem({
+    titulo: item.nome,
+    sobretitulo: item.tipo === 'serie' ? [item.rotulo, item.tituloVideo].filter(Boolean).join(' · ') || undefined : undefined,
+    imagem: item.poster ?? item.fundo,
+    proporcao: item.poster ? 2 / 3 : 16 / 9,
+    detalhes: [item.tipo === 'serie' ? 'Série' : 'Filme', item.fonte === 'jellyfin' ? 'Jellyfin' : 'Stremio'],
+    progresso: progressoDe(item),
+    legendaProgresso: legendaDe(item) || 'Em andamento',
+    acoes: [
+      { texto: 'Continuar', icone: 'play', destaque: true, acao: () => onPress(item) },
+      ...(removivel
+        ? [{ texto: 'Remover', icone: 'close-circle-outline' as const, acao: () => useContinuar.getState().remover(item.chave) }]
+        : []),
+    ],
+  });
 }
 
 /** Série (com o episódio onde parou) ou filme em andamento. */
@@ -38,12 +43,12 @@ export const CartaoContinuar = memo(function CartaoContinuar({ item, onPress, fo
   return (
     <Pressable
       onPress={() => onPress(item)}
-      onLongPress={removivel ? () => perguntarRemocao(item) : undefined}
+      onLongPress={() => mostrarInfo(item, onPress, removivel)}
       delayLongPress={350}
       style={({ pressed }) => [formato === 'largo' ? styles.largo : styles.poster, styles.cartao, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"
       accessibilityLabel={[item.nome, item.rotulo, item.tituloVideo, legenda].filter(Boolean).join(', ')}
-      accessibilityHint={removivel ? 'Toque para continuar. Toque e segure para remover da lista.' : 'Toque para continuar.'}
+      accessibilityHint="Toque para continuar. Toque e segure para ver as informações."
     >
       <View style={[styles.capa, { aspectRatio: formato === 'largo' ? 16 / 9 : 2 / 3 }]}>
         {imagem ? (
