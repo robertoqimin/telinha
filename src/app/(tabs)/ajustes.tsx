@@ -7,7 +7,6 @@ import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
 import { useCanais } from '../../hooks/useCanais';
 import { LISTA_PADRAO } from '../../sources/listasPadrao';
-import { nomeDoAddon } from '../../sources/stremio';
 import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { useContinuar } from '../../store/continuar';
 import { FONTE_EPG, useEpg } from '../../store/epg';
@@ -67,7 +66,7 @@ const URL_IPTV_ORG = 'https://github.com/iptv-org/iptv';
 // Domínio do guia (sem o caminho do arquivo .xml.gz).
 const URL_EPG = FONTE_EPG.replace(/^(https?:\/\/[^/]+).*$/, '$1');
 
-type Renomeando = { tipo: 'servidor' | 'addon'; id: string; nome: string };
+type Renomeando = { id: string; nome: string };
 
 export default function Ajustes() {
   useTemaAtual();
@@ -118,42 +117,10 @@ export default function Ajustes() {
             router.navigate('/biblioteca');
           },
         },
-        { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ tipo: 'servidor', id, nome: sv.nome }) },
+        { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ id, nome: sv.nome }) },
         { texto: 'Sair do servidor', icone: 'log-out-outline', acao: sairDoServidor, perigo: true },
       ],
       sv.url,
-    );
-  }
-
-  function opcoesAddon(id: string) {
-    const a = useFontes.getState().addons.find((x) => x.id === id);
-    if (!a) return;
-    const nome = nomeDoAddon(a);
-    const remover = () =>
-      Alert.alert('Remover add-on?', `"${nome}" sai da Biblioteca.`, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Remover', style: 'destructive', onPress: () => useFontes.getState().removerAddon(id) },
-      ]);
-    const temCatalogo = !!a.manifesto.catalogs?.length;
-    mostrarOpcoes(
-      nome,
-      [
-        ...(temCatalogo
-          ? [
-              {
-                texto: 'Abrir na Biblioteca',
-                icone: 'albums-outline' as const,
-                acao: () => {
-                  useFontes.getState().selecionar(id);
-                  router.navigate('/biblioteca');
-                },
-              },
-            ]
-          : []),
-        { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando({ tipo: 'addon', id, nome }) },
-        { texto: 'Remover add-on', icone: 'trash-outline', acao: remover, perigo: true },
-      ],
-      a.url,
     );
   }
 
@@ -199,11 +166,16 @@ export default function Ajustes() {
         {servidores.map((sv) => (
           <Linha key={sv.id} icone="server" titulo={sv.nome} detalhe="Jellyfin" onPress={() => opcoesServidor(sv.id)} />
         ))}
-        {addons.map((a) => (
-          <Linha key={a.id} icone="extension-puzzle" titulo={nomeDoAddon(a)} detalhe="Stremio" onPress={() => opcoesAddon(a.id)} />
-        ))}
+        {/* Os add-ons ficam todos juntos na tela de gerenciar (instalar, renomear, remover). */}
+        {addons.length ? (
+          <Linha
+            icone="extension-puzzle"
+            titulo="Add-ons do Stremio"
+            detalhe={`${addons.length} ${addons.length === 1 ? 'add-on' : 'add-ons'}`}
+            onPress={() => router.push('/fontes/addon')}
+          />
+        ) : null}
         <Linha icone="add-circle" titulo="Adicionar lista ou fonte" onPress={escolherOQueAdicionar} />
-        {addons.length ? <Linha icone="settings" titulo="Gerenciar add-ons do Stremio" onPress={() => router.push('/fontes/addon')} /> : null}
         {!temPadrao ? <Linha icone="refresh-circle" titulo="Restaurar lista padrão" onPress={restaurarPadrao} /> : null}
       </Secao>
 
@@ -316,13 +288,9 @@ export default function Ajustes() {
 
       <PedirNome
         visivel={!!renomeando}
-        titulo={renomeando?.tipo === 'addon' ? 'Renomear add-on' : 'Renomear servidor'}
+        titulo="Renomear servidor"
         valorInicial={renomeando?.nome ?? ''}
-        onConfirmar={(nome) => {
-          if (!renomeando) return;
-          if (renomeando.tipo === 'addon') useFontes.getState().renomearAddon(renomeando.id, nome);
-          else useFontes.getState().renomear(renomeando.id, nome);
-        }}
+        onConfirmar={(nome) => renomeando && useFontes.getState().renomear(renomeando.id, nome)}
         onFechar={() => setRenomeando(null)}
       />
     </ScrollView>
