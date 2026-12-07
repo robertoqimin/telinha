@@ -1,0 +1,20 @@
+{
+  "name": "@telinha/core",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Lógica do Telinha sem interface: listas M3U, guia XMLTV, Jellyfin, Stremio e tipos.",
+  "exports": {
+    "./sources/listaInicial.json": "./src/sources/listaInicial.json",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:m3u": "node --no-warnings scripts/testar-m3u.ts",
+    "test:xmltv": "node --no-warnings scripts/testar-xmltv.ts",
+    "canais-demo": "node --no-warnings scripts/canais-demo.ts",
+    "lista-inicial": "node --no-warnings scripts/lista-inicial.ts"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

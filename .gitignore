@@ -8,8 +8,8 @@ web-build/
 expo-env.d.ts
 
 # Pastas nativas geradas (prebuild)
-/ios
-/android
+/apps/mobile/ios
+/apps/mobile/android
 .kotlin/
 
 # Builds gerados (EAS local, APK, AAB, IPA)

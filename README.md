@@ -70,7 +70,7 @@ npm run canais-demo     # testa de verdade os canais da lista padrão e sugere o
 | Parte | Ferramenta |
 | --- | --- |
 | App | Expo SDK 58, React Native 0.88, React 19, TypeScript |
-| Navegação | Expo Router (telas em `src/app/`) |
+| Navegação | Expo Router (telas em `apps/mobile/src/app/`) |
 | Estado | Zustand |
 | Vídeo | expo-video |
 | Listas longas | FlashList |
@@ -79,17 +79,31 @@ npm run canais-demo     # testa de verdade os canais da lista padrão e sugere o
 
 ### Pastas
 
+O repositório é um monorepo com npm workspaces. Os comandos acima rodam da raiz.
+
 ```
-src/
-  app/          telas (Expo Router): abas, player, listas, fontes, Jellyfin, Stremio
-  components/   peças de interface (cartões, painéis, menus, player de vídeo)
-  hooks/        lógica reaproveitada pelas telas
-  store/        estado e gravação dos dados (Zustand)
-  sources/      leitura de listas M3U, guia XMLTV, Jellyfin, Stremio, legendas
-  backup.ts     exportar e restaurar backup
-scripts/        lista embutida, testes e escolha dos canais da demo
-docs/           roteiro da demo e checklist de testes no celular
+apps/
+  mobile/           app Expo (Android; base também da futura versão desktop)
+    src/
+      app/          telas (Expo Router): abas, player, listas, fontes, Jellyfin, Stremio
+      components/   peças de interface (cartões, painéis, menus, player de vídeo)
+      hooks/        lógica reaproveitada pelas telas
+      store/        estado e gravação dos dados (Zustand)
+      sources/      prévia de listas a partir de arquivos do aparelho
+      backup.ts     exportar e restaurar backup
+    scripts/        teste do backup (com armazenamento simulado)
+packages/
+  core/             lógica sem interface, usada pelos apps (@telinha/core)
+    src/
+      sources/      listas M3U, guia XMLTV, Jellyfin, Stremio, legendas, teste de canais
+      types.ts      tipos de dados (canal, lista, mídia…)
+      tempo.ts      cálculos de horário
+    scripts/        lista embutida, testes do M3U e XMLTV e escolha dos canais da demo
+docs/               roteiro da demo e checklist de testes no celular
 ```
+
+O `core` não importa nada de React Native nem de Expo. O que depende do aparelho
+(nome, plataforma) o app informa ao iniciar, em `apps/mobile/src/configurarCore.ts`.
 
 ### Onde os dados ficam
 
