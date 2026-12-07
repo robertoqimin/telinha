@@ -10,7 +10,7 @@ Atualize a cópia da lista padrão que vai dentro do app. É com ela que a prime
 npm run lista-inicial
 ```
 
-Leva uns 30 segundos. Faça o commit do `src/sources/listaInicial.json` e só então rode `npm run build:apk`.
+Leva uns 30 segundos. Faça o commit do `packages/core/src/sources/listaInicial.json` e só então rode `npm run build:apk`.
 
 ## Preparação (no dia, 1 hora antes)
 
