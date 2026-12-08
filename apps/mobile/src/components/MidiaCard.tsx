@@ -36,7 +36,6 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
       acoes: [{ texto: restante ? 'Continuar' : 'Abrir', icone: 'play', destaque: true, acao: abrir }],
     }),
     abrir,
-    onLongPress ? () => onLongPress(midia) : undefined,
   );
 
   return (

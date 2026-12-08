@@ -7,7 +7,7 @@ import { Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, V
 import { create } from 'zustand';
 import { temBarraSuperior } from '../tamanhos';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
-import { AcaoItem, DadosItem, mostrarInfoItem } from './InfoItem';
+import { AcaoItem, DadosItem } from './InfoItem';
 
 /** Tempo com o mouse parado no pôster até o cartão abrir. */
 const ESPERA_MS = 550;
@@ -19,7 +19,7 @@ const MARGEM = 12;
 const TOPO = 72;
 
 type Retangulo = { x: number; y: number; largura: number; altura: number };
-type Previa = { dados: DadosItem; abrir: () => void; maisInfo?: () => void; alvo: Retangulo };
+type Previa = { dados: DadosItem; abrir: () => void; alvo: Retangulo };
 
 const usePrevia = create<{ previa?: Previa }>(() => ({}));
 let fechamento: ReturnType<typeof setTimeout> | undefined;
@@ -55,18 +55,17 @@ type PropsDeHover = {
 
 /**
  * Props para o Pressable do pôster. `obterDados` só roda quando o cartão vai abrir.
- * `maisInfo` troca o que o botão ⓘ abre (padrão: o painel de informações com os mesmos dados).
  * No celular (ou na janela estreita, sem barra superior) não faz nada.
  */
-export function usePreviaAoPassar(obterDados: () => DadosItem, abrir: () => void, maisInfo?: () => void): PropsDeHover {
+export function usePreviaAoPassar(obterDados: () => DadosItem, abrir: () => void): PropsDeHover {
   const { width } = useWindowDimensions();
   const ativo = temBarraSuperior(width);
   const elemento = useRef<HTMLElement | null>(null);
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // As funções mudam a cada render; o temporizador lê sempre as mais novas.
-  const atuais = useRef({ obterDados, abrir, maisInfo });
+  const atuais = useRef({ obterDados, abrir });
   useEffect(() => {
-    atuais.current = { obterDados, abrir, maisInfo };
+    atuais.current = { obterDados, abrir };
   });
 
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -89,7 +88,6 @@ export function usePreviaAoPassar(obterDados: () => DadosItem, abrir: () => void
           previa: {
             dados: atuais.current.obterDados(),
             abrir: atuais.current.abrir,
-            maisInfo: atuais.current.maisInfo,
             alvo: { x: r.left, y: r.top, largura: r.width, altura: r.height },
           },
         });
@@ -128,7 +126,7 @@ export function PreviaFlutuante() {
 
 function Cartao({ previa }: { previa: Previa }) {
   useTemaAtual();
-  const { dados, alvo, abrir, maisInfo } = previa;
+  const { dados, alvo, abrir } = previa;
   const { width: janelaL, height: janelaA } = useWindowDimensions();
   const [altura, setAltura] = useState(0);
   const [entrada] = useState(() => new Animated.Value(0));
@@ -207,10 +205,6 @@ function Cartao({ previa }: { previa: Previa }) {
           {outras.map((a) => (
             <Botao key={a.texto} acao={a} onPress={() => executar(a.acao)} />
           ))}
-          <Botao
-            acao={{ texto: 'Mais informações', icone: 'information-circle-outline', acao: () => {} }}
-            onPress={() => executar(maisInfo ?? (() => mostrarInfoItem(dados)))}
-          />
         </View>
 
         {dados.legendaProgresso && dados.progresso ? (

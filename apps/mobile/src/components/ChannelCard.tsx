@@ -59,7 +59,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress, largura }
   const [semLogo, setSemLogo] = useState(!canal.logo);
   const assistir = () => onPress(canal);
   const abrirMenu = () => abrirMenuCanal(canal, assistir);
-  const previa = usePreviaAoPassar(() => infoCanal(canal, favorito, assistir, atual, proximo), assistir, abrirMenu);
+  const previa = usePreviaAoPassar(() => infoCanal(canal, favorito, assistir, atual, proximo), assistir);
 
   return (
     <Pressable
