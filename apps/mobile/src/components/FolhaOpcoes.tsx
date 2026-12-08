@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { FOLHA_CENTRAL, useFolhaCentral } from './folhaCentral';
 
 export type Opcao = {
   texto: string;
@@ -52,6 +53,7 @@ function Conteudo({ pedido }: { pedido: Pedido }) {
   const margens = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const central = useFolhaCentral();
 
   function escolher(o: Opcao) {
     fechar();
@@ -60,17 +62,18 @@ function Conteudo({ pedido }: { pedido: Pedido }) {
   }
 
   return (
-    <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
+    <View style={[styles.fundo, paisagem && { alignItems: 'center' }, central && FOLHA_CENTRAL.fundo]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
       <View
         style={[
           styles.folha,
           { paddingBottom: 12 + margens.bottom, maxHeight: height * 0.85 },
           paisagem && { width: Math.min(520, width - 32) },
+          central && FOLHA_CENTRAL.folha,
         ]}
         accessibilityViewIsModal
       >
-        <View style={styles.alca} />
+        {central ? null : <View style={styles.alca} />}
         <Text style={styles.titulo} numberOfLines={2}>{pedido.titulo}</Text>
         {pedido.mensagem ? <Text style={styles.mensagem} numberOfLines={2}>{pedido.mensagem}</Text> : null}
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 8 }}>

@@ -6,6 +6,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { FOLHA_CENTRAL, useFolhaCentral } from './folhaCentral';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
 
@@ -65,6 +66,7 @@ function Folha({ dados }: { dados: DadosItem }) {
   const margens = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const central = useFolhaCentral();
   const proporcao = dados.proporcao ?? 2 / 3;
   const larguraCapa = proporcao >= 1 ? 150 : 92;
 
@@ -74,17 +76,18 @@ function Folha({ dados }: { dados: DadosItem }) {
   }
 
   return (
-    <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
+    <View style={[styles.fundo, paisagem && { alignItems: 'center' }, central && FOLHA_CENTRAL.fundo]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
       <View
         style={[
           styles.folha,
           { paddingBottom: 16 + margens.bottom, maxHeight: height * (paisagem ? 0.92 : 0.85) },
           paisagem && { width: Math.min(600, width - 32) },
+          central && FOLHA_CENTRAL.folha,
         ]}
         accessibilityViewIsModal
       >
-        <View style={styles.alca} />
+        {central ? null : <View style={styles.alca} />}
 
         <View style={styles.cabecalho}>
           <View style={[styles.capa, { width: larguraCapa, aspectRatio: proporcao }]}>

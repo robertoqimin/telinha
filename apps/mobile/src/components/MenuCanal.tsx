@@ -12,6 +12,7 @@ import { Programa } from '@telinha/core/sources/xmltv';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel, StatusCanal } from '@telinha/core/types';
 import { ChannelLogo } from './ChannelLogo';
+import { FOLHA_CENTRAL, useFolhaCentral } from './folhaCentral';
 
 function hora(ms: number) {
   const d = new Date(ms);
@@ -67,18 +68,20 @@ function Folha({ canal, fechar, assistir }: { canal: Channel; fechar: () => void
   const margens = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const central = useFolhaCentral();
   return (
-    <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
+    <View style={[styles.fundo, paisagem && { alignItems: 'center' }, central && FOLHA_CENTRAL.fundo]}>
       <Pressable style={StyleSheet.absoluteFill} onPress={fechar} accessibilityLabel="Fechar" />
       <View
         style={[
           styles.folha,
           { paddingBottom: 16 + margens.bottom, maxHeight: height * (paisagem ? 0.92 : 0.85) },
           paisagem && { width: Math.min(560, width - margens.left - margens.right - 32) },
+          central && FOLHA_CENTRAL.folha,
         ]}
         accessibilityViewIsModal
       >
-        <View style={styles.alca} />
+        {central ? null : <View style={styles.alca} />}
         <InfoCanal canal={canal} fechar={fechar} assistir={assistir} />
       </View>
     </View>

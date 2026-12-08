@@ -2,6 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { FOLHA_CENTRAL, useFolhaCentral } from './folhaCentral';
 
 type Pedido = {
   titulo: string;
@@ -26,12 +27,13 @@ export function avisar(titulo: string, mensagem?: string, depois?: () => void) {
   useDialogo.setState({ pedido: { titulo, mensagem, acao: depois } });
 }
 
-/** Fica uma vez no layout raiz. Sobe de baixo, no mesmo formato da folha de opções. */
+/** Fica uma vez no layout raiz. Sobe de baixo, no mesmo formato da folha de opções (no computador, no meio da tela). */
 export function Dialogo() {
   useTemaAtual();
   const pedido = useDialogo((s) => s.pedido);
   const margens = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const central = useFolhaCentral();
   if (!pedido) return null;
 
   const paisagem = width > height;
@@ -43,14 +45,14 @@ export function Dialogo() {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={fechar} statusBarTranslucent supportedOrientations={['portrait', 'landscape']}>
-      <View style={[styles.fundo, paisagem && { alignItems: 'center' }]}>
+      <View style={[styles.fundo, paisagem && { alignItems: 'center' }, central && FOLHA_CENTRAL.fundo]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={pergunta ? fechar : ok} accessibilityLabel="Fechar" />
         <View
-          style={[styles.folha, { paddingBottom: 12 + margens.bottom }, paisagem && { width: Math.min(520, width - 32) }]}
+          style={[styles.folha, { paddingBottom: 12 + margens.bottom }, paisagem && { width: Math.min(520, width - 32) }, central && FOLHA_CENTRAL.folha]}
           accessibilityViewIsModal
           accessibilityRole="alert"
         >
-          <View style={styles.alca} />
+          {central ? null : <View style={styles.alca} />}
           <Text style={styles.titulo}>{pedido.titulo}</Text>
           {pedido.mensagem ? <Text style={styles.mensagem}>{pedido.mensagem}</Text> : null}
           <Pressable
