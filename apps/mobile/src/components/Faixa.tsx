@@ -56,7 +56,11 @@ function Seta({ lado, ativa, onPress }: { lado: 1 | -1; ativa: boolean; onPress:
     <Pressable
       onPress={onPress}
       disabled={!ativa}
-      style={({ hovered }: { hovered?: boolean }) => [styles.seta, hovered && ativa && styles.setaEmCima, !ativa && { opacity: 0.35 }]}
+      style={(estado) => [
+        styles.seta,
+        ativa && 'hovered' in estado && estado.hovered === true && styles.setaEmCima,
+        !ativa && { opacity: 0.35 },
+      ]}
       accessibilityRole="button"
       accessibilityLabel={lado === 1 ? 'Rolar para a direita' : 'Rolar para a esquerda'}
     >

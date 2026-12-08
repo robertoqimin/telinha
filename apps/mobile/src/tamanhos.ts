@@ -12,13 +12,10 @@ export const LARGURA_LARGO = computador ? 240 : 168;
 /** Linhas do nome embaixo da capa: no computador uma só, para as faixas ficarem alinhadas. */
 export const LINHAS_NOME = computador ? 1 : 2;
 
-/** Largura da janela a partir da qual o computador mostra as abas numa barra lateral, em vez de embaixo. */
-export const JANELA_COM_BARRA_LATERAL = 900;
+/** Largura da janela a partir da qual o computador troca as abas de baixo por uma barra no topo. */
+export const JANELA_COM_BARRA_SUPERIOR = 900;
 
-/** Largura da barra lateral das abas. */
-export const LARGURA_BARRA_LATERAL = 200;
-
-/** Se a janela mostra as abas na barra lateral (só no computador). */
-export function temBarraLateral(larguraDaJanela: number) {
-  return computador && larguraDaJanela >= JANELA_COM_BARRA_LATERAL;
+/** Se a janela mostra a barra superior (logo, abas, busca e "Adicionar"): só no computador. */
+export function temBarraSuperior(larguraDaJanela: number) {
+  return computador && larguraDaJanela >= JANELA_COM_BARRA_SUPERIOR;
 }
