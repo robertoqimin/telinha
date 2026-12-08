@@ -8,6 +8,7 @@ import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } fr
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Degrade } from './Degrade';
+import { segundosNaBarra } from '../posicaoNaBarra';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,7 +53,8 @@ type Legenda = { tipo: 'nenhuma' } | { tipo: 'nativa' } | { tipo: 'externa'; id:
 
 // Fora do componente: a regra de hooks não deixa alterar o objeto devolvido por um hook.
 function irPara(player: VideoPlayer, segundos: number) {
-  player.currentTime = Math.max(0, segundos);
+  // Um valor não finito derruba o <video> da web ("non-finite"); melhor não pular.
+  if (Number.isFinite(segundos)) player.currentTime = Math.max(0, segundos);
 }
 function silenciar(player: VideoPlayer, mudo: boolean) {
   player.muted = mudo;
@@ -561,8 +563,8 @@ export function ReprodutorVideo({
                     style={styles.areaBarra}
                     onLayout={(e) => setLarguraBarra(e.nativeEvent.layout.width)}
                     onPress={(e) => {
-                      if (!larguraBarra || !duracao) return;
-                      irPara(player, (e.nativeEvent.locationX / larguraBarra) * duracao);
+                      const alvo = segundosNaBarra(e, larguraBarra, duracao);
+                      if (alvo != null) irPara(player, alvo);
                       mostrarControles();
                     }}
                     accessibilityRole="adjustable"
