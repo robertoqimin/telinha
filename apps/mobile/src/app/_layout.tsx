@@ -8,6 +8,7 @@ import { Dialogo } from '../components/Dialogo';
 import { FolhaOpcoes } from '../components/FolhaOpcoes';
 import { InfoItem } from '../components/InfoItem';
 import { MenuCanal } from '../components/MenuCanal';
+import { PreviaFlutuante } from '../components/PreviaFlutuante';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
 import { useEstiloDaJanela } from '../hooks/useEstiloDaJanela';
 import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
@@ -91,6 +92,7 @@ export default function RootLayout() {
       <MenuCanal />
       <FolhaOpcoes />
       <InfoItem />
+      <PreviaFlutuante />
       <Dialogo />
     </GestureHandlerRootView>
   );

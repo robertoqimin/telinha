@@ -18,6 +18,8 @@ export type DadosItem = {
   /** Ex.: nome da série num episódio. */
   sobretitulo?: string;
   imagem?: string;
+  /** Imagem deitada (16:9), para o cartão que abre ao passar o mouse no computador. */
+  imagemLarga?: string;
   /** Largura / altura da capa (2/3 em pé, 16/9 deitada). */
   proporcao?: number;
   /** Ano, duração, classificação… viram uma linha separada por " · ". */

@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Continuar, legendaDe, progressoDe, useContinuar } from '../store/continuar';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
-import { mostrarInfoItem } from './InfoItem';
+import { DadosItem, mostrarInfoItem } from './InfoItem';
+import { usePreviaAoPassar } from './PreviaFlutuante';
 import { LARGURA_LARGO, LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
 
 type Props = {
@@ -17,12 +18,13 @@ type Props = {
   removivel?: boolean;
 };
 
-/** Toque longo: o mesmo painel de informações dos pôsteres da Biblioteca. */
-function mostrarInfo(item: Continuar, onPress: (item: Continuar) => void, removivel: boolean) {
-  mostrarInfoItem({
+/** Informações do toque longo e do cartão ao passar o mouse (as mesmas dos pôsteres da Biblioteca). */
+function infoContinuar(item: Continuar, onPress: (item: Continuar) => void, removivel: boolean): DadosItem {
+  return {
     titulo: item.nome,
     sobretitulo: item.tipo === 'serie' ? [item.rotulo, item.tituloVideo].filter(Boolean).join(' · ') || undefined : undefined,
     imagem: item.poster ?? item.fundo,
+    imagemLarga: item.fundo,
     proporcao: item.poster ? 2 / 3 : 16 / 9,
     detalhes: [item.tipo === 'serie' ? 'Série' : 'Filme', item.fonte === 'jellyfin' ? 'Jellyfin' : 'Stremio'],
     progresso: progressoDe(item),
@@ -33,7 +35,7 @@ function mostrarInfo(item: Continuar, onPress: (item: Continuar) => void, removi
         ? [{ texto: 'Remover', icone: 'close-circle-outline' as const, acao: () => useContinuar.getState().remover(item.chave) }]
         : []),
     ],
-  });
+  };
 }
 
 /** Série (com o episódio onde parou) ou filme em andamento. */
@@ -42,10 +44,12 @@ export const CartaoContinuar = memo(function CartaoContinuar({ item, onPress, fo
   const imagem = formato === 'largo' ? item.fundo ?? item.poster : item.poster ?? item.fundo;
   const progresso = progressoDe(item);
   const legenda = legendaDe(item);
+  const previa = usePreviaAoPassar(() => infoContinuar(item, onPress, removivel), () => onPress(item));
   return (
     <Pressable
+      {...previa}
       onPress={() => onPress(item)}
-      onLongPress={() => mostrarInfo(item, onPress, removivel)}
+      onLongPress={() => mostrarInfoItem(infoContinuar(item, onPress, removivel))}
       delayLongPress={350}
       style={({ pressed }) => [formato === 'largo' ? styles.largo : styles.poster, styles.cartao, pressed && { opacity: 0.6 }]}
       accessibilityRole="button"

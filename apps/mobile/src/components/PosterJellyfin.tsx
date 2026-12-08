@@ -16,6 +16,7 @@ import {
   ticksParaSegundos,
 } from '@telinha/core/sources/jellyfin';
 import { DadosItem, mostrarInfoItem } from './InfoItem';
+import { usePreviaAoPassar } from './PreviaFlutuante';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { LINHAS_NOME } from '../tamanhos';
 
@@ -61,6 +62,7 @@ function infoJellyfin(servidor: ServidorJellyfin, item: ItemJellyfin, abrir: () 
     titulo: item.Name,
     sobretitulo: episodio ? [item.SeriesName, rotuloEpisodio(item)].filter(Boolean).join(' · ') : undefined,
     imagem: episodio ? capaDaSerie(servidor, item, 300) : poster(servidor, item, 300),
+    imagemLarga: imagemLarga(servidor, item, 640),
     detalhes: [TIPO[item.Type] ?? '', item.ProductionYear ? String(item.ProductionYear) : '', duracaoLegivel(duracao), item.OfficialRating ?? ''].filter(Boolean),
     nota: item.CommunityRating ? item.CommunityRating.toFixed(1) : undefined,
     generos: item.Genres,
@@ -80,11 +82,14 @@ export const PosterJellyfin = memo(function PosterJellyfin({ servidor, item, onP
   const progresso = progressoDe(item);
   const sub = legenda(item);
   const visto = item.UserData?.Played;
+  const abrir = () => onPress(item);
+  const previa = usePreviaAoPassar(() => infoJellyfin(servidor, item, abrir), abrir);
 
   return (
     <Pressable
-      onPress={() => onPress(item)}
-      onLongPress={() => mostrarInfoItem(infoJellyfin(servidor, item, () => onPress(item)))}
+      {...previa}
+      onPress={abrir}
+      onLongPress={() => mostrarInfoItem(infoJellyfin(servidor, item, abrir))}
       delayLongPress={350}
       accessibilityHint="Toque para abrir. Toque e segure para ver as informações."
       style={({ pressed }) => [largura ? { width: largura } : styles.flexivel, styles.cartao, pressed && { opacity: 0.6 }]}

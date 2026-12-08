@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { MetaPrevia, proporcaoDoPoster } from '@telinha/core/sources/stremio';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
-import { mostrarInfoItem } from './InfoItem';
+import { DadosItem, mostrarInfoItem } from './InfoItem';
+import { usePreviaAoPassar } from './PreviaFlutuante';
 import { LINHAS_NOME } from '../tamanhos';
 
 type Props = {
@@ -17,11 +18,12 @@ type Props = {
   legenda?: string;
 };
 
-function infoStremio(meta: MetaPrevia, abrir: () => void, progresso?: number, legenda?: string) {
+function infoStremio(meta: MetaPrevia, abrir: () => void, progresso?: number, legenda?: string): DadosItem {
   const serie = meta.type === 'series';
-  mostrarInfoItem({
+  return {
     titulo: meta.name,
     imagem: meta.poster,
+    imagemLarga: meta.background,
     proporcao: proporcaoDoPoster(meta.posterShape),
     detalhes: [serie ? 'Série' : meta.type === 'movie' ? 'Filme' : '', meta.releaseInfo ? String(meta.releaseInfo) : '', meta.runtime ?? ''].filter(Boolean),
     nota: meta.imdbRating ? `${meta.imdbRating} no IMDb` : undefined,
@@ -30,17 +32,20 @@ function infoStremio(meta: MetaPrevia, abrir: () => void, progresso?: number, le
     progresso,
     legendaProgresso: legenda,
     acoes: [{ texto: serie ? 'Ver episódios' : 'Abrir', icone: serie ? 'albums-outline' : 'play', destaque: true, acao: abrir }],
-  });
+  };
 }
 
 /** Capa de um item de catálogo de add-on do Stremio. */
 export const PosterStremio = memo(function PosterStremio({ meta, onPress, largura, progresso, legenda }: Props) {
   useTemaAtual();
   const sub = legenda ?? (meta.releaseInfo ? String(meta.releaseInfo) : '');
+  const abrir = () => onPress(meta);
+  const previa = usePreviaAoPassar(() => infoStremio(meta, abrir, progresso, legenda), abrir);
   return (
     <Pressable
-      onPress={() => onPress(meta)}
-      onLongPress={() => infoStremio(meta, () => onPress(meta), progresso, legenda)}
+      {...previa}
+      onPress={abrir}
+      onLongPress={() => mostrarInfoItem(infoStremio(meta, abrir, progresso, legenda))}
       delayLongPress={350}
       accessibilityHint="Toque para abrir. Toque e segure para ver as informações."
       style={({ pressed }) => [largura ? { width: largura } : styles.flexivel, styles.cartao, pressed && { opacity: 0.6 }]}

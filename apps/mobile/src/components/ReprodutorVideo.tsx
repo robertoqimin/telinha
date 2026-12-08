@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Degrade } from './Degrade';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -676,18 +677,6 @@ function Botao({ icone, tamanho = 22, rotulo, onPress, texto, cor = '#fff', desa
   );
 }
 
-/** Escurece o topo ou a base para os controles aparecerem sobre qualquer imagem. */
-function Degrade({ lado }: { lado: 'topo' | 'base' }) {
-  const faixas = [0.55, 0.4, 0.25, 0.12, 0.04];
-  return (
-    <View style={[styles.degrade, lado === 'topo' ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }]} pointerEvents="none">
-      {faixas.map((o) => (
-        <View key={o} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${o})` }} />
-      ))}
-    </View>
-  );
-}
-
 /** Link http(s) da fonte, para abrir num player externo (arquivos locais não entram). */
 function linkHttp(fonte: VideoSource) {
   const url = typeof fonte === 'string' ? fonte : fonte && typeof fonte === 'object' ? fonte.uri : undefined;
@@ -703,7 +692,6 @@ const styles = StyleSheet.create({
   painel: { backgroundColor: cores.superficie },
   centro: { alignItems: 'center', justifyContent: 'center' },
   cobrir: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  degrade: { position: 'absolute', left: 0, right: 0, height: 150 },
   discoAudio: {
     width: 140,
     height: 140,
