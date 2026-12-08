@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Continuar, legendaDe, progressoDe, useContinuar } from '../store/continuar';
+import { abrirPaginaDoContinuar } from '../navegacao';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { DadosItem, mostrarInfoItem } from './InfoItem';
 import { usePreviaAoPassar } from './PreviaFlutuante';
@@ -25,12 +26,16 @@ function infoContinuar(item: Continuar, onPress: (item: Continuar) => void, remo
     sobretitulo: item.tipo === 'serie' ? [item.rotulo, item.tituloVideo].filter(Boolean).join(' · ') || undefined : undefined,
     imagem: item.poster ?? item.fundo,
     imagemLarga: item.fundo,
+    abrirPagina: () => abrirPaginaDoContinuar(item),
     proporcao: item.poster ? 2 / 3 : 16 / 9,
     detalhes: [item.tipo === 'serie' ? 'Série' : 'Filme', item.fonte === 'jellyfin' ? 'Jellyfin' : 'Stremio'],
     progresso: progressoDe(item),
     legendaProgresso: legendaDe(item) || 'Em andamento',
     acoes: [
       { texto: 'Continuar', icone: 'play', destaque: true, acao: () => onPress(item) },
+      item.tipo === 'serie'
+        ? { texto: 'Episódios', icone: 'list' as const, acao: () => abrirPaginaDoContinuar(item) }
+        : { texto: 'Detalhes', icone: 'information-circle-outline' as const, acao: () => abrirPaginaDoContinuar(item) },
       ...(removivel
         ? [{ texto: 'Remover', icone: 'close-circle-outline' as const, acao: () => useContinuar.getState().remover(item.chave) }]
         : []),
