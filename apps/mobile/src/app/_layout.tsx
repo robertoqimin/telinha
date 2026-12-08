@@ -9,6 +9,7 @@ import { FolhaOpcoes } from '../components/FolhaOpcoes';
 import { InfoItem } from '../components/InfoItem';
 import { MenuCanal } from '../components/MenuCanal';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
+import { useEstiloDaJanela } from '../hooks/useEstiloDaJanela';
 import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
 import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
@@ -31,6 +32,7 @@ export default function RootLayout() {
   useTemaAtual();
   useTemaDoSistema();
   const esquema = useTema((s) => s.esquema);
+  useEstiloDaJanela(esquema);
   const iniciar = usePlaylists((s) => s.iniciar);
   const prontos = usePlaylists((s) => s.iniciado && !s.carregando);
   const iniciado = usePlaylists((s) => s.iniciado);

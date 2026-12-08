@@ -12,6 +12,7 @@ import { useFontes } from '../../store/fontes';
 import { useProgressoStremio } from '../../store/progressoStremio';
 import { EpisodioFila, montarParaTocar, ParaTocar, useReproducaoStremio } from '../../store/reproducaoStremio';
 import { escuro, useTemaAtual } from '../../theme';
+import { APARELHO } from '../../textos';
 
 /**
  * "Continuar assistindo" (Início e Biblioteca): guarda a série com o episódio atual.
@@ -155,7 +156,7 @@ function Sessao({ atual, onGirar, onTrocar }: { atual: ParaTocar; onGirar: () =>
         useProgressoStremio.getState().salvar({ ...progresso, posicao, duracao: total });
         lembrarNaContinuar(atual, proximo, posicao, total);
       }}
-      mensagemErro="Não consegui tocar esse link. Ele pode estar fora do ar ou num formato que este celular não toca. Tente outro link."
+      mensagemErro={`Não consegui tocar esse link. Ele pode estar fora do ar ou num formato que este ${APARELHO} não toca. Tente outro link.`}
       onGirar={onGirar}
       info={atual.info}
       fila={fila && fila.length > 1 ? { titulo: 'Episódios', itens: fila, atualId: progresso.videoId, onEscolher: onTrocar } : undefined}

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentProps } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 export type Chip = {

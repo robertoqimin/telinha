@@ -327,17 +327,20 @@ export function imagemLarga(s: ServidorJellyfin, i: ItemJellyfin, largura = 640)
   return poster(s, i, largura);
 }
 
-/**
- * O que este aparelho toca direto. O resto o servidor converte para HLS (H.264 + AAC),
- * que toca no Android e no iPhone.
- */
+/** Formatos que cada plataforma toca direto. O resto o servidor converte para HLS (H.264 + AAC), que toca em todas. */
+const FORMATOS: Record<string, { containers: string; video: string; audio: string }> = {
+  ios: { containers: 'mp4,m4v,mov', video: 'h264,hevc', audio: 'aac,mp3,ac3,eac3,opus,flac' },
+  android: { containers: 'mp4,m4v,mov,mkv,webm', video: 'h264,hevc,vp8,vp9,av1', audio: 'aac,mp3,ac3,eac3,opus,flac' },
+  // Navegador e desktop (Chromium): sem HEVC no Linux e sem AC3/E-AC3.
+  web: { containers: 'mp4,m4v,mov,mkv,webm', video: 'h264,vp8,vp9,av1', audio: 'aac,mp3,opus,flac' },
+};
+
 function perfilDoAparelho() {
-  const containers = aparelho.plataforma === 'ios' ? 'mp4,m4v,mov' : 'mp4,m4v,mov,mkv,webm';
-  const video = aparelho.plataforma === 'ios' ? 'h264,hevc' : 'h264,hevc,vp8,vp9,av1';
+  const { containers, video, audio } = FORMATOS[aparelho.plataforma] ?? FORMATOS.android;
   return {
     MaxStreamingBitrate: 40_000_000,
     MaxStaticBitrate: 100_000_000,
-    DirectPlayProfiles: [{ Container: containers, Type: 'Video', VideoCodec: video, AudioCodec: 'aac,mp3,ac3,eac3,opus,flac' }],
+    DirectPlayProfiles: [{ Container: containers, Type: 'Video', VideoCodec: video, AudioCodec: audio }],
     TranscodingProfiles: [
       {
         Container: 'ts',

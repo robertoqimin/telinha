@@ -14,6 +14,7 @@ import { EmptyState } from './EmptyState';
 import { MidiaCard } from './MidiaCard';
 import { PosterJellyfin } from './PosterJellyfin';
 import { PosterStremio } from './PosterStremio';
+import { APARELHO } from '../textos';
 
 const MAXIMO_CANAIS = 40;
 const ESPACO = 12;
@@ -106,7 +107,7 @@ export function BuscaInicio({ termo }: { termo: string }) {
 
   const procurando = temFontes && carregando;
   if (!resultados.length && !procurando) {
-    return <EmptyState icone="search-outline" titulo="Nada encontrado" texto={`Nada com "${termo}" nos canais, no celular ou nas fontes.`} />;
+    return <EmptyState icone="search-outline" titulo="Nada encontrado" texto={`Nada com "${termo}" nos canais, no ${APARELHO} ou nas fontes.`} />;
   }
 
   return (

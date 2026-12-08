@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { useAgoraPassando } from '../store/epg';
 import { useEhFavorito } from '../store/favoritos';
 import { abrirMenuCanal } from '../store/menuCanal';

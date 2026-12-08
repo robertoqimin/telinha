@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { File } from 'expo-file-system';
+import { lerBytes } from '../../arquivoLocal';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import {
 import { useHistorico } from '../../store/historico';
 import { useTemaAtual } from '../../theme';
 import { Midia } from '@telinha/core/types';
+import { APARELHO } from '../../textos';
 
 export default function MidiaScreen() {
   // O player é sempre escuro; só as telas de erro seguem o tema.
@@ -71,7 +72,7 @@ function Reprodutor({ midia, fila, onGirar }: { midia: Midia; fila: ItemFila[]; 
             rotulo: 'Legenda salva',
             origem: 'Escolhida antes para este vídeo',
             automatica: true,
-            carregar: async () => legendaDosBytes(new Uint8Array(await new File(uriDoArquivo(midia.legenda!)).arrayBuffer())),
+            carregar: async () => legendaDosBytes(await lerBytes(uriDoArquivo(midia.legenda!))),
           },
         ]
       : [],
@@ -88,13 +89,13 @@ function Reprodutor({ midia, fila, onGirar }: { midia: Midia; fila: ItemFila[]; 
       onCarregou={(i) => useHistorico.getState().registrar('midia', midia.id, i)}
       mensagemErro={
         formatoSuportado(midia.extensao)
-          ? 'Não consegui tocar esse arquivo. Ele pode estar corrompido ou usar um formato que este celular não toca.'
+          ? `Não consegui tocar esse arquivo. Ele pode estar corrompido ou usar um formato que este ${APARELHO} não toca.`
           : MENSAGEM_FORMATO
       }
       onGirar={onGirar}
       info={{
         titulo: midia.nome,
-        subtitulo: midia.tipo === 'audio' ? 'Áudio no celular' : 'Vídeo no celular',
+        subtitulo: `${midia.tipo === 'audio' ? 'Áudio' : 'Vídeo'} no ${APARELHO}`,
         detalhes: [
           midia.extensao.toUpperCase(),
           formatarTamanho(midia.tamanho),

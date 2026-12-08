@@ -5,6 +5,7 @@ const TROCAS = {
   'expo-file-system': 'file-system.mjs',
   'expo-constants': 'expo.mjs',
   'expo-sharing': 'expo.mjs',
+  'react-native': 'react-native.mjs',
 };
 export async function resolve(spec, ctx, next) {
   if (TROCAS[spec]) return { url: AQUI + TROCAS[spec], shortCircuit: true };

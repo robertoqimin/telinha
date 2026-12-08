@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEvent, useEventListener } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { lerBytes } from '../arquivoLocal';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, LayoutAnimation, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
@@ -15,8 +16,12 @@ import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/so
 import { formatarDuracao } from '../store/biblioteca';
 import { TAMANHOS_LEGENDA, usePreferenciasPlayer } from '../store/preferenciasPlayer';
 import { escuro as cores, useTemaAtual } from '../theme';
+import { AvisoSemImagem } from './AvisoSemImagem';
 import { EmptyState } from './EmptyState';
 import { InfoVideo, ItemFila, OpcaoLegenda, PainelInfo, PainelLegendas, PainelLista } from './PaineisPlayer';
+import { APARELHO, TROCAR_VIDEO } from '../textos';
+import { useAtalhos } from '../hooks/useAtalhos';
+import { useBotaoTelaCheia } from '../hooks/useRotacaoDoPlayer';
 
 export type { InfoVideo, ItemFila } from './PaineisPlayer';
 
@@ -107,6 +112,7 @@ export function ReprodutorVideo({
   const tema = useTemaAtual();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const telaCheia = useBotaoTelaCheia(paisagem);
 
   // Callbacks mais recentes, sem recriar os listeners do player.
   const aoMudar = useRef(onPosicao);
@@ -114,6 +120,7 @@ export function ReprodutorVideo({
     aoMudar.current = onPosicao;
   }, [onPosicao]);
 
+  const linkDaFonte = linkHttp(fonte);
   const player = useVideoPlayer(fonte, (p) => {
     p.timeUpdateEventInterval = 1;
     p.play();
@@ -212,8 +219,8 @@ export function ReprodutorVideo({
     const nova: FonteLegenda = {
       id: `arquivo-${Date.now()}`,
       rotulo: a.name.replace(/\.(srt|vtt|txt)$/i, ''),
-      origem: 'Arquivo do celular',
-      carregar: async () => legendaDosBytes(new Uint8Array(await new File(a.uri).arrayBuffer())),
+      origem: `Arquivo do ${APARELHO}`,
+      carregar: async () => legendaDosBytes(await lerBytes(a.uri)),
     };
     setArquivos((l) => [...l, nova]);
     await usarExterna(nova, false);
@@ -250,7 +257,8 @@ export function ReprodutorVideo({
     aoMudar.current(posicao, player.duration || duracao, player.playing);
   };
 
-  useEventListener(player, 'sourceLoad', ({ duration, availableSubtitleTracks }) => {
+  /** Vídeo carregado: duração, retomar de onde parou e legenda automática. Roda uma vez por vídeo. */
+  function aoCarregarFonte(duration: number, availableSubtitleTracks: SubtitleTrack[] | undefined) {
     if (duration > 0) setDuracao(duration);
     // Retoma de onde parou (se não for praticamente o começo).
     if (!retomado.current) {
@@ -263,6 +271,14 @@ export function ReprodutorVideo({
       videoCarregou.current = true;
       escolherSozinho(availableSubtitleTracks ?? []);
     }
+  }
+
+  useEventListener(player, 'sourceLoad', ({ duration, availableSubtitleTracks }) =>
+    aoCarregarFonte(duration, availableSubtitleTracks),
+  );
+  // Na web (desktop) o expo-video não emite sourceLoad: o vídeo pronto para tocar faz o mesmo papel.
+  useEventListener(player, 'statusChange', ({ status: novo }) => {
+    if (Platform.OS === 'web' && novo === 'readyToPlay') aoCarregarFonte(player.duration, player.availableSubtitleTracks);
   });
 
   // Legendas que chegam depois do vídeo (ex.: add-ons de legenda) também podem ligar sozinhas.
@@ -371,6 +387,25 @@ export function ReprodutorVideo({
   });
   const gestos = useSimultaneousGestures(paraEsquerda, paraDireita, paraCima, paraBaixo);
 
+  // Teclado (computador): espaço/K pausa, ← → 10 s, N/P próximo e anterior, M som, F tela cheia,
+  // I informações, L lista, Esc fecha o painel ou o player.
+  useAtalhos({
+    ' ': alternar,
+    k: alternar,
+    arrowleft: () => pular(-PULO_S),
+    arrowright: () => pular(PULO_S),
+    n: () => irParaItem(proximo),
+    p: () => irParaItem(anterior),
+    m: () => {
+      silenciar(player, !muted);
+      mostrarControles();
+    },
+    ...(audio ? {} : { f: onGirar }),
+    ...(info ? { i: () => setPainel(painel === 'info' ? null : 'info') } : {}),
+    ...(fila ? { l: () => setPainel(painel === 'lista' ? null : 'lista') } : {}),
+    escape: () => (painel ? setPainel(null) : router.back()),
+  });
+
   const [larguraBarra, setLarguraBarra] = useState(0);
   const progresso = duracao > 0 ? Math.min(1, atual / duracao) : 0;
 
@@ -408,7 +443,7 @@ export function ReprodutorVideo({
 
       <GestureDetector gesture={gestos}>
         <View style={styles.areaVideo}>
-          <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
+          <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {audio ? (
             <View style={[styles.cobrir, styles.centro, { gap: 16 }]} pointerEvents="none">
@@ -428,6 +463,8 @@ export function ReprodutorVideo({
             accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}
             accessibilityHint={info ? 'Toque e segure para ver as informações' : undefined}
           />
+
+          {!audio && linkDaFonte ? <AvisoSemImagem url={linkDaFonte.url} titulo={titulo} headers={linkDaFonte.headers} /> : null}
 
           {fala ? (
             <View
@@ -469,7 +506,7 @@ export function ReprodutorVideo({
                     <Text style={styles.subtitulo} numberOfLines={1}>{subtitulo}</Text>
                   ) : fila && fila.itens.length > 1 ? (
                     <Text style={styles.subtitulo} numberOfLines={1}>
-                      {indice + 1} de {fila.itens.length} · deslize ← → para trocar
+                      {indice + 1} de {fila.itens.length} · {TROCAR_VIDEO}
                     </Text>
                   ) : null}
                 </View>
@@ -557,8 +594,8 @@ export function ReprodutorVideo({
                   />
                   {!audio ? (
                     <Botao
-                      icone={paisagem ? 'contract' : 'expand'}
-                      rotulo={paisagem ? 'Voltar para retrato' : 'Tela cheia deitada'}
+                      icone={telaCheia.icone}
+                      rotulo={telaCheia.rotulo}
                       onPress={() => {
                         mostrarControles();
                         onGirar();
@@ -650,7 +687,16 @@ function Degrade({ lado }: { lado: 'topo' | 'base' }) {
   );
 }
 
+/** Link http(s) da fonte, para abrir num player externo (arquivos locais não entram). */
+function linkHttp(fonte: VideoSource) {
+  const url = typeof fonte === 'string' ? fonte : fonte && typeof fonte === 'object' ? fonte.uri : undefined;
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  return { url, headers: fonte && typeof fonte === 'object' ? fonte.headers : undefined };
+}
+
 const styles = StyleSheet.create({
+  // Na web o <video> fica no tamanho natural (300x150) sem largura e altura explícitas.
+  video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   tela: { flex: 1, backgroundColor: '#000' },
   areaVideo: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   painel: { backgroundColor: cores.superficie },

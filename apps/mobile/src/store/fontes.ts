@@ -1,5 +1,5 @@
-import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
+import { apagarSegredo, gravarSegredo, lerSegredo } from '../cofre';
 import { sair, ServidorJellyfin } from '@telinha/core/sources/jellyfin';
 import { AddonStremio, atualizarManifesto } from '@telinha/core/sources/stremio';
 import { useContinuar } from './continuar';
@@ -46,7 +46,7 @@ function salvarServidores(servidores: ServidorJellyfin[]) {
 }
 
 async function guardarToken(id: string, token: string) {
-  await SecureStore.setItemAsync(chaveToken(id), token).catch(() => {});
+  await gravarSegredo(chaveToken(id), token).catch(() => {});
 }
 
 function novoDeviceId() {
@@ -76,7 +76,7 @@ export const useFontes = create<Estado>((set, get) => ({
           await guardarToken(s.id, s.token);
           return s;
         }
-        const token = await SecureStore.getItemAsync(chaveToken(s.id)).catch(() => null);
+        const token = await lerSegredo(chaveToken(s.id)).catch(() => null);
         return { ...s, token: token ?? '' };
       }),
     );
@@ -111,7 +111,7 @@ export const useFontes = create<Estado>((set, get) => ({
     const atual = get().atual === id ? FONTE_LOCAL : get().atual;
     set({ servidores, atual });
     salvarServidores(servidores);
-    SecureStore.deleteItemAsync(chaveToken(id)).catch(() => {});
+    apagarSegredo(chaveToken(id)).catch(() => {});
     gravar(CHAVE_ATUAL, atual);
   },
 

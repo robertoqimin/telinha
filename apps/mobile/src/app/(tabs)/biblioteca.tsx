@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Chip, Chips } from '../../components/Chips';
 import { avisar, perguntar } from '../../components/Dialogo';
 import { EmptyState } from '../../components/EmptyState';
@@ -15,7 +16,9 @@ import { nomeDoAddon, temCatalogos } from '@telinha/core/sources/stremio';
 import { formatarTamanho, MENSAGEM_FORMATO, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { FONTE_LOCAL, useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
+import { ErroAmigavel } from '@telinha/core/sources/erro';
 import { Midia } from '@telinha/core/types';
+import { APARELHO, SEGURAR, TOQUE } from '../../textos';
 
 async function importar() {
   try {
@@ -26,8 +29,8 @@ async function importar() {
         `${MENSAGEM_FORMATO}\n\n${resultado.recusadas.join('\n')}\n\nUse MP4 para vídeo e MP3 para áudio.`,
       );
     }
-  } catch {
-    avisar('Não consegui importar', 'Tente de novo ou escolha outro arquivo.');
+  } catch (e) {
+    avisar('Não consegui importar', e instanceof ErroAmigavel ? e.message : 'Tente de novo ou escolha outro arquivo.');
   }
 }
 
@@ -43,7 +46,7 @@ function adicionarAddon() {
 function escolherOQueAdicionar() {
   mostrarOpcoes('Adicionar à Biblioteca', [
     {
-      texto: 'Vídeo ou áudio do celular',
+      texto: `Vídeo ou áudio do ${APARELHO}`,
       descricao: 'MP4, MKV ou MP3 baixados. Tocam sem internet.',
       icone: 'phone-portrait-outline',
       acao: importar,
@@ -85,7 +88,7 @@ export default function Biblioteca() {
 
   // Para adicionar, só o + do cabeçalho.
   const chips: Chip[] = [
-    ...(temLocal ? [{ valor: FONTE_LOCAL, rotulo: 'No celular', icone: 'phone-portrait-outline' as const }] : []),
+    ...(temLocal ? [{ valor: FONTE_LOCAL, rotulo: `No ${APARELHO}`, icone: 'phone-portrait-outline' as const }] : []),
     ...servidores.map((s) => ({ valor: s.id, rotulo: s.nome, icone: 'server-outline' as const })),
     ...comCatalogo.map((a) => ({ valor: a.id, rotulo: nomeDoAddon(a), icone: 'extension-puzzle-outline' as const })),
   ];
@@ -194,15 +197,15 @@ function ArquivosLocais() {
   function opcoes(midia: Midia) {
     const excluir = () =>
       perguntar({
-        titulo: 'Excluir do celular?',
-        mensagem: `"${midia.nome}" será apagado do celular. Não dá para desfazer.`,
+        titulo: `Excluir do ${APARELHO}?`,
+        mensagem: `"${midia.nome}" será apagado do ${APARELHO}. Não dá para desfazer.`,
         confirmar: 'Excluir',
         perigo: true,
         acao: () => useBiblioteca.getState().excluir(midia.id),
       });
     mostrarOpcoes(midia.nome, [
       { texto: 'Renomear', icone: 'pencil-outline', acao: () => setRenomeando(midia) },
-      { texto: 'Excluir do celular', icone: 'trash-outline', acao: excluir, perigo: true },
+      { texto: `Excluir do ${APARELHO}`, icone: 'trash-outline', acao: excluir, perigo: true },
     ]);
   }
 
@@ -230,7 +233,7 @@ function ArquivosLocais() {
             </View>
           ) : midias.length ? (
             <Text style={styles.resumo}>
-              {midias.length} {midias.length === 1 ? 'arquivo' : 'arquivos'} · {formatarTamanho(espaco)} · toque e segure para
+              {midias.length} {midias.length === 1 ? 'arquivo' : 'arquivos'} · {formatarTamanho(espaco)} · {SEGURAR} para
               renomear ou excluir
             </Text>
           ) : undefined
@@ -240,7 +243,7 @@ function ArquivosLocais() {
             <EmptyState
               icone="albums-outline"
               titulo="Sua biblioteca está vazia"
-              texto="Toque no + lá em cima para adicionar vídeos e áudios do celular (MP4, MKV, MP3), um servidor Jellyfin ou um add-on do Stremio."
+              texto={`${TOQUE} no + lá em cima para adicionar vídeos e áudios do ${APARELHO} (MP4, MKV, MP3), um servidor Jellyfin ou um add-on do Stremio.`}
             />
           )
         }

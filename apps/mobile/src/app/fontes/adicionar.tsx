@@ -6,6 +6,7 @@ import { Botao, Campo, MensagemErro } from '../../components/Form';
 import { entrar, ErroJellyfin } from '@telinha/core/sources/jellyfin';
 import { useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
+import { APARELHO } from '../../textos';
 
 /** Adiciona um servidor Jellyfin como fonte da Biblioteca. */
 export default function AdicionarFonte() {
@@ -89,7 +90,7 @@ export default function AdicionarFonte() {
           onSubmitEditing={confirmar}
         />
         <Text style={styles.ajuda}>
-          A senha só é usada para entrar e não fica salva no celular. Use um servidor seu ou um em que você tenha conta.
+          A senha só é usada para entrar e não fica salva no {APARELHO}. Use um servidor seu ou um em que você tenha conta.
         </Text>
 
         <MensagemErro texto={erro} />
