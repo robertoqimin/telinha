@@ -10,6 +10,7 @@ import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures }
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoSemImagem } from '../../components/AvisoSemImagem';
 import { Degrade } from '../../components/Degrade';
+import { segundosNaBarra } from '../../posicaoNaBarra';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
@@ -142,7 +143,8 @@ function hora(ms: number) {
 
 // Fora do componente: a regra de hooks não deixa alterar o objeto devolvido por um hook.
 function irPara(player: VideoPlayer, segundos: number) {
-  player.currentTime = segundos;
+  // Um valor não finito derruba o <video> da web ("non-finite"); melhor não pular.
+  if (Number.isFinite(segundos)) player.currentTime = Math.max(0, segundos);
 }
 function silenciar(player: VideoPlayer, mudo: boolean) {
   player.muted = mudo;
@@ -415,7 +417,8 @@ function Player({
                       onLayout={(e) => setLarguraBarra(e.nativeEvent.layout.width)}
                       onPress={(e) => {
                         mostrarControles();
-                        if (larguraBarra) irPara(player, (e.nativeEvent.locationX / larguraBarra) * duracao);
+                        const alvo = segundosNaBarra(e, larguraBarra, duracao);
+                        if (alvo != null) irPara(player, alvo);
                       }}
                       accessibilityRole="adjustable"
                       accessibilityLabel={`Posição ${formatarDuracao(atualSeg)} de ${formatarDuracao(duracao)}`}
