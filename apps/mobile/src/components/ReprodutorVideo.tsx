@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEvent, useEventListener } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { lerBytes } from '../arquivoLocal';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
@@ -213,7 +213,7 @@ export function ReprodutorVideo({
       id: `arquivo-${Date.now()}`,
       rotulo: a.name.replace(/\.(srt|vtt|txt)$/i, ''),
       origem: 'Arquivo do celular',
-      carregar: async () => legendaDosBytes(new Uint8Array(await new File(a.uri).arrayBuffer())),
+      carregar: async () => legendaDosBytes(await lerBytes(a.uri)),
     };
     setArquivos((l) => [...l, nova]);
     await usarExterna(nova, false);

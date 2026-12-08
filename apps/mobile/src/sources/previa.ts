@@ -1,4 +1,4 @@
-import { File } from 'expo-file-system';
+import { lerTexto } from '../arquivoLocal';
 import { baixarTexto, ErroLista } from '@telinha/core/sources/baixarLista';
 import { parseM3U, pareceM3U } from '@telinha/core/sources/m3u';
 
@@ -35,7 +35,7 @@ export async function previaDeUrl(url: string): Promise<Previa> {
 export async function previaDeArquivo(uri: string): Promise<Previa> {
   let texto: string;
   try {
-    texto = await new File(uri).text();
+    texto = await lerTexto(uri);
   } catch {
     throw new ErroLista('Não consegui ler esse arquivo.');
   }

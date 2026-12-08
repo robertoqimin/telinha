@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { lerTexto } from '../../arquivoLocal';
 import { router } from 'expo-router';
 import { Children, cloneElement, ComponentProps, isValidElement, ReactElement, ReactNode, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -39,7 +39,7 @@ async function restaurar() {
   try {
     const escolha = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true });
     if (escolha.canceled || !escolha.assets?.[0]) return;
-    backup = lerBackup(await new File(escolha.assets[0].uri).text());
+    backup = lerBackup(await lerTexto(escolha.assets[0].uri));
   } catch (e) {
     avisar('Não consegui abrir o backup', mensagemDe(e));
     return;
