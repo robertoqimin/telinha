@@ -3,7 +3,8 @@ import { router, Tabs } from 'expo-router';
 import { ComponentProps } from 'react';
 import { ColorValue, Pressable, useWindowDimensions } from 'react-native';
 import { cores, useTemaAtual } from '../../theme';
-import { LARGURA_BARRA_LATERAL, temBarraLateral } from '../../tamanhos';
+import { BarraSuperior } from '../../components/BarraSuperior';
+import { temBarraSuperior } from '../../tamanhos';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
 
@@ -17,20 +18,17 @@ function icone(nome: Icone) {
 export default function TabsLayout() {
   useTemaAtual();
   const { width } = useWindowDimensions();
-  const lateral = temBarraLateral(width);
+  // Computador com janela larga: logo, abas, busca e "Adicionar" numa barra no topo, sem o título de cada aba.
+  const noTopo = temBarraSuperior(width);
   return (
     <Tabs
+      tabBar={noTopo ? (props) => <BarraSuperior {...props} /> : undefined}
       screenOptions={{
         headerStyle: { backgroundColor: cores.fundo },
         headerTintColor: cores.texto,
         headerShadowVisible: false,
-        ...(lateral
-          ? {
-              tabBarPosition: 'left',
-              tabBarVariant: 'material',
-              tabBarLabelPosition: 'beside-icon',
-              tabBarStyle: { backgroundColor: cores.superficie, borderRightColor: cores.borda, width: LARGURA_BARRA_LATERAL, minWidth: LARGURA_BARRA_LATERAL },
-            }
+        ...(noTopo
+          ? { tabBarPosition: 'top', headerShown: false }
           : { tabBarStyle: { backgroundColor: cores.fundo, borderTopColor: cores.borda } }),
         tabBarActiveTintColor: cores.destaque,
         tabBarInactiveTintColor: cores.textoSecundario,

@@ -1,0 +1,135 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { adicionarQualquerCoisa } from '../adicionar';
+import { useBuscaInicio } from '../store/buscaInicio';
+import { cores, criarEstilos, useTemaAtual } from '../theme';
+
+const ICONE = require('../../assets/icon.png');
+
+type Emcima = { hovered?: boolean };
+
+/**
+ * Barra no topo do computador, no lugar das abas de baixo: logo, abas em pílula,
+ * a busca geral (resultados na Início) e o botão "Adicionar".
+ */
+export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBarProps) {
+  useTemaAtual();
+  const texto = useBuscaInicio((s) => s.texto);
+  const definir = useBuscaInicio((s) => s.definir);
+  const abaAtual = state.routes[state.index]?.name;
+
+  const chaveDaInicio = state.routes.find((r) => r.name === 'inicio')?.key;
+  const irParaInicio = () => chaveDaInicio && navigateToTab(chaveDaInicio);
+
+  function buscar(novo: string) {
+    definir(novo);
+    // Os resultados aparecem na Início.
+    if (novo.trim() && abaAtual !== 'inicio') irParaInicio();
+  }
+
+  return (
+    <View style={styles.barra}>
+      <Pressable onPress={irParaInicio} style={styles.marca} accessibilityRole="link" accessibilityLabel="Telinha, ir para a Início">
+        <Image source={ICONE} style={styles.logo} />
+        <Text style={styles.nomeApp}>Telinha</Text>
+      </Pressable>
+
+      <View style={styles.abas} accessibilityRole="tablist">
+        {state.routes.map((rota, i) => {
+          const ativa = i === state.index;
+          const titulo = descriptors[rota.key]?.options.title ?? rota.name;
+          return (
+            <Pressable
+              key={rota.key}
+              onPress={() => navigateToTab(rota.key)}
+              style={({ hovered }: Emcima) => [styles.aba, ativa ? styles.abaAtiva : hovered && styles.abaEmCima]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: ativa }}
+            >
+              <Text style={[styles.abaTexto, ativa && styles.abaTextoAtivo]}>{titulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={{ flex: 1 }} />
+
+      <View style={styles.busca}>
+        <Ionicons name="search" size={16} color={cores.textoSecundario} />
+        <TextInput
+          value={texto}
+          onChangeText={buscar}
+          placeholder="Buscar canais, filmes e séries"
+          placeholderTextColor={cores.textoSecundario}
+          style={styles.buscaTexto}
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={() => buscar(texto)}
+          accessibilityLabel="Buscar canais, filmes e séries"
+        />
+        {texto ? (
+          <Pressable onPress={() => definir('')} hitSlop={10} accessibilityLabel="Limpar busca">
+            <Ionicons name="close-circle" size={16} color={cores.textoSecundario} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      <Pressable
+        onPress={adicionarQualquerCoisa}
+        style={({ hovered }: Emcima) => [styles.adicionar, hovered && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel="Adicionar lista, vídeo, servidor ou add-on"
+      >
+        <Ionicons name="add" size={18} color="#fff" />
+        <Text style={styles.adicionarTexto}>Adicionar</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = criarEstilos((cores) => ({
+  barra: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    height: 60,
+    paddingHorizontal: 20,
+    backgroundColor: cores.fundo,
+    borderBottomWidth: 1,
+    borderBottomColor: cores.borda,
+  },
+  marca: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 12 },
+  logo: { width: 28, height: 28, borderRadius: 7 },
+  nomeApp: { color: cores.texto, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  abas: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  aba: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
+  abaAtiva: { backgroundColor: cores.superficie },
+  abaEmCima: { backgroundColor: cores.superficie, opacity: 0.7 },
+  abaTexto: { color: cores.textoSecundario, fontSize: 15, fontWeight: '600' },
+  abaTextoAtivo: { color: cores.texto },
+  busca: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    width: 300,
+    height: 38,
+    paddingHorizontal: 12,
+    borderRadius: 19,
+    backgroundColor: cores.superficie,
+    borderWidth: 1,
+    borderColor: cores.borda,
+  },
+  buscaTexto: { flex: 1, color: cores.texto, fontSize: 14, outlineStyle: 'none' } as object,
+  adicionar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 38,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: cores.destaque,
+  },
+  adicionarTexto: { color: '#fff', fontSize: 15, fontWeight: '700' },
+}));

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Chip, Chips } from '../../components/Chips';
-import { avisar, perguntar } from '../../components/Dialogo';
+import { perguntar } from '../../components/Dialogo';
 import { EmptyState } from '../../components/EmptyState';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { InicioAddon } from '../../components/InicioAddon';
@@ -13,59 +13,13 @@ import { MidiaCard } from '../../components/MidiaCard';
 import { PedirNome } from '../../components/PedirNome';
 import { abrirMidia } from '../../navegacao';
 import { nomeDoAddon, temCatalogos } from '@telinha/core/sources/stremio';
-import { formatarTamanho, MENSAGEM_FORMATO, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
+import { formatarTamanho, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { FONTE_LOCAL, useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
-import { ErroAmigavel } from '@telinha/core/sources/erro';
 import { Midia } from '@telinha/core/types';
 import { APARELHO, SEGURAR, TOQUE, ICONE_APARELHO_CONTORNO } from '../../textos';
 import { useLarguraDoConteudo } from '../../hooks/useLarguraDoConteudo';
-
-async function importar() {
-  try {
-    const resultado = await useBiblioteca.getState().importar();
-    if (resultado?.recusadas.length) {
-      avisar(
-        resultado.recusadas.length === 1 ? 'Arquivo não adicionado' : 'Alguns arquivos não foram adicionados',
-        `${MENSAGEM_FORMATO}\n\n${resultado.recusadas.join('\n')}\n\nUse MP4 para vídeo e MP3 para áudio.`,
-      );
-    }
-  } catch (e) {
-    avisar('Não consegui importar', e instanceof ErroAmigavel ? e.message : 'Tente de novo ou escolha outro arquivo.');
-  }
-}
-
-function adicionarServidor() {
-  router.push('/fontes/adicionar');
-}
-
-function adicionarAddon() {
-  router.push('/fontes/addon');
-}
-
-/** Pergunta o que adicionar: arquivo do celular, servidor ou add-on. */
-function escolherOQueAdicionar() {
-  mostrarOpcoes('Adicionar à Biblioteca', [
-    {
-      texto: `Vídeo ou áudio do ${APARELHO}`,
-      descricao: 'MP4, MKV ou MP3 baixados. Tocam sem internet.',
-      icone: ICONE_APARELHO_CONTORNO,
-      acao: importar,
-    },
-    {
-      texto: 'Servidor Jellyfin',
-      descricao: 'Suas séries e filmes no servidor de casa.',
-      icone: 'server-outline',
-      acao: adicionarServidor,
-    },
-    {
-      texto: 'Add-on do Stremio',
-      descricao: 'Catálogos e links de um add-on, pelo endereço.',
-      icone: 'extension-puzzle-outline',
-      acao: adicionarAddon,
-    },
-  ]);
-}
+import { adicionarNaBiblioteca } from '../../adicionar';
 
 type Renomeando = { tipo: 'servidor' | 'addon'; id: string; nome: string };
 
@@ -144,7 +98,7 @@ export default function Biblioteca() {
         options={{
           headerRight: () => (
             <Pressable
-              onPress={() => escolherOQueAdicionar()}
+              onPress={() => adicionarNaBiblioteca()}
               hitSlop={12}
               style={{ marginRight: 16 }}
               accessibilityLabel="Adicionar vídeo, áudio, servidor ou add-on"

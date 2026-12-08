@@ -24,6 +24,7 @@ import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
 import { CHAVE_NO_COMPUTADOR, cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
 import { APARELHO, TOQUE, ICONE_APARELHO } from '../../textos';
+import { adicionarListaOuFonte } from '../../adicionar';
 
 /** Salva listas, favoritos, histórico, fontes e preferências num .json e abre o compartilhar. */
 async function exportar() {
@@ -97,29 +98,6 @@ async function restaurar() {
 }
 
 /** O que dá para adicionar ao app: listas de TV e fontes da Biblioteca. */
-function escolherOQueAdicionar() {
-  mostrarOpcoes('Adicionar', [
-    {
-      texto: 'Lista de canais',
-      descricao: 'Lista IPTV por link, arquivo .m3u ou QR code.',
-      icone: 'tv-outline',
-      acao: () => router.push('/listas/adicionar'),
-    },
-    {
-      texto: 'Servidor Jellyfin',
-      descricao: 'Suas séries e filmes no servidor de casa.',
-      icone: 'server-outline',
-      acao: () => router.push('/fontes/adicionar'),
-    },
-    {
-      texto: 'Add-on do Stremio',
-      descricao: 'Catálogos e links de um add-on, pelo endereço.',
-      icone: 'extension-puzzle-outline',
-      acao: () => router.push('/fontes/addon'),
-    },
-  ]);
-}
-
 const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: typeof ICONE_APARELHO | 'sunny' | 'moon' }[] = [
   { id: 'sistema', rotulo: `Igual ao ${APARELHO}`, icone: ICONE_APARELHO },
   { id: 'claro', rotulo: 'Claro', icone: 'sunny' },
@@ -302,7 +280,7 @@ export default function Ajustes() {
             onPress={() => router.push('/fontes/addons')}
           />
         ) : null}
-        <Linha icone="add-circle" titulo="Adicionar lista ou fonte" onPress={escolherOQueAdicionar} />
+        <Linha icone="add-circle" titulo="Adicionar lista ou fonte" onPress={adicionarListaOuFonte} />
         {!temPadrao ? <Linha icone="refresh-circle" titulo="Restaurar lista padrão" onPress={restaurarPadrao} /> : null}
       </Secao>
 
