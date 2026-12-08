@@ -8,6 +8,7 @@ import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
 import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
+import { Destaques, useDestaques } from '../../components/Destaques';
 import { EmptyState } from '../../components/EmptyState';
 import { Faixa } from '../../components/Faixa';
 import { FaixaDeFonte, FaixaFonte, useFaixasDasFontes } from '../../components/FaixasFontes';
@@ -102,6 +103,7 @@ export default function Inicio() {
     return () => clearTimeout(t);
   }, [texto]);
   const faixasDasFontes = useFaixasDasFontes(rodada);
+  const destaques = useDestaques(faixasDasFontes, rodada);
 
   const secoes = useMemo(() => {
     const nomes = categorias.map((c) => c.nome);
@@ -175,6 +177,7 @@ export default function Inicio() {
         <BuscaInicio termo={termo} />
       ) : (
         <>
+        <Destaques itens={destaques} />
         <AvisoTopo texto={aviso} />
         <ProgressoCarregamento />
 

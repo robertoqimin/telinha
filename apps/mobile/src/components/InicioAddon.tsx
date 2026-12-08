@@ -12,6 +12,8 @@ import { PosterStremio } from './PosterStremio';
 import { SEGURAR } from '../textos';
 import { LARGURA_POSTER as LARGURA } from '../tamanhos';
 import { Faixa } from './Faixa';
+import { Destaques, useDestaques } from './Destaques';
+import type { FaixaDeFonte } from './FaixasFontes';
 import { useCampoDeBusca } from '../store/busca';
 
 
@@ -41,6 +43,8 @@ export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
   }, [texto]);
 
   const catalogos = busca ? deBusca : vitrine;
+  const faixas = vitrine.map((c): FaixaDeFonte => ({ tipo: 'stremio', chave: `${addon.id}/${c.type}/${c.id}`, addon, catalogo: c }));
+  const destaques = useDestaques(faixas, rodada, 2);
 
   return (
     <ScrollView
@@ -64,6 +68,8 @@ export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
           />
         </View>
       ) : null}
+
+      {!busca ? <Destaques itens={destaques} /> : null}
 
       {!busca && continuar.length ? (
         <Faixa titulo="Continuar assistindo">
