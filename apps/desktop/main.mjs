@@ -230,7 +230,7 @@ function criarJanela() {
     minHeight: 480,
     title: 'Telinha',
     backgroundColor: '#0E1116',
-    icon: path.join(AQUI, '../mobile/assets/icon.png'),
+    icon: path.join(AQUI, 'recursos/icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(AQUI, 'preload.cjs'),

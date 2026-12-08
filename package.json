@@ -22,6 +22,8 @@
     "canais-demo": "npm run canais-demo -w packages/core",
     "lista-inicial": "npm run lista-inicial -w packages/core",
     "desktop:dev": "npm run dev -w apps/desktop",
-    "desktop": "npm run web -w apps/desktop && npm run start -w apps/desktop"
+    "desktop": "npm run web -w apps/desktop && npm run start -w apps/desktop",
+    "desktop:linux": "npm run pacotes:linux -w apps/desktop",
+    "desktop:windows": "npm run pacotes:windows -w apps/desktop"
   }
 }
