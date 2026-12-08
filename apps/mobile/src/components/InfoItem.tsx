@@ -20,6 +20,8 @@ export type DadosItem = {
   imagem?: string;
   /** Imagem deitada (16:9), para o cartão que abre ao passar o mouse no computador. */
   imagemLarga?: string;
+  /** Logo (de canal): aparece inteiro, centralizado, em vez de cobrir a área da imagem. */
+  imagemContida?: boolean;
   /** Largura / altura da capa (2/3 em pé, 16/9 deitada). */
   proporcao?: number;
   /** Ano, duração, classificação… viram uma linha separada por " · ". */

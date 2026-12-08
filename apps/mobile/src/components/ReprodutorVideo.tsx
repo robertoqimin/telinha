@@ -11,6 +11,7 @@ import { Degrade } from './Degrade';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/sources/legendas';
@@ -338,6 +339,7 @@ export function ReprodutorVideo({
     return () => clearTimeout(t);
   }, [controles, fixos, mexeuEm]);
   const visiveis = controles || fixos;
+  const mouse = useMouseNoPlayer(mostrarControles, visiveis);
 
   const pular = (segundos: number) => {
     player.seekBy(segundos);
@@ -444,7 +446,7 @@ export function ReprodutorVideo({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={styles.areaVideo}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {audio ? (
