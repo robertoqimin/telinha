@@ -8,7 +8,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
-import { cores, criarEstilos, useTemaAtual } from '../../theme';
+import { CHAVE_NO_COMPUTADOR, cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Playlist } from '@telinha/core/types';
 
 const ROTULO_TIPO: Record<Playlist['tipo'], string> = {
@@ -127,6 +127,7 @@ function CartaoLista({ playlist }: { playlist: Playlist }) {
             value={playlist.ativa}
             onValueChange={() => alternarAtiva(playlist.id)}
             trackColor={{ true: cores.destaque, false: cores.borda }}
+            {...CHAVE_NO_COMPUTADOR}
             accessibilityLabel={playlist.ativa ? 'Desativar lista' : 'Ativar lista'}
           />
         </View>

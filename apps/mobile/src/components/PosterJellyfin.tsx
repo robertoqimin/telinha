@@ -17,6 +17,7 @@ import {
 } from '@telinha/core/sources/jellyfin';
 import { DadosItem, mostrarInfoItem } from './InfoItem';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { LINHAS_NOME } from '../tamanhos';
 
 type Props = {
   servidor: ServidorJellyfin;
@@ -107,7 +108,7 @@ export const PosterJellyfin = memo(function PosterJellyfin({ servidor, item, onP
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={2}>{item.Name}</Text>
+      <Text style={styles.nome} numberOfLines={LINHAS_NOME}>{item.Name}</Text>
       {sub ? <Text style={styles.detalhe} numberOfLines={1}>{sub}</Text> : null}
     </Pressable>
   );

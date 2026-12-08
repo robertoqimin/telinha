@@ -17,3 +17,7 @@ export const TROCAR = computador ? 'use ← → para trocar' : 'deslize ← → 
 
 /** Como trocar de vídeo numa fila (no computador ← → avançam e voltam 10 s). */
 export const TROCAR_VIDEO = computador ? 'N e P para trocar' : 'deslize ← → para trocar';
+
+/** Ícone do aparelho (Ionicons): computador ou celular. */
+export const ICONE_APARELHO = computador ? ('desktop' as const) : ('phone-portrait' as const);
+export const ICONE_APARELHO_CONTORNO = computador ? ('desktop-outline' as const) : ('phone-portrait-outline' as const);

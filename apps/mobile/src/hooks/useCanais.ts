@@ -35,7 +35,7 @@ function paraVerificarSozinho(canais: Channel[]) {
   return comPrioridade(canais).slice(0, LIMITE_VERIFICACAO_AUTOMATICA);
 }
 
-/** Favoritos e "Continue assistindo" primeiro, para os canais mais usados ficarem verdes logo. */
+/** Favoritos e "Continuar assistindo" primeiro, para os canais mais usados ficarem verdes logo. */
 function comPrioridade(canais: Channel[]): Channel[] {
   const primeiro = new Set([
     ...useFavoritos.getState().ids,

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { FonteLegenda, ItemFila, ReprodutorVideo } from '../../components/ReprodutorVideo';
 import { useCarregar } from '../../hooks/useCarregar';
@@ -13,6 +13,7 @@ import { useProgressoStremio } from '../../store/progressoStremio';
 import { EpisodioFila, montarParaTocar, ParaTocar, useReproducaoStremio } from '../../store/reproducaoStremio';
 import { escuro, useTemaAtual } from '../../theme';
 import { APARELHO } from '../../textos';
+import { avisar } from '../../components/Dialogo';
 
 /**
  * "Continuar assistindo" (Início e Biblioteca): guarda a série com o episódio atual.
@@ -76,7 +77,7 @@ export default function AssistirStremio() {
           params: { addon: progresso.addonId, tipo: progresso.tipo, videoId, metaId: progresso.metaId, nome: progresso.nome, rotulo: ep.rotulo ?? '', imagem: progresso.imagem ?? '' },
         });
       } catch {
-        Alert.alert('Não consegui abrir o episódio', 'Tente de novo.');
+        avisar('Não consegui abrir o episódio', 'Tente de novo.');
       } finally {
         setTrocando(false);
       }

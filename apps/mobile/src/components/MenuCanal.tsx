@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentProps } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ComponentProps, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEpg, useProgramacao } from '../store/epg';
 import { useEhFavorito, useFavoritos } from '../store/favoritos';
@@ -120,7 +120,14 @@ export function InfoCanal({
     if (assistir) fechar();
   }
 
+  // No computador não há a folha de compartilhar do celular: copia o link do canal.
+  const computador = Platform.OS === 'web';
+  const [copiado, setCopiado] = useState(false);
   function compartilhar() {
+    if (computador) {
+      navigator.clipboard.writeText(canal.url).then(() => setCopiado(true), () => {});
+      return;
+    }
     Share.share({ message: `${canal.nome}\n${canal.url}` }).catch(() => {});
   }
 
@@ -181,7 +188,7 @@ export function InfoCanal({
       </ScrollView>
 
       <View style={styles.acoes}>
-        {/* Assistir e, ao lado, tirar do "Continue assistindo" (quando o canal está lá). */}
+        {/* Assistir e, ao lado, tirar do "Continuar assistindo" (quando o canal está lá). */}
         {assistir || noContinuar ? (
           <View style={styles.acoesLinha}>
             {assistir ? (
@@ -199,7 +206,7 @@ export function InfoCanal({
               <Acao
                 icone="close-circle-outline"
                 texto="Remover"
-                rotulo="Tirar do Continue assistindo"
+                rotulo="Tirar do Continuar assistindo"
                 onPress={() => {
                   useHistorico.getState().remover(canal.id);
                   fechar();
@@ -214,7 +221,11 @@ export function InfoCanal({
             texto={favorito ? 'Desfavoritar' : 'Favoritar'}
             onPress={alternarFavorito}
           />
-          <Acao icone="share-outline" texto="Compartilhar" onPress={compartilhar} />
+          <Acao
+            icone={computador ? (copiado ? 'checkmark' : 'copy-outline') : 'share-outline'}
+            texto={computador ? (copiado ? 'Link copiado' : 'Copiar link') : 'Compartilhar'}
+            onPress={compartilhar}
+          />
         </View>
       </View>
     </View>

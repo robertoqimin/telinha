@@ -6,6 +6,7 @@ import { Pressionavel as Pressable } from './Pressionavel';
 import { formatarDuracao, uriDoArquivo } from '../store/biblioteca';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Midia } from '@telinha/core/types';
+import { LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
 
 type Props = {
   midia: Midia;
@@ -61,7 +62,7 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={2}>{midia.nome}</Text>
+      <Text style={styles.nome} numberOfLines={LINHAS_NOME}>{midia.nome}</Text>
       {restante > 0 ? <Text style={styles.detalhe}>Faltam {formatarDuracao(restante)}</Text> : null}
     </Pressable>
   );
@@ -69,7 +70,7 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
 
 const styles = criarEstilos((cores) => ({
   cartao: { flex: 1, gap: 6 },
-  carrossel: { flex: 0, width: 116 },
+  carrossel: { flex: 0, width: LARGURA_POSTER },
   capaEmPe: { aspectRatio: 2 / 3 },
   capa: {
     aspectRatio: 16 / 9,

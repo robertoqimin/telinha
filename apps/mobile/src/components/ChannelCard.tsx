@@ -8,11 +8,12 @@ import { useEhFavorito } from '../store/favoritos';
 import { abrirMenuCanal } from '../store/menuCanal';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel } from '@telinha/core/types';
+import { LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
 
 type Props = {
   canal: Channel;
   onPress: (canal: Channel) => void;
-  /** Largura da coluna numa grade (padrão: 116 nos carrosséis). */
+  /** Largura da coluna numa grade (padrão: LARGURA_POSTER nos carrosséis). */
   largura?: number;
 };
 
@@ -59,7 +60,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress, largura }
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={2}>{canal.nome}</Text>
+      <Text style={styles.nome} numberOfLines={LINHAS_NOME}>{canal.nome}</Text>
       <Text style={styles.detalhe} numberOfLines={1}>
         {atual ? (
           <>
@@ -75,7 +76,7 @@ export const ChannelCard = memo(function ChannelCard({ canal, onPress, largura }
 });
 
 const styles = criarEstilos((cores) => ({
-  cartao: { width: 116, gap: 6 },
+  cartao: { width: LARGURA_POSTER, gap: 6 },
   capa: {
     aspectRatio: 2 / 3,
     borderRadius: 10,
