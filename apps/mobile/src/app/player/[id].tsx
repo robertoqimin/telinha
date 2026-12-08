@@ -305,7 +305,7 @@ function Player({
 
       <GestureDetector gesture={gestos}>
         <View style={styles.areaVideo}>
-          <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />
+          <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). */}
           <Pressable
@@ -534,6 +534,8 @@ function Degrade({ lado }: { lado: 'topo' | 'base' }) {
 }
 
 const styles = StyleSheet.create({
+  // Na web o <video> fica no tamanho natural (300x150) sem largura e altura explícitas.
+  video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   tela: { flex: 1, backgroundColor: '#000' },
   areaVideo: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   painel: { backgroundColor: cores.superficie },

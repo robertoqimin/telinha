@@ -5,6 +5,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 npm workspaces. Run root scripts from the repo root (`npm run typecheck`, `npm run lint`, `npm test`); run Expo/EAS commands from `apps/mobile`.
 
 - `apps/mobile` — the Expo app (`app.json`, `eas.json`, screens, components, stores).
+- `apps/desktop` — Electron shell (`main.mjs`, `preload.cjs`) that loads the web export of `apps/mobile`. Desktop-only behavior goes in `*.web.ts` files in `apps/mobile/src` (e.g. `cofre.web.ts`), using `window.telinhaDesktop` from the preload when present.
 - `packages/core` — `@telinha/core`: UI-free logic (M3U, XMLTV, Jellyfin, Stremio, types). Import it as `@telinha/core/<path>` (e.g. `@telinha/core/sources/m3u`). It must never import React Native or Expo; pass platform details in from the app (see `apps/mobile/src/configurarCore.ts`).
 
 ## Expo has changed — do not trust your training data

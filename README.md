@@ -47,6 +47,17 @@ npm run dev        # servidor com túnel; leia o QR code com o Expo Go
 
 Na mesma rede Wi-Fi também funciona `npm start`. Com o emulador do Android Studio aberto, aperte `a` no terminal do servidor.
 
+### Versão para computador (em desenvolvimento)
+
+O mesmo app, na versão web, dentro de uma janela do Electron (`apps/desktop`).
+
+```bash
+npm run desktop       # gera a versão web e abre o app
+npm run desktop:dev   # abre o app usando o servidor do Expo (rode `npm run web` antes, em outro terminal)
+```
+
+Ainda não toca canais em HEVC (H.265) no Linux, e a biblioteca de vídeos importados não funciona.
+
 ### Gerar o APK
 
 ```bash
@@ -83,7 +94,7 @@ O repositório é um monorepo com npm workspaces. Os comandos acima rodam da rai
 
 ```
 apps/
-  mobile/           app Expo (Android; base também da futura versão desktop)
+  mobile/           app Expo (Android e versão web, que é a base do desktop)
     src/
       app/          telas (Expo Router): abas, player, listas, fontes, Jellyfin, Stremio
       components/   peças de interface (cartões, painéis, menus, player de vídeo)
@@ -92,6 +103,7 @@ apps/
       sources/      prévia de listas a partir de arquivos do aparelho
       backup.ts     exportar e restaurar backup
     scripts/        teste do backup (com armazenamento simulado)
+  desktop/          janela Electron para Linux, Windows e macOS (carrega a versão web)
 packages/
   core/             lógica sem interface, usada pelos apps (@telinha/core)
     src/

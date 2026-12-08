@@ -1,0 +1,16 @@
+{
+  "name": "@telinha/desktop",
+  "productName": "Telinha",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Telinha para computador: o app web dentro de uma janela do Electron.",
+  "main": "main.mjs",
+  "scripts": {
+    "web": "cd ../mobile && expo export -p web --output-dir ../desktop/web",
+    "dev": "electron . --url=http://localhost:8081",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}

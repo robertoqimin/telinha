@@ -60,3 +60,6 @@ Thumbs.db
 
 # Outros
 *.orig.*
+
+# Desktop: versão web gerada para o Electron
+/apps/desktop/web/
