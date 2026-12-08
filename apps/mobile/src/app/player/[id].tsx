@@ -7,6 +7,7 @@ import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } fro
 import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AvisoSemImagem } from '../../components/AvisoSemImagem';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
@@ -326,6 +327,8 @@ function Player({
               </Text>
             </View>
           )}
+
+          <AvisoSemImagem url={fonte.url} titulo={canal.nome} headers={fonte.headers} />
 
           {mostrarControlesNoVideo && !semMaisReservas && (
             <>

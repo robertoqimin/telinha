@@ -56,7 +56,7 @@ npm run desktop       # gera a versão web e abre o app
 npm run desktop:dev   # abre o app usando o servidor do Expo (rode `npm run web` antes, em outro terminal)
 ```
 
-Ainda não toca canais em HEVC (H.265) no Linux, e a biblioteca de vídeos importados não funciona.
+Canais em HEVC (H.265) tocam só o som no Linux: o app avisa e oferece abrir no **mpv** ou no **VLC** (instale um deles). A biblioteca de vídeos importados ainda não funciona.
 
 ### Gerar o APK
 

@@ -15,6 +15,7 @@ import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/so
 import { formatarDuracao } from '../store/biblioteca';
 import { TAMANHOS_LEGENDA, usePreferenciasPlayer } from '../store/preferenciasPlayer';
 import { escuro as cores, useTemaAtual } from '../theme';
+import { AvisoSemImagem } from './AvisoSemImagem';
 import { EmptyState } from './EmptyState';
 import { InfoVideo, ItemFila, OpcaoLegenda, PainelInfo, PainelLegendas, PainelLista } from './PaineisPlayer';
 
@@ -114,6 +115,7 @@ export function ReprodutorVideo({
     aoMudar.current = onPosicao;
   }, [onPosicao]);
 
+  const linkDaFonte = linkHttp(fonte);
   const player = useVideoPlayer(fonte, (p) => {
     p.timeUpdateEventInterval = 1;
     p.play();
@@ -429,6 +431,8 @@ export function ReprodutorVideo({
             accessibilityHint={info ? 'Toque e segure para ver as informações' : undefined}
           />
 
+          {!audio && linkDaFonte ? <AvisoSemImagem url={linkDaFonte.url} titulo={titulo} headers={linkDaFonte.headers} /> : null}
+
           {fala ? (
             <View
               style={[styles.legenda, { bottom: mostrarControlesNoVideo ? (paisagem ? 96 : 110) : paisagem ? 24 : 36 }]}
@@ -648,6 +652,13 @@ function Degrade({ lado }: { lado: 'topo' | 'base' }) {
       ))}
     </View>
   );
+}
+
+/** Link http(s) da fonte, para abrir num player externo (arquivos locais não entram). */
+function linkHttp(fonte: VideoSource) {
+  const url = typeof fonte === 'string' ? fonte : fonte && typeof fonte === 'object' ? fonte.uri : undefined;
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  return { url, headers: fonte && typeof fonte === 'object' ? fonte.headers : undefined };
 }
 
 const styles = StyleSheet.create({

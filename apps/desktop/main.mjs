@@ -3,7 +3,9 @@
 // - Em desenvolvimento (npm run desktop:dev) carrega o servidor do Expo: electron . --url=http://localhost:8081
 // - Empacotado, serve a pasta web/ (gerada por `expo export -p web`) pelo endereço app://telinha.
 import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, shell } from 'electron';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { openSync } from 'node:fs';
+import { access, constants, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -63,6 +65,70 @@ function registrarCofre() {
   });
 }
 
+// --- Player externo: canais em formatos que o Chromium não mostra (HEVC no Linux) abrem no mpv ou VLC. ---
+
+/** Onde procurar cada player, além do PATH (no macOS e no Windows os apps não ficam no PATH). */
+const PLAYERS = [
+  {
+    nome: 'mpv',
+    executaveis: ['mpv', '/opt/homebrew/bin/mpv', '/usr/local/bin/mpv', '/Applications/mpv.app/Contents/MacOS/mpv'],
+    argumentos: (url, { titulo, referer, userAgent }) => [
+      ...(titulo ? [`--force-media-title=${titulo}`] : []),
+      ...(referer ? [`--referrer=${referer}`] : []),
+      ...(userAgent ? [`--user-agent=${userAgent}`] : []),
+      '--',
+      url,
+    ],
+  },
+  {
+    nome: 'VLC',
+    executaveis: [
+      'vlc',
+      '/Applications/VLC.app/Contents/MacOS/VLC',
+      'C:\\Program Files\\VideoLAN\\VLC\\vlc.exe',
+      'C:\\Program Files (x86)\\VideoLAN\\VLC\\vlc.exe',
+    ],
+    argumentos: (url, { titulo, referer, userAgent }) => [
+      ...(titulo ? [`--meta-title=${titulo}`] : []),
+      ...(referer ? [`--http-referrer=${referer}`] : []),
+      ...(userAgent ? [`--http-user-agent=${userAgent}`] : []),
+      url,
+    ],
+  },
+];
+
+async function acharExecutavel(nomeOuCaminho) {
+  const extensoes = process.platform === 'win32' ? ['.exe', ''] : [''];
+  const candidatos = path.isAbsolute(nomeOuCaminho)
+    ? [nomeOuCaminho]
+    : (process.env.PATH ?? '').split(path.delimiter).flatMap((pasta) => extensoes.map((ext) => path.join(pasta, nomeOuCaminho + ext)));
+  for (const candidato of candidatos) {
+    const ok = await access(candidato, process.platform === 'win32' ? constants.F_OK : constants.X_OK).then(() => true, () => false);
+    if (ok) return candidato;
+  }
+  return null;
+}
+
+function registrarPlayerExterno() {
+  ipcMain.handle('tocar-fora', async (_e, url, opcoes = {}) => {
+    // Só links de rede: nada de arquivos locais nem algo que o player leia como opção.
+    if (typeof url !== 'string' || !/^(https?|rtmps?|rtsp):\/\//i.test(url)) return null;
+    const headers = opcoes.headers ?? {};
+    const dados = { titulo: opcoes.titulo, referer: headers.Referer, userAgent: headers['User-Agent'] };
+    for (const player of PLAYERS) {
+      for (const nome of player.executaveis) {
+        const executavel = await acharExecutavel(nome);
+        if (!executavel) continue;
+        // A saída do player vai para um log na pasta de dados, para entender quando ele não abre.
+        const log = openSync(path.join(app.getPath('userData'), 'player-externo.log'), 'w');
+        spawn(executavel, player.argumentos(url, dados), { detached: true, stdio: ['ignore', log, log] }).unref();
+        return player.nome;
+      }
+    }
+    return null;
+  });
+}
+
 function criarJanela() {
   const janela = new BrowserWindow({
     width: 1280,
@@ -103,6 +169,7 @@ function criarJanela() {
 app.whenReady().then(() => {
   servirApp();
   registrarCofre();
+  registrarPlayerExterno();
   const janela = criarJanela();
   app.on('second-instance', () => {
     if (janela.isMinimized()) janela.restore();
