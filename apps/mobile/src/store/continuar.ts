@@ -40,7 +40,7 @@ type Estado = {
   carregar: () => Promise<void>;
   registrar: (c: Omit<Continuar, 'chave' | 'atualizadoEm'>) => void;
   remover: (chave: string) => void;
-  /** Esvazia a lista (Ajustes → Limpar "Continue assistindo"). */
+  /** Esvazia a lista (Ajustes → Limpar "Continuar assistindo"). */
   limpar: () => void;
   /** Some com tudo de uma fonte (ex.: servidor removido). */
   removerFonte: (fonteId: string) => void;

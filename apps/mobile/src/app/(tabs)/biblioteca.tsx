@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Chip, Chips } from '../../components/Chips';
 import { avisar, perguntar } from '../../components/Dialogo';
@@ -18,7 +18,8 @@ import { FONTE_LOCAL, useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { ErroAmigavel } from '@telinha/core/sources/erro';
 import { Midia } from '@telinha/core/types';
-import { APARELHO, SEGURAR, TOQUE } from '../../textos';
+import { APARELHO, SEGURAR, TOQUE, ICONE_APARELHO_CONTORNO } from '../../textos';
+import { useLarguraDoConteudo } from '../../hooks/useLarguraDoConteudo';
 
 async function importar() {
   try {
@@ -48,7 +49,7 @@ function escolherOQueAdicionar() {
     {
       texto: `Vídeo ou áudio do ${APARELHO}`,
       descricao: 'MP4, MKV ou MP3 baixados. Tocam sem internet.',
-      icone: 'phone-portrait-outline',
+      icone: ICONE_APARELHO_CONTORNO,
       acao: importar,
     },
     {
@@ -88,7 +89,7 @@ export default function Biblioteca() {
 
   // Para adicionar, só o + do cabeçalho.
   const chips: Chip[] = [
-    ...(temLocal ? [{ valor: FONTE_LOCAL, rotulo: `No ${APARELHO}`, icone: 'phone-portrait-outline' as const }] : []),
+    ...(temLocal ? [{ valor: FONTE_LOCAL, rotulo: `No ${APARELHO}`, icone: ICONE_APARELHO_CONTORNO }] : []),
     ...servidores.map((s) => ({ valor: s.id, rotulo: s.nome, icone: 'server-outline' as const })),
     ...comCatalogo.map((a) => ({ valor: a.id, rotulo: nomeDoAddon(a), icone: 'extension-puzzle-outline' as const })),
   ];
@@ -187,7 +188,7 @@ export default function Biblioteca() {
 
 function ArquivosLocais() {
   // 2 colunas no celular em pé; mais quando a tela fica larga (deitado ou tablet).
-  const colunas = Math.max(2, Math.floor(useWindowDimensions().width / 220));
+  const colunas = Math.max(2, Math.floor(useLarguraDoConteudo() / 220));
   useTemaAtual();
   const midias = useBiblioteca((s) => s.midias);
   const importando = useBiblioteca((s) => s.importando);

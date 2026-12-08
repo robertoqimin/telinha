@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
 import { abrirCatalogoStremio, abrirMetaStremio, continuarAssistindo } from '../navegacao';
 import * as st from '@telinha/core/sources/stremio';
@@ -10,8 +10,9 @@ import { CartaoContinuar } from './CartaoContinuar';
 import { EmptyState } from './EmptyState';
 import { PosterStremio } from './PosterStremio';
 import { SEGURAR } from '../textos';
+import { LARGURA_POSTER as LARGURA } from '../tamanhos';
+import { Faixa } from './Faixa';
 
-const LARGURA = 116;
 
 const nomeDoTipo: Record<string, string> = { movie: 'Filmes', series: 'Séries', channel: 'Canais', tv: 'TV' };
 
@@ -145,22 +146,6 @@ function FaixaCatalogo({
   );
 }
 
-function Faixa({ titulo, onVerTudo, children }: { titulo: string; onVerTudo?: () => void; children: ReactNode }) {
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={styles.cabecalho}>
-        <Text style={styles.titulo} numberOfLines={1}>{titulo}</Text>
-        {onVerTudo ? (
-          <Pressable onPress={onVerTudo} hitSlop={10} style={styles.verTudo} accessibilityRole="link">
-            <Text style={styles.verTudoTexto}>Ver tudo</Text>
-            <Ionicons name="chevron-forward" size={16} color={cores.destaque} />
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
 
 const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 22 },
@@ -177,10 +162,6 @@ const styles = criarEstilos((cores) => ({
     borderColor: cores.borda,
   },
   buscaTexto: { flex: 1, color: cores.texto, fontSize: 16, paddingVertical: 10 },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
-  titulo: { color: cores.texto, fontSize: 17, fontWeight: '700', flex: 1 },
-  verTudo: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  verTudoTexto: { color: cores.destaque, fontSize: 14, fontWeight: '600' },
   esqueleto: { flexDirection: 'row', gap: 12, paddingHorizontal: 16 },
   esqueletoCapa: { width: LARGURA, aspectRatio: 2 / 3, borderRadius: 10, backgroundColor: cores.superficie },
   rodape: { color: cores.textoSecundario, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },

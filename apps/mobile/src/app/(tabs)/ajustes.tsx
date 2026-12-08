@@ -22,8 +22,8 @@ import { usePlaylists } from '../../store/playlists';
 import { TamanhoLegenda, usePreferenciasPlayer } from '../../store/preferenciasPlayer';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
-import { cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
-import { APARELHO, TOQUE } from '../../textos';
+import { CHAVE_NO_COMPUTADOR, cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
+import { APARELHO, TOQUE, ICONE_APARELHO } from '../../textos';
 
 /** Salva listas, favoritos, histórico, fontes e preferências num .json e abre o compartilhar. */
 async function exportar() {
@@ -120,8 +120,8 @@ function escolherOQueAdicionar() {
   ]);
 }
 
-const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: 'phone-portrait' | 'sunny' | 'moon' }[] = [
-  { id: 'sistema', rotulo: `Igual ao ${APARELHO}`, icone: 'phone-portrait' },
+const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: typeof ICONE_APARELHO | 'sunny' | 'moon' }[] = [
+  { id: 'sistema', rotulo: `Igual ao ${APARELHO}`, icone: ICONE_APARELHO },
   { id: 'claro', rotulo: 'Claro', icone: 'sunny' },
   { id: 'escuro', rotulo: 'Escuro', icone: 'moon' },
 ];
@@ -259,7 +259,7 @@ export default function Ajustes() {
   /** Um toque limpa tudo (canais, vídeos, séries e filmes), depois de confirmar. */
   function limparContinuar() {
     perguntar({
-      titulo: 'Limpar o Continue assistindo?',
+      titulo: 'Limpar o Continuar assistindo?',
       mensagem: `Canais, vídeos, séries e filmes saem da lista na Início. Nada é apagado do app.${
         servidores.length ? ' O que estiver em andamento no Jellyfin volta, porque vem do próprio servidor.' : ''
       }`,
@@ -308,7 +308,7 @@ export default function Ajustes() {
 
       <Secao titulo="Aparência">
         <Linha
-          icone={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.icone ?? 'phone-portrait'}
+          icone={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.icone ?? ICONE_APARELHO}
           titulo="Tema"
           detalhe={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.rotulo}
           onPress={() => escolherTema(preferenciaTema)}
@@ -394,7 +394,7 @@ export default function Ajustes() {
       <Secao titulo="Histórico">
         <Linha
           icone="time"
-          titulo="Continue assistindo"
+          titulo="Continuar assistindo"
           detalhe={`${itensContinuar} ${itensContinuar === 1 ? 'item' : 'itens'}`}
           onPress={itensContinuar ? limparContinuar : undefined}
         />
@@ -459,6 +459,7 @@ function Linha({ icone, titulo, detalhe, onPress, perigo, selecionado, chave, av
         value={chave.valor}
         onValueChange={chave.alternar}
         trackColor={{ true: cores.destaque, false: cores.borda }}
+        {...CHAVE_NO_COMPUTADOR}
         // A linha inteira já é o interruptor para o leitor de tela.
         accessible={false}
         importantForAccessibility="no"

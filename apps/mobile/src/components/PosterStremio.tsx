@@ -6,6 +6,7 @@ import { Pressionavel as Pressable } from './Pressionavel';
 import { MetaPrevia, proporcaoDoPoster } from '@telinha/core/sources/stremio';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { mostrarInfoItem } from './InfoItem';
+import { LINHAS_NOME } from '../tamanhos';
 
 type Props = {
   meta: MetaPrevia;
@@ -59,7 +60,7 @@ export const PosterStremio = memo(function PosterStremio({ meta, onPress, largur
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={2}>{meta.name}</Text>
+      <Text style={styles.nome} numberOfLines={LINHAS_NOME}>{meta.name}</Text>
       {sub ? <Text style={styles.detalhe} numberOfLines={1}>{sub}</Text> : null}
     </Pressable>
   );

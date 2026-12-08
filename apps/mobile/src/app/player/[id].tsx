@@ -197,7 +197,7 @@ function Player({
       setAoVivo(player.isLive || !Number.isFinite(player.duration) || player.duration <= 0);
       setDuracao(Number.isFinite(player.duration) ? player.duration : 0);
       useStatus.getState().marcar(atualFonte.id, 'no-ar');
-      // Entra em "Continue assistindo" quando o canal realmente começa a tocar.
+      // Entra em "Continuar assistindo" quando o canal realmente começa a tocar.
       if (!registrado.current) {
         registrado.current = true;
         useHistorico.getState().registrar('canal', canal.id);

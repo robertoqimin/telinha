@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
 import { abrirBibliotecaJellyfin, abrirItemJellyfin, continuarAssistindo } from '../navegacao';
 import * as jf from '@telinha/core/sources/jellyfin';
@@ -12,6 +12,9 @@ import { CartaoContinuar } from './CartaoContinuar';
 import { EmptyState } from './EmptyState';
 import { PosterJellyfin } from './PosterJellyfin';
 import { SEGURAR } from '../textos';
+import { LARGURA_POSTER } from '../tamanhos';
+import { useLarguraDoConteudo } from '../hooks/useLarguraDoConteudo';
+import { Faixa } from './Faixa';
 
 const POR_CARROSSEL = 16;
 
@@ -134,9 +137,9 @@ function ResultadosServidor({
   termo: string;
   onAbrir: (i: jf.ItemJellyfin) => void;
 }) {
-  const { width } = useWindowDimensions();
+  const width = useLarguraDoConteudo();
   const { dados, carregando, erro } = useCarregar(() => jf.buscar(servidor, deviceId, termo, 60), [servidor, deviceId, termo]);
-  const colunas = Math.max(3, Math.floor((width - 32 + 12) / (116 + 12)));
+  const colunas = Math.max(3, Math.floor((width - 32 + 12) / (LARGURA_POSTER + 12)));
   const largura = Math.floor((width - 32 - 12 * (colunas - 1)) / colunas);
   if (carregando && !dados) return <ActivityIndicator style={{ marginTop: 24 }} color={cores.destaque} />;
   if (!dados?.length) {
@@ -180,7 +183,7 @@ function FaixaBiblioteca({
           keyExtractor={(i) => i.Id}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.carrossel}
-          renderItem={({ item }) => <PosterJellyfin servidor={servidor} item={item} onPress={onAbrir} largura={116} />}
+          renderItem={({ item }) => <PosterJellyfin servidor={servidor} item={item} onPress={onAbrir} largura={LARGURA_POSTER} />}
         />
       ) : (
         <View style={styles.esqueleto}>
@@ -193,32 +196,12 @@ function FaixaBiblioteca({
   );
 }
 
-function Faixa({ titulo, total, onVerTudo, children }: { titulo: string; total?: number; onVerTudo?: () => void; children: ReactNode }) {
-  return (
-    <View style={{ gap: 10 }}>
-      <View style={styles.cabecalho}>
-        <Text style={styles.titulo} numberOfLines={1}>{titulo}</Text>
-        {onVerTudo ? (
-          <Pressable onPress={onVerTudo} hitSlop={10} style={styles.verTudo} accessibilityRole="link">
-            <Text style={styles.verTudoTexto}>{total ? `Ver tudo (${total})` : 'Ver tudo'}</Text>
-            <Ionicons name="chevron-forward" size={16} color={cores.destaque} />
-          </Pressable>
-        ) : null}
-      </View>
-      {children}
-    </View>
-  );
-}
 
 const styles = criarEstilos((cores) => ({
   container: { paddingVertical: 12, gap: 22 },
   carrossel: { paddingHorizontal: 16, gap: 12 },
-  cabecalho: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
-  titulo: { color: cores.texto, fontSize: 17, fontWeight: '700', flex: 1 },
-  verTudo: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  verTudoTexto: { color: cores.destaque, fontSize: 14, fontWeight: '600' },
   esqueleto: { flexDirection: 'row', gap: 12, paddingHorizontal: 16 },
-  esqueletoCapa: { width: 116, aspectRatio: 2 / 3, borderRadius: 10, backgroundColor: cores.superficie },
+  esqueletoCapa: { width: LARGURA_POSTER, aspectRatio: 2 / 3, borderRadius: 10, backgroundColor: cores.superficie },
   rodape: { color: cores.textoSecundario, fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
   busca: {
     flexDirection: 'row',

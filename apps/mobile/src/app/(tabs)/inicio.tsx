@@ -110,7 +110,7 @@ export default function Inicio() {
     }));
   }, [canais, categorias]);
 
-  // Sem canais, a Início continua útil se houver vídeos, servidores ou add-ons (busca, Continue assistindo e faixas).
+  // Sem canais, a Início continua útil se houver vídeos, servidores ou add-ons (busca, Continuar assistindo e faixas).
   const temFontes = temServidorOuAddon || midias.length > 0;
   if (!todos.length && !temFontes && (carregando || !iniciado)) return <SkeletonList />;
   if (!todos.length && !continuar.length && !temFontes) {
@@ -175,7 +175,7 @@ export default function Inicio() {
         <ProgressoCarregamento />
 
         {continuar.length > 0 && (
-          <Faixa titulo="Continue assistindo">
+          <Faixa titulo="Continuar assistindo">
             <FlatList
               horizontal
               data={continuar}

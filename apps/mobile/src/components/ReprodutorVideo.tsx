@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ import { InfoVideo, ItemFila, OpcaoLegenda, PainelInfo, PainelLegendas, PainelLi
 import { APARELHO, TROCAR_VIDEO } from '../textos';
 import { useAtalhos } from '../hooks/useAtalhos';
 import { useBotaoTelaCheia } from '../hooks/useRotacaoDoPlayer';
+import { avisar } from './Dialogo';
 
 export type { InfoVideo, ItemFila } from './PaineisPlayer';
 
@@ -176,7 +177,7 @@ export function ReprodutorVideo({
         setLegenda({ tipo: 'externa', id: f.id, cues });
         if (lembrar && f.idioma) usePreferenciasPlayer.getState().definir({ idiomaLegenda: normalizarIdioma(f.idioma) });
       } catch (e) {
-        if (meu === pedidoLegenda.current && lembrar) Alert.alert('Não consegui abrir a legenda', mensagemDe(e));
+        if (meu === pedidoLegenda.current && lembrar) avisar('Não consegui abrir a legenda', mensagemDe(e));
       } finally {
         if (meu === pedidoLegenda.current) setCarregandoLegenda(null);
       }
@@ -213,7 +214,7 @@ export function ReprodutorVideo({
     if (!a) return;
     escolheuNaMao.current = true;
     if (!/\.(srt|vtt|txt)$/i.test(a.name)) {
-      Alert.alert('Formato não suportado', 'Escolha uma legenda .srt ou .vtt.');
+      avisar('Formato não suportado', 'Escolha uma legenda .srt ou .vtt.');
       return;
     }
     const nova: FonteLegenda = {

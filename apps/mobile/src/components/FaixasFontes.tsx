@@ -8,8 +8,8 @@ import { criarEstilos, useTemaAtual } from '../theme';
 import { Faixa } from './Faixa';
 import { PosterJellyfin } from './PosterJellyfin';
 import { PosterStremio } from './PosterStremio';
+import { LARGURA_POSTER as LARGURA } from '../tamanhos';
 
-const LARGURA = 116;
 const POR_FAIXA = 16;
 /** Quantas faixas cada servidor ou add-on pode colocar na Início. */
 const POR_FONTE = 3;

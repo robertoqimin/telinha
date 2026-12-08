@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { ComponentProps } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
 import * as st from '@telinha/core/sources/stremio';
 import { formatarDuracao } from '../store/biblioteca';
@@ -9,6 +9,7 @@ import { useFontes } from '../store/fontes';
 import { useProgressoStremio } from '../store/progressoStremio';
 import { montarParaTocar, ParaTocar, useReproducaoStremio } from '../store/reproducaoStremio';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { avisar } from './Dialogo';
 
 export type Contexto = ParaTocar['progresso'];
 
@@ -40,9 +41,9 @@ function usar(s: st.StreamDoAddon, contexto: Contexto, meta?: st.Meta) {
   } else if (como === 'youtube' && s.ytId) {
     Linking.openURL(`https://www.youtube.com/watch?v=${encodeURIComponent(s.ytId)}`).catch(() => {});
   } else if (como === 'externo' && s.externalUrl) {
-    Linking.openURL(s.externalUrl).catch(() => Alert.alert('Não consegui abrir esse link.'));
+    Linking.openURL(s.externalUrl).catch(() => avisar('Não consegui abrir esse link.'));
   } else {
-    Alert.alert('Esse link não toca aqui', como === 'torrent' ? 'O Telinha só toca links de vídeo diretos, não torrents.' : undefined);
+    avisar('Esse link não toca aqui', como === 'torrent' ? 'O Telinha só toca links de vídeo diretos, não torrents.' : undefined);
   }
 }
 

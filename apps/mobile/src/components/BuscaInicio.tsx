@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ActivityIndicator, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { nomeParaBusca, normalizar, useCanaisVisiveis } from '../hooks/useCanais';
 import { useCarregar } from '../hooks/useCarregar';
 import { abrirCanal, abrirItemJellyfin, abrirMetaStremio, abrirMidia } from '../navegacao';
@@ -15,6 +15,8 @@ import { MidiaCard } from './MidiaCard';
 import { PosterJellyfin } from './PosterJellyfin';
 import { PosterStremio } from './PosterStremio';
 import { APARELHO } from '../textos';
+import { useLarguraDoConteudo } from '../hooks/useLarguraDoConteudo';
+import { LARGURA_POSTER } from '../tamanhos';
 
 const MAXIMO_CANAIS = 40;
 const ESPACO = 12;
@@ -40,7 +42,7 @@ function relevancia(nome: string, termo: string) {
  */
 export function BuscaInicio({ termo }: { termo: string }) {
   useTemaAtual();
-  const { width } = useWindowDimensions();
+  const width = useLarguraDoConteudo();
   const canais = useCanaisVisiveis(null);
   const midias = useBiblioteca((s) => s.midias);
   const servidores = useFontes((s) => s.servidores);
@@ -48,8 +50,8 @@ export function BuscaInicio({ termo }: { termo: string }) {
   const deviceId = useFontes((s) => s.deviceId);
   const chave = normalizar(termo);
 
-  // Colunas de ~116 px, como os pôsteres das faixas.
-  const colunas = Math.max(3, Math.floor((width - 32 + ESPACO) / (116 + ESPACO)));
+  // Colunas da largura dos pôsteres, como os pôsteres das faixas.
+  const colunas = Math.max(3, Math.floor((width - 32 + ESPACO) / (LARGURA_POSTER + ESPACO)));
   const largura = Math.floor((width - 32 - ESPACO * (colunas - 1)) / colunas);
 
   const locais = useMemo<Resultado[]>(

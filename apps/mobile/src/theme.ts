@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Appearance, StyleSheet, useColorScheme } from 'react-native';
+import { Appearance, Platform, StyleSheet, useColorScheme } from 'react-native';
 import { create } from 'zustand';
 import { gravar, ler } from './store/persistido';
 
@@ -151,3 +151,9 @@ export function criarEstilos<T extends Parameters<typeof StyleSheet.create>[0]>(
     },
   });
 }
+
+/**
+ * Props extras dos interruptores (Switch). No computador (react-native-web) a bolinha ligada
+ * vem verde-água por padrão; fica branca, como no celular.
+ */
+export const CHAVE_NO_COMPUTADOR = Platform.OS === 'web' ? { activeThumbColor: '#fff' } : {};

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
 import { ComponentProps } from 'react';
-import { ColorValue, Platform, Pressable, useWindowDimensions } from 'react-native';
+import { ColorValue, Pressable, useWindowDimensions } from 'react-native';
 import { cores, useTemaAtual } from '../../theme';
+import { LARGURA_BARRA_LATERAL, temBarraLateral } from '../../tamanhos';
 
 type Icone = ComponentProps<typeof Ionicons>['name'];
 
@@ -13,13 +14,10 @@ function icone(nome: Icone) {
   return TabIcon;
 }
 
-/** Largura a partir da qual o computador mostra as abas numa barra lateral, em vez de embaixo. */
-const LARGURA_BARRA_LATERAL = 900;
-
 export default function TabsLayout() {
   useTemaAtual();
   const { width } = useWindowDimensions();
-  const lateral = Platform.OS === 'web' && width >= LARGURA_BARRA_LATERAL;
+  const lateral = temBarraLateral(width);
   return (
     <Tabs
       screenOptions={{
@@ -31,7 +29,7 @@ export default function TabsLayout() {
               tabBarPosition: 'left',
               tabBarVariant: 'material',
               tabBarLabelPosition: 'beside-icon',
-              tabBarStyle: { backgroundColor: cores.superficie, borderRightColor: cores.borda, minWidth: 200 },
+              tabBarStyle: { backgroundColor: cores.superficie, borderRightColor: cores.borda, width: LARGURA_BARRA_LATERAL, minWidth: LARGURA_BARRA_LATERAL },
             }
           : { tabBarStyle: { backgroundColor: cores.fundo, borderTopColor: cores.borda } }),
         tabBarActiveTintColor: cores.destaque,

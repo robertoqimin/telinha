@@ -6,6 +6,7 @@ import { Pressionavel as Pressable } from './Pressionavel';
 import { Continuar, legendaDe, progressoDe, useContinuar } from '../store/continuar';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { mostrarInfoItem } from './InfoItem';
+import { LARGURA_LARGO, LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
 
 type Props = {
   item: Continuar;
@@ -68,7 +69,7 @@ export const CartaoContinuar = memo(function CartaoContinuar({ item, onPress, fo
           </View>
         ) : null}
       </View>
-      <Text style={styles.nome} numberOfLines={formato === 'largo' ? 1 : 2}>{item.nome}</Text>
+      <Text style={styles.nome} numberOfLines={formato === 'largo' ? 1 : LINHAS_NOME}>{item.nome}</Text>
       <Text style={styles.detalhe} numberOfLines={1}>
         {item.tipo === 'serie' ? [item.tituloVideo, legenda.replace(`${item.rotulo} · `, '')].filter(Boolean).join(' · ') : legenda}
       </Text>
@@ -77,8 +78,8 @@ export const CartaoContinuar = memo(function CartaoContinuar({ item, onPress, fo
 });
 
 const styles = criarEstilos((cores) => ({
-  largo: { width: 168 },
-  poster: { width: 116 },
+  largo: { width: LARGURA_LARGO },
+  poster: { width: LARGURA_POSTER },
   cartao: { gap: 6 },
   capa: {
     borderRadius: 10,

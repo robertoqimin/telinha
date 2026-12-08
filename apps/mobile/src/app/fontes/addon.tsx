@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
 import { LeitorQr } from '../../components/LeitorQr';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { instalar } from '@telinha/core/sources/stremio';
 import { useFontes } from '../../store/fontes';
 import { criarEstilos, useTemaAtual } from '../../theme';
+import { avisar } from '../../components/Dialogo';
 
 /** Instala um add-on do Stremio pelo link do manifesto (ou QR code). Gerenciar fica em fontes/addons. */
 export default function AdicionarAddon() {
@@ -26,10 +27,10 @@ export default function AdicionarAddon() {
         router.back();
         return;
       }
-      Alert.alert(
+      avisar(
         `${addon.manifesto.name} instalado`,
         'Esse add-on não tem catálogo próprio: os links dele aparecem quando você abre um filme ou episódio de outro add-on.',
-        [{ text: 'Ok', onPress: () => router.back() }],
+        () => router.back(),
       );
     } catch (e) {
       setErro(mensagemDe(e));
