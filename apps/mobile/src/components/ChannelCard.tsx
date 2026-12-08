@@ -4,10 +4,13 @@ import { memo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { useAgoraPassando } from '../store/epg';
-import { useEhFavorito } from '../store/favoritos';
+import { useEhFavorito, useFavoritos } from '../store/favoritos';
 import { abrirMenuCanal } from '../store/menuCanal';
+import type { DadosItem } from './InfoItem';
+import { usePreviaAoPassar } from './PreviaFlutuante';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Channel } from '@telinha/core/types';
+import type { Programa } from '@telinha/core/sources/xmltv';
 import { LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
 
 type Props = {
@@ -17,6 +20,34 @@ type Props = {
   largura?: number;
 };
 
+const hora = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+/** O que o cartão de passar o mouse mostra de um canal: logo, programa de agora e o próximo. */
+function infoCanal(canal: Channel, favorito: boolean, assistir: () => void, atual?: Programa, proximo?: Programa): DadosItem {
+  const agora = Date.now();
+  const linhas = [
+    atual ? `Agora: ${atual.titulo}` : '',
+    proximo ? `Depois, às ${hora(proximo.inicio)}: ${proximo.titulo}` : '',
+  ].filter(Boolean);
+  return {
+    titulo: canal.nome,
+    imagem: canal.logo,
+    imagemContida: true,
+    detalhes: canal.categorias.slice(0, 3),
+    descricao: linhas.join('\n') || undefined,
+    progresso: atual ? Math.min(1, Math.max(0, (agora - atual.inicio) / (atual.fim - atual.inicio))) : undefined,
+    legendaProgresso: atual ? `${hora(atual.inicio)} – ${hora(atual.fim)}` : undefined,
+    acoes: [
+      { texto: 'Assistir', icone: 'play', destaque: true, acao: assistir },
+      {
+        texto: favorito ? 'Remover dos favoritos' : 'Favoritar',
+        icone: favorito ? 'star' : 'star-outline',
+        acao: () => useFavoritos.getState().alternar(canal.id),
+      },
+    ],
+  };
+}
+
 /**
  * Cartão dos carrosséis da Início, no mesmo formato dos pôsteres da Biblioteca:
  * capa em pé (2:3) com o logo, nome embaixo e o programa de agora.
@@ -24,13 +55,16 @@ type Props = {
 export const ChannelCard = memo(function ChannelCard({ canal, onPress, largura }: Props) {
   useTemaAtual();
   const favorito = useEhFavorito(canal.id);
-  const { atual } = useAgoraPassando(canal);
+  const { atual, proximo } = useAgoraPassando(canal);
   const [semLogo, setSemLogo] = useState(!canal.logo);
-  const abrirMenu = () => abrirMenuCanal(canal, () => onPress(canal));
+  const assistir = () => onPress(canal);
+  const abrirMenu = () => abrirMenuCanal(canal, assistir);
+  const previa = usePreviaAoPassar(() => infoCanal(canal, favorito, assistir, atual, proximo), assistir, abrirMenu);
 
   return (
     <Pressable
-      onPress={() => onPress(canal)}
+      {...previa}
+      onPress={assistir}
       onLongPress={abrirMenu}
       delayLongPress={350}
       style={({ pressed }) => [styles.cartao, largura ? { width: largura } : null, pressed && { opacity: 0.6 }]}

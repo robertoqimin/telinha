@@ -7,6 +7,7 @@ import { formatarDuracao, uriDoArquivo } from '../store/biblioteca';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Midia } from '@telinha/core/types';
 import { LARGURA_POSTER, LINHAS_NOME } from '../tamanhos';
+import { usePreviaAoPassar } from './PreviaFlutuante';
 
 type Props = {
   midia: Midia;
@@ -23,10 +24,25 @@ export const MidiaCard = memo(function MidiaCard({ midia, onPress, onLongPress, 
   useTemaAtual();
   const progresso = midia.duracao > 0 ? Math.min(1, midia.posicao / midia.duracao) : 0;
   const restante = midia.duracao > 0 && midia.posicao > 0 ? midia.duracao - midia.posicao : 0;
+  const abrir = () => onPress(midia);
+  const previa = usePreviaAoPassar(
+    () => ({
+      titulo: midia.nome,
+      imagem: midia.miniatura ? uriDoArquivo(midia.miniatura) : undefined,
+      imagemLarga: midia.miniatura ? uriDoArquivo(midia.miniatura) : undefined,
+      detalhes: [midia.tipo === 'audio' ? 'Áudio' : 'Vídeo', midia.duracao ? formatarDuracao(midia.duracao) : ''].filter(Boolean),
+      progresso: progresso || undefined,
+      legendaProgresso: restante ? `Faltam ${formatarDuracao(restante)}` : undefined,
+      acoes: [{ texto: restante ? 'Continuar' : 'Abrir', icone: 'play', destaque: true, acao: abrir }],
+    }),
+    abrir,
+    onLongPress ? () => onLongPress(midia) : undefined,
+  );
 
   return (
     <Pressable
-      onPress={() => onPress(midia)}
+      {...previa}
+      onPress={abrir}
       onLongPress={onLongPress ? () => onLongPress(midia) : undefined}
       delayLongPress={350}
       style={({ pressed }) => [

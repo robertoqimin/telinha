@@ -15,6 +15,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
 import { InfoCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
+import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
@@ -234,6 +235,7 @@ function Player({
     return () => clearTimeout(t);
   }, [controles, fixos, mexeuEm]);
   const visiveis = controles || fixos;
+  const mouse = useMouseNoPlayer(mostrarControles, visiveis);
 
   function alternarPlay() {
     mostrarControles();
@@ -327,7 +329,7 @@ function Player({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={styles.areaVideo}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). */}
