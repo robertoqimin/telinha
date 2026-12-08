@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, Text, View } from 'react-native';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { APARELHO } from '../textos';
 
 // Mensagens que avançam com o tempo, para a espera não parecer travada.
 const ETAPAS: { aposMs: number; texto: string }[] = [
   { aposMs: 0, texto: 'Carregando seus canais…' },
   { aposMs: 2500, texto: 'Baixando a lista de canais…' },
   { aposMs: 7000, texto: 'Quase lá, a internet está um pouco lenta…' },
-  { aposMs: 15000, texto: 'Ainda carregando. Confira se o celular está com internet.' },
+  { aposMs: 15000, texto: `Ainda carregando. Confira se o ${APARELHO} está com internet.` },
 ];
 
 /** Esqueleto da lista enquanto os canais carregam: nunca tela branca, sempre dizendo o que está acontecendo. */

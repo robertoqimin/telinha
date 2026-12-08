@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoSemImagem } from '../../components/AvisoSemImagem';
@@ -14,7 +15,7 @@ import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
 import { InfoCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
-import { useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
+import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
 import { useAgoraPassando } from '../../store/epg';
 import { useEhFavorito, useFavoritos } from '../../store/favoritos';
@@ -23,6 +24,8 @@ import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { escuro as cores, useTemaAtual } from '../../theme';
 import { Channel } from '@telinha/core/types';
+import { TROCAR } from '../../textos';
+import { useAtalhos } from '../../hooks/useAtalhos';
 
 /** Tempo até os controles sumirem enquanto o vídeo toca. */
 const TEMPO_CONTROLES_MS = 3500;
@@ -158,6 +161,7 @@ function Player({
 }: PlayerProps) {
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const telaCheia = useBotaoTelaCheia(paisagem);
   const favorito = useEhFavorito(canal.id);
   const { atual, proximo } = useAgoraPassando(canal);
   const nomesDasListas = usePlaylists((s) => s.playlists);
@@ -279,6 +283,23 @@ function Player({
   });
   const gestos = useSimultaneousGestures(paraEsquerda, paraDireita, paraCima, paraBaixo);
 
+  // Teclado (computador): espaço/K pausa, ← → trocam de canal, M som, F tela cheia,
+  // I informações, L lista de canais, Esc fecha o painel ou o player.
+  useAtalhos({
+    ' ': alternarPlay,
+    k: alternarPlay,
+    arrowleft: onAnterior,
+    arrowright: onProximo,
+    m: () => {
+      silenciar(player, !muted);
+      mostrarControles();
+    },
+    f: girar,
+    i: () => onPainel(painel === 'info' ? null : 'info'),
+    l: () => onPainel(painel === 'canais' ? null : 'canais'),
+    escape: () => (painel ? onPainel(null) : router.back()),
+  });
+
   // Toque longo no vídeo (ou o ícone de calendário): informações e programação do canal.
   const abrirProgramacao = () => onPainel('info');
 
@@ -348,7 +369,7 @@ function Player({
                       </Text>
                     ) : total > 1 ? (
                       <Text style={styles.subtitulo} numberOfLines={1}>
-                        {posicao + 1} de {total} · deslize ← → para trocar
+                        {posicao + 1} de {total} · {TROCAR}
                       </Text>
                     ) : null}
                   </View>
@@ -435,8 +456,8 @@ function Player({
                     }}
                   />
                   <Botao
-                    icone={paisagem ? 'contract' : 'expand'}
-                    rotulo={paisagem ? 'Voltar para retrato' : 'Tela cheia deitada'}
+                    icone={telaCheia.icone}
+                    rotulo={telaCheia.rotulo}
                     onPress={girar}
                   />
                 </View>

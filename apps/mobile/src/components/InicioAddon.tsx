@@ -9,6 +9,7 @@ import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { CartaoContinuar } from './CartaoContinuar';
 import { EmptyState } from './EmptyState';
 import { PosterStremio } from './PosterStremio';
+import { SEGURAR } from '../textos';
 
 const LARGURA = 116;
 
@@ -93,7 +94,7 @@ export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
         />
       ) : null}
 
-      <Text style={styles.rodape}>{st.nomeDoAddon(addon)} · toque e segure o chip acima para renomear ou remover</Text>
+      <Text style={styles.rodape}>{st.nomeDoAddon(addon)} · {SEGURAR} o chip acima para renomear ou remover</Text>
     </ScrollView>
   );
 }

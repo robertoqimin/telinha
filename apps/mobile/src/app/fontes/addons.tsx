@@ -10,6 +10,7 @@ import { PedirNome } from '../../components/PedirNome';
 import { AddonStremio, nomeDoAddon } from '@telinha/core/sources/stremio';
 import { useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
+import { TOQUE } from '../../textos';
 
 function recursosDe(a: AddonStremio) {
   const nomes = (a.manifesto.resources ?? []).map((r) => (typeof r === 'string' ? r : r.name));
@@ -87,7 +88,7 @@ export default function AddonsStremio() {
         contentContainerStyle={[styles.container, !addons.length && { flex: 1 }]}
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizar} tintColor={cores.textoSecundario} />}
         ListHeaderComponent={
-          addons.length ? <Text style={styles.ajuda}>Toque num add-on para abrir, renomear ou remover. Puxe para atualizar os catálogos.</Text> : undefined
+          addons.length ? <Text style={styles.ajuda}>{TOQUE} num add-on para abrir, renomear ou remover. Puxe para atualizar os catálogos.</Text> : undefined
         }
         ListEmptyComponent={
           <EmptyState

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { Continuar, legendaDe, progressoDe, useContinuar } from '../store/continuar';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { mostrarInfoItem } from './InfoItem';

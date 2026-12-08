@@ -6,7 +6,8 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, LayoutAnimation, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, LayoutAnimation, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
@@ -18,6 +19,9 @@ import { escuro as cores, useTemaAtual } from '../theme';
 import { AvisoSemImagem } from './AvisoSemImagem';
 import { EmptyState } from './EmptyState';
 import { InfoVideo, ItemFila, OpcaoLegenda, PainelInfo, PainelLegendas, PainelLista } from './PaineisPlayer';
+import { APARELHO, TROCAR_VIDEO } from '../textos';
+import { useAtalhos } from '../hooks/useAtalhos';
+import { useBotaoTelaCheia } from '../hooks/useRotacaoDoPlayer';
 
 export type { InfoVideo, ItemFila } from './PaineisPlayer';
 
@@ -108,6 +112,7 @@ export function ReprodutorVideo({
   const tema = useTemaAtual();
   const { width, height } = useWindowDimensions();
   const paisagem = width > height;
+  const telaCheia = useBotaoTelaCheia(paisagem);
 
   // Callbacks mais recentes, sem recriar os listeners do player.
   const aoMudar = useRef(onPosicao);
@@ -214,7 +219,7 @@ export function ReprodutorVideo({
     const nova: FonteLegenda = {
       id: `arquivo-${Date.now()}`,
       rotulo: a.name.replace(/\.(srt|vtt|txt)$/i, ''),
-      origem: 'Arquivo do celular',
+      origem: `Arquivo do ${APARELHO}`,
       carregar: async () => legendaDosBytes(await lerBytes(a.uri)),
     };
     setArquivos((l) => [...l, nova]);
@@ -382,6 +387,25 @@ export function ReprodutorVideo({
   });
   const gestos = useSimultaneousGestures(paraEsquerda, paraDireita, paraCima, paraBaixo);
 
+  // Teclado (computador): espaço/K pausa, ← → 10 s, N/P próximo e anterior, M som, F tela cheia,
+  // I informações, L lista, Esc fecha o painel ou o player.
+  useAtalhos({
+    ' ': alternar,
+    k: alternar,
+    arrowleft: () => pular(-PULO_S),
+    arrowright: () => pular(PULO_S),
+    n: () => irParaItem(proximo),
+    p: () => irParaItem(anterior),
+    m: () => {
+      silenciar(player, !muted);
+      mostrarControles();
+    },
+    ...(audio ? {} : { f: onGirar }),
+    ...(info ? { i: () => setPainel(painel === 'info' ? null : 'info') } : {}),
+    ...(fila ? { l: () => setPainel(painel === 'lista' ? null : 'lista') } : {}),
+    escape: () => (painel ? setPainel(null) : router.back()),
+  });
+
   const [larguraBarra, setLarguraBarra] = useState(0);
   const progresso = duracao > 0 ? Math.min(1, atual / duracao) : 0;
 
@@ -482,7 +506,7 @@ export function ReprodutorVideo({
                     <Text style={styles.subtitulo} numberOfLines={1}>{subtitulo}</Text>
                   ) : fila && fila.itens.length > 1 ? (
                     <Text style={styles.subtitulo} numberOfLines={1}>
-                      {indice + 1} de {fila.itens.length} · deslize ← → para trocar
+                      {indice + 1} de {fila.itens.length} · {TROCAR_VIDEO}
                     </Text>
                   ) : null}
                 </View>
@@ -570,8 +594,8 @@ export function ReprodutorVideo({
                   />
                   {!audio ? (
                     <Botao
-                      icone={paisagem ? 'contract' : 'expand'}
-                      rotulo={paisagem ? 'Voltar para retrato' : 'Tela cheia deitada'}
+                      icone={telaCheia.icone}
+                      rotulo={telaCheia.rotulo}
                       onPress={() => {
                         mostrarControles();
                         onGirar();

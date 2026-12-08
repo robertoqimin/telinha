@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressionavel as Pressable } from './Pressionavel';
 import { formatarDuracao, uriDoArquivo } from '../store/biblioteca';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Midia } from '@telinha/core/types';

@@ -11,6 +11,7 @@ import { Continuar } from '../store/continuar';
 import { CartaoContinuar } from './CartaoContinuar';
 import { EmptyState } from './EmptyState';
 import { PosterJellyfin } from './PosterJellyfin';
+import { SEGURAR } from '../textos';
 
 const POR_CARROSSEL = 16;
 
@@ -115,7 +116,7 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
       )}
 
       <Text style={styles.rodape}>
-        {servidor.nome} · {servidor.usuario} · toque e segure o nome do servidor acima para renomear ou sair
+        {servidor.nome} · {servidor.usuario} · {SEGURAR} o nome do servidor acima para renomear ou sair
       </Text>
     </ScrollView>
   );

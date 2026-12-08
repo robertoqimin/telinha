@@ -13,6 +13,7 @@ import * as jf from '@telinha/core/sources/jellyfin';
 import { useContinuar } from '../../store/continuar';
 import { useFontes, useServidor } from '../../store/fontes';
 import { useTemaAtual } from '../../theme';
+import { APARELHO } from '../../textos';
 
 /** De quanto em quanto tempo o servidor fica sabendo da posição. */
 const INFORMAR_A_CADA_S = 10;
@@ -181,7 +182,7 @@ function Sessao({
         duracaoInicial={jf.ticksParaSegundos(item.RunTimeTicks)}
         onPosicao={onPosicao}
         onCarregou={onCarregou}
-        mensagemErro="Não consegui tocar esse vídeo. Confira se o servidor está ligado e se ele permite converter vídeos para este celular."
+        mensagemErro={`Não consegui tocar esse vídeo. Confira se o servidor está ligado e se ele permite converter vídeos para este ${APARELHO}.`}
         onGirar={onGirar}
         info={{ titulo: item.Name, subtitulo: episodio ? [item.SeriesName, jf.rotuloEpisodio(item)].filter(Boolean).join(' · ') : undefined, descricao: item.Overview, imagem: jf.poster(servidor, item, 300), detalhes }}
         fila={fila.length > 1 ? { titulo: 'Episódios', itens: fila, atualId: item.Id, onEscolher: (id) => router.setParams({ id }) } : undefined}

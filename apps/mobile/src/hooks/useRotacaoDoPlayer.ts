@@ -90,3 +90,10 @@ export function useRotacaoDoPlayer(paisagem: boolean) {
     });
   }, [paisagem, pararSensor]);
 }
+
+/** Ícone e rótulo do botão de tela cheia: no celular, segue a posição da tela. */
+export function useBotaoTelaCheia(paisagem: boolean) {
+  return paisagem
+    ? ({ icone: 'contract', rotulo: 'Voltar para retrato' } as const)
+    : ({ icone: 'expand', rotulo: 'Tela cheia deitada' } as const);
+}

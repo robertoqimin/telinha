@@ -4,6 +4,7 @@ import { Midia } from '@telinha/core/types';
 import { useHistorico } from './historico';
 import * as armazem from './armazemBiblioteca';
 import { gravar, ler } from './persistido';
+import { APARELHO } from '../textos';
 
 export { uriDoArquivo } from './armazemBiblioteca';
 
@@ -14,7 +15,7 @@ const AUDIO = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac'];
 /** O iPhone não toca MKV, WebM nem OGG nativamente. */
 const NAO_TOCA_NO_IPHONE = ['mkv', 'webm', 'ogg', 'opus'];
 
-export const MENSAGEM_FORMATO = 'Esse formato não é suportado neste celular.';
+export const MENSAGEM_FORMATO = `Esse formato não é suportado neste ${APARELHO}.`;
 
 export function formatoSuportado(extensao: string) {
   return !(Platform.OS === 'ios' && NAO_TOCA_NO_IPHONE.includes(extensao));

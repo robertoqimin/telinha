@@ -6,6 +6,7 @@ import { ErroAmigavel } from '@telinha/core/sources/erro';
 import { entregarJson } from './arquivoLocal';
 import { apagarCanais, gravarCanais, lerCanais } from './store/arquivoCanais';
 import { type Channel } from '@telinha/core/types';
+import { APARELHO } from './textos';
 
 const APP = 'telinha';
 const VERSAO = 1;
@@ -89,7 +90,7 @@ export async function exportarBackup() {
   // Só o backup mais novo fica no cache (os antigos têm favoritos e histórico, não precisam ficar por aí).
   const nome = `telinha-backup-${dia}.json`;
   if (!(await entregarJson('telinha-backup-', nome, JSON.stringify(backup), 'Salvar backup do Telinha'))) {
-    throw new ErroBackup('Este celular não deixa compartilhar arquivos.');
+    throw new ErroBackup(`Este ${APARELHO} não deixa compartilhar arquivos.`);
   }
   return backup;
 }

@@ -6,6 +6,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, V
 import { nomeDoIdioma } from '@telinha/core/sources/legendas';
 import { TamanhoLegenda } from '../store/preferenciasPlayer';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
+import { APARELHO } from '../textos';
 
 export type ItemFila = { id: string; titulo: string; detalhe?: string; imagem?: string; progresso?: number };
 export type InfoVideo = { titulo: string; subtitulo?: string; descricao?: string; imagem?: string; detalhes?: string[] };
@@ -170,7 +171,7 @@ export function PainelLegendas({
         ))}
         <Pressable onPress={onArquivo} style={({ pressed }) => [styles.opcao, pressed && { opacity: 0.6 }]} accessibilityRole="button">
           <Ionicons name="folder-open-outline" size={20} color={cores.destaque} />
-          <Text style={[styles.nome, { color: cores.destaque }]}>Abrir arquivo do celular (.srt, .vtt)</Text>
+          <Text style={[styles.nome, { color: cores.destaque }]}>Abrir arquivo do {APARELHO} (.srt, .vtt)</Text>
         </Pressable>
 
         {mostrarAjustes ? (

@@ -23,6 +23,7 @@ import { TamanhoLegenda, usePreferenciasPlayer } from '../../store/preferenciasP
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
 import { cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
+import { APARELHO, TOQUE } from '../../textos';
 
 /** Salva listas, favoritos, histórico, fontes e preferências num .json e abre o compartilhar. */
 async function exportar() {
@@ -84,7 +85,7 @@ async function restaurar() {
         acao: () =>
           perguntar({
             titulo: 'Substituir pelo backup?',
-            mensagem: 'Listas, favoritos, histórico e fontes deste celular serão trocados pelos do backup. Os vídeos do celular não mudam.',
+            mensagem: `Listas, favoritos, histórico e fontes deste ${APARELHO} serão trocados pelos do backup. Os vídeos do ${APARELHO} não mudam.`,
             confirmar: 'Substituir',
             perigo: true,
             acao: () => aplicar('substituir'),
@@ -120,7 +121,7 @@ function escolherOQueAdicionar() {
 }
 
 const OPCOES_TEMA: { id: PreferenciaTema; rotulo: string; icone: 'phone-portrait' | 'sunny' | 'moon' }[] = [
-  { id: 'sistema', rotulo: 'Igual ao celular', icone: 'phone-portrait' },
+  { id: 'sistema', rotulo: `Igual ao ${APARELHO}`, icone: 'phone-portrait' },
   { id: 'claro', rotulo: 'Claro', icone: 'sunny' },
   { id: 'escuro', rotulo: 'Escuro', icone: 'moon' },
 ];
@@ -143,7 +144,7 @@ const marcador = (marcado: boolean) => (marcado ? ('checkmark-circle' as const) 
 
 function escolherTema(atual: PreferenciaTema) {
   const descricoes: Record<PreferenciaTema, string> = {
-    sistema: 'Muda junto com o claro/escuro do celular.',
+    sistema: `Muda junto com o claro/escuro do ${APARELHO}.`,
     claro: 'Fundo claro, sempre.',
     escuro: 'Fundo escuro, sempre. O player é sempre escuro.',
   };
@@ -345,7 +346,7 @@ export default function Ajustes() {
             titulo="Atualizar programação"
             detalhe={epgCarregando ? 'baixando…' : epgErro ? 'não baixou' : tempoRelativo(epgAtualizadoEm || undefined)}
             onPress={epgCarregando ? undefined : () => useEpg.getState().atualizar({ forcar: true })}
-            aviso={epgErro && !epgCarregando ? 'Confira a internet e toque para tentar de novo. O guia vem de um site gratuito que às vezes fica fora do ar.' : undefined}
+            aviso={epgErro && !epgCarregando ? `Confira a internet e ${TOQUE.toLowerCase()} para tentar de novo. O guia vem de um site gratuito que às vezes fica fora do ar.` : undefined}
           />
         ) : null}
       </Secao>
@@ -365,7 +366,7 @@ export default function Ajustes() {
         />
       </Secao>
 
-      <Secao titulo="Arquivos no celular">
+      <Secao titulo={`Arquivos no ${APARELHO}`}>
         <Linha
           icone="folder"
           titulo="Vídeos e áudios importados"
@@ -373,13 +374,13 @@ export default function Ajustes() {
         />
         <Linha
           icone="trash"
-          titulo="Apagar os arquivos do celular"
+          titulo={`Apagar os arquivos do ${APARELHO}`}
           perigo
           onPress={
             totalMidias
               ? () =>
                   perguntar({
-                    titulo: 'Apagar os arquivos do celular?',
+                    titulo: `Apagar os arquivos do ${APARELHO}?`,
                     mensagem: `Os ${totalMidias} vídeos e áudios importados (${formatarTamanho(espaco)}) serão apagados. Servidores e add-ons não mudam. Não dá para desfazer.`,
                     confirmar: 'Apagar',
                     perigo: true,
