@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Chip, Chips } from '../../components/Chips';
@@ -20,6 +20,7 @@ import { Midia } from '@telinha/core/types';
 import { APARELHO, SEGURAR, TOQUE, ICONE_APARELHO_CONTORNO } from '../../textos';
 import { useLarguraDoConteudo } from '../../hooks/useLarguraDoConteudo';
 import { adicionarNaBiblioteca } from '../../adicionar';
+import { useBusca } from '../../store/busca';
 
 type Renomeando = { tipo: 'servidor' | 'addon'; id: string; nome: string };
 
@@ -91,6 +92,10 @@ export default function Biblioteca() {
   }
 
   const selecionado = servidor?.id ?? addon?.id ?? FONTE_LOCAL;
+  // Cada fonte busca de um jeito: trocar de fonte começa sem busca.
+  useEffect(() => {
+    useBusca.getState().definir('biblioteca', '');
+  }, [selecionado]);
 
   return (
     <View style={{ flex: 1 }}>

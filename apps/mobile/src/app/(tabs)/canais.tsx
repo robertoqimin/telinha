@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
+import { ChannelCard } from '../../components/ChannelCard';
 import { ChannelRow } from '../../components/ChannelRow';
 import { EmptyState } from '../../components/EmptyState';
 import { GroupChips } from '../../components/GroupChips';
@@ -15,8 +16,26 @@ import { usePlaylists } from '../../store/playlists';
 import { statusDe, useStatus } from '../../store/status';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel } from '@telinha/core/types';
+import { useLarguraDoConteudo } from '../../hooks/useLarguraDoConteudo';
+import { LARGURA_POSTER, temBarraSuperior } from '../../tamanhos';
+import { useBusca, useCampoDeBusca } from '../../store/busca';
 
-type Linha = { tipo: 'cabecalho'; nome: string; total: number } | { tipo: 'canal'; canal: Channel };
+type Linha =
+  | { tipo: 'cabecalho'; nome: string; total: number }
+  | { tipo: 'canal'; canal: Channel }
+  /** No computador: uma fileira da grade de cartões. */
+  | { tipo: 'fileira'; canais: Channel[] };
+
+/** Espaço entre os cartões da grade (computador). */
+const ESPACO = 12;
+
+/** Quebra os canais em fileiras de `colunas` cartões (ou uma linha por canal, no celular). */
+function emLinhas(canais: Channel[], colunas: number): Linha[] {
+  if (colunas <= 1) return canais.map((c) => ({ tipo: 'canal', canal: c }));
+  const linhas: Linha[] = [];
+  for (let i = 0; i < canais.length; i += colunas) linhas.push({ tipo: 'fileira', canais: canais.slice(i, i + colunas) });
+  return linhas;
+}
 
 export default function Canais() {
   useTemaAtual();
@@ -33,7 +52,9 @@ export default function Canais() {
   const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
   const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
 
-  const [busca, setBusca] = useState('');
+  // Busca da aba: no computador o campo fica na barra superior (store/busca).
+  const busca = useBusca((s) => s.textos.canais ?? '');
+  const setBusca = useCallback((texto: string) => useBusca.getState().definir('canais', texto), []);
   const [categoria, setCategoria] = useState<string | null>(null);
   // "Ver tudo" de uma faixa da Início abre esta aba já filtrada pela categoria.
   // "pedido" muda a cada toque, então a mesma categoria é aplicada de novo se a pessoa trocou o chip no meio.
@@ -43,8 +64,11 @@ export default function Canais() {
   if (marca && marca !== pedidaAplicada) {
     setPedidaAplicada(marca);
     setCategoria(categoriaPedida ?? null);
-    setBusca('');
   }
+  // Vindo do "Ver tudo", começa sem busca (o store é de outro componente: limpa depois de renderizar).
+  useEffect(() => {
+    if (marca) useBusca.getState().definir('canais', '');
+  }, [marca]);
   const [listaId, setListaId] = useState<string | null>(null);
 
   const ativas = useMemo(() => playlists.filter((p) => p.ativa), [playlists]);
@@ -53,6 +77,7 @@ export default function Canais() {
 
   const visiveis = useCanaisVisiveis(listaValida);
   const categorias = useCategorias(visiveis);
+  const { noTopo: buscaNoTopo } = useCampoDeBusca('canais', `Buscar entre ${visiveis.length} canais`);
   const foraDoAr = useMemo(() => todos.filter((c) => registros[c.id]?.s === 'fora-do-ar').length, [todos, registros]);
 
   const filtrados = useMemo(() => {
@@ -64,8 +89,14 @@ export default function Canais() {
 
   // Em "Todos" e sem busca, a lista vem separada por categoria (na ordem dos chips), com cabeçalho fixo no topo.
   const agrupar = !categoria && !busca.trim();
+  // No computador (janela larga) os canais viram uma grade de cartões, como as faixas da Início.
+  const larguraTela = useLarguraDoConteudo();
+  const colunas = temBarraSuperior(larguraTela)
+    ? Math.max(2, Math.floor((larguraTela - 32 + ESPACO) / (LARGURA_POSTER + ESPACO)))
+    : 1;
+  const larguraCartao = Math.floor((larguraTela - 32 - ESPACO * (colunas - 1)) / colunas);
   const linhas = useMemo<Linha[]>(() => {
-    if (!agrupar) return filtrados.map((c) => ({ tipo: 'canal', canal: c }));
+    if (!agrupar) return emLinhas(filtrados, colunas);
     const porCategoria = new Map<string, Channel[]>();
     for (const c of filtrados) {
       const cat = c.categorias[0] ?? 'Outros';
@@ -74,12 +105,15 @@ export default function Canais() {
     const ordem = [...categorias.map((c) => c.nome).filter((n) => porCategoria.has(n)), ...[...porCategoria.keys()].filter((n) => !categorias.some((c) => c.nome === n))];
     return ordem.flatMap((nome): Linha[] => [
       { tipo: 'cabecalho', nome, total: porCategoria.get(nome)!.length },
-      ...porCategoria.get(nome)!.map((c): Linha => ({ tipo: 'canal', canal: c })),
+      ...emLinhas(porCategoria.get(nome)!, colunas),
     ]);
-  }, [agrupar, filtrados, categorias]);
+  }, [agrupar, filtrados, categorias, colunas]);
   const cabecalhos = useMemo(() => linhas.flatMap((l, i) => (l.tipo === 'cabecalho' ? [i] : [])), [linhas]);
   // A fila do player segue a ordem que aparece na tela.
-  const fila = useMemo(() => linhas.flatMap((l) => (l.tipo === 'canal' ? [l.canal] : [])), [linhas]);
+  const fila = useMemo(
+    () => linhas.flatMap((l) => (l.tipo === 'canal' ? [l.canal] : l.tipo === 'fileira' ? l.canais : [])),
+    [linhas],
+  );
   const abrir = useCallback((canal: Channel) => abrirCanal(canal, fila), [fila]);
   const variasListas = ativas.length > 1;
 
@@ -98,23 +132,25 @@ export default function Canais() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.busca}>
-        <Ionicons name="search" size={18} color={cores.textoSecundario} />
-        <TextInput
-          value={busca}
-          onChangeText={setBusca}
-          placeholder={`Buscar entre ${visiveis.length} canais`}
-          placeholderTextColor={cores.textoSecundario}
-          style={styles.input}
-          autoCorrect={false}
-          returnKeyType="search"
-        />
-        {busca ? (
-          <Pressable onPress={() => setBusca('')} hitSlop={10} accessibilityLabel="Limpar busca">
-            <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
-          </Pressable>
-        ) : null}
-      </View>
+      {buscaNoTopo ? null : (
+        <View style={styles.busca}>
+          <Ionicons name="search" size={18} color={cores.textoSecundario} />
+          <TextInput
+            value={busca}
+            onChangeText={setBusca}
+            placeholder={`Buscar entre ${visiveis.length} canais`}
+            placeholderTextColor={cores.textoSecundario}
+            style={styles.input}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          {busca ? (
+            <Pressable onPress={() => setBusca('')} hitSlop={10} accessibilityLabel="Limpar busca">
+              <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
+            </Pressable>
+          ) : null}
+        </View>
+      )}
 
       {variasListas && (
         <GroupChips
@@ -146,15 +182,22 @@ export default function Canais() {
 
       <FlashList
         data={linhas}
-        keyExtractor={(l) => (l.tipo === 'canal' ? l.canal.id : `cabecalho/${l.nome}`)}
+        keyExtractor={(l) => (l.tipo === 'canal' ? l.canal.id : l.tipo === 'fileira' ? `fileira/${l.canais[0].id}` : `cabecalho/${l.nome}`)}
         getItemType={(l) => l.tipo}
         stickyHeaderIndices={cabecalhos}
         extraData={registros}
         renderItem={({ item: l }) =>
           l.tipo === 'cabecalho' ? (
-            <View style={styles.cabecalho}>
-              <Text style={styles.cabecalhoTexto}>{l.nome}</Text>
+            <View style={[styles.cabecalho, colunas > 1 && styles.cabecalhoGrade]}>
+              {colunas > 1 ? <View style={styles.marca} /> : null}
+              <Text style={[styles.cabecalhoTexto, colunas > 1 && styles.cabecalhoTextoGrade]}>{l.nome}</Text>
               <Text style={styles.contagem}>{l.total}</Text>
+            </View>
+          ) : l.tipo === 'fileira' ? (
+            <View style={styles.fileira}>
+              {l.canais.map((c) => (
+                <ChannelCard key={c.id} canal={c} onPress={abrir} largura={larguraCartao} />
+              ))}
             </View>
           ) : (
             <View style={styles.item}>
@@ -218,6 +261,7 @@ const styles = criarEstilos((cores) => ({
   contagem: { color: cores.textoSecundario, fontSize: 12 },
   link: { color: cores.destaque, fontSize: 12, fontWeight: '600' },
   item: { paddingHorizontal: 16, paddingVertical: 4 },
+  fileira: { flexDirection: 'row', gap: ESPACO, paddingHorizontal: 16, paddingVertical: 8 },
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -228,4 +272,8 @@ const styles = criarEstilos((cores) => ({
     backgroundColor: cores.fundo,
   },
   cabecalhoTexto: { color: cores.texto, fontSize: 15, fontWeight: '700' },
+  // Na grade (computador), no mesmo estilo dos títulos das faixas da Início.
+  cabecalhoGrade: { alignItems: 'center', gap: 10, paddingTop: 16, paddingBottom: 4 },
+  marca: { width: 4, height: 22, borderRadius: 2, backgroundColor: cores.destaque },
+  cabecalhoTextoGrade: { fontSize: 22, fontWeight: '800' },
 }));

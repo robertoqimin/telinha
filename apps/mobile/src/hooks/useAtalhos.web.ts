@@ -21,6 +21,8 @@ export function useAtalhos(atalhos: Atalhos) {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const alvo = e.target as HTMLElement | null;
       if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      // Com um menu ou aviso aberto por cima (Modal), as teclas são dele: o Esc fecha o menu, não o player.
+      if (document.querySelector('[aria-modal="true"]')) return;
       const tecla = e.key.toLowerCase();
       // Em tela cheia o Esc é do navegador (sai da tela cheia); não fecha o player junto.
       if (tecla === 'escape' && document.fullscreenElement) return;

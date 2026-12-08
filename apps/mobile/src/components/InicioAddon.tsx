@@ -12,6 +12,7 @@ import { PosterStremio } from './PosterStremio';
 import { SEGURAR } from '../textos';
 import { LARGURA_POSTER as LARGURA } from '../tamanhos';
 import { Faixa } from './Faixa';
+import { useCampoDeBusca } from '../store/busca';
 
 
 const nomeDoTipo: Record<string, string> = { movie: 'Filmes', series: 'Séries', channel: 'Canais', tv: 'TV' };
@@ -25,12 +26,12 @@ function tituloDoCatalogo(c: st.Catalogo) {
 export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
   useTemaAtual();
   const [rodada, setRodada] = useState(0);
-  const [texto, setTexto] = useState('');
   const [busca, setBusca] = useState('');
   const todosContinuar = useContinuar((s) => s.itens);
   const continuar = useMemo(() => todosContinuar.filter((c) => c.fonteId === addon.id), [todosContinuar, addon.id]);
   const vitrine = st.catalogosDeVitrine(addon);
   const deBusca = st.catalogosDeBusca(addon);
+  const { noTopo, texto, setTexto } = useCampoDeBusca('biblioteca', deBusca.length ? `Buscar em ${st.nomeDoAddon(addon)}` : undefined);
   const abrir = useCallback((m: st.MetaPrevia) => abrirMetaStremio(addon.id, m), [addon.id]);
 
   // Busca espera a pessoa parar de digitar.
@@ -47,7 +48,7 @@ export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRodada((r) => r + 1)} tintColor={cores.textoSecundario} />}
     >
-      {deBusca.length ? (
+      {deBusca.length && !noTopo ? (
         <View style={styles.busca}>
           <Ionicons name="search" size={18} color={cores.textoSecundario} />
           <TextInput

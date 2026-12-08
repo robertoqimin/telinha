@@ -15,6 +15,7 @@ import { SEGURAR } from '../textos';
 import { LARGURA_POSTER } from '../tamanhos';
 import { useLarguraDoConteudo } from '../hooks/useLarguraDoConteudo';
 import { Faixa } from './Faixa';
+import { useCampoDeBusca } from '../store/busca';
 
 const POR_CARROSSEL = 16;
 
@@ -25,7 +26,7 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
   // Muda ao puxar para atualizar: cada faixa recarrega junto.
   const [rodada, setRodada] = useState(0);
   // Busca no servidor todo; espera a pessoa parar de digitar.
-  const [texto, setTexto] = useState('');
+  const { noTopo, texto, setTexto } = useCampoDeBusca('biblioteca', `Buscar em ${servidor.nome}`);
   const [busca, setBusca] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setBusca(texto.trim()), 400);
@@ -76,20 +77,22 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizar} tintColor={cores.textoSecundario} />}
     >
-      <View style={styles.busca}>
-        <Ionicons name="search" size={18} color={cores.textoSecundario} />
-        <TextInput
-          value={texto}
-          onChangeText={setTexto}
-          placeholder={`Buscar em ${servidor.nome}`}
-          placeholderTextColor={cores.textoSecundario}
-          style={styles.buscaTexto}
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          onSubmitEditing={() => setBusca(texto.trim())}
-        />
-      </View>
+      {noTopo ? null : (
+        <View style={styles.busca}>
+          <Ionicons name="search" size={18} color={cores.textoSecundario} />
+          <TextInput
+            value={texto}
+            onChangeText={setTexto}
+            placeholder={`Buscar em ${servidor.nome}`}
+            placeholderTextColor={cores.textoSecundario}
+            style={styles.buscaTexto}
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            onSubmitEditing={() => setBusca(texto.trim())}
+          />
+        </View>
+      )}
 
       {busca ? (
         <ResultadosServidor servidor={servidor} deviceId={deviceId} termo={busca} onAbrir={abrir} />
