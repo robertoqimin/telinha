@@ -12,7 +12,7 @@ import { AcaoItem, DadosItem } from './InfoItem';
 /** Tempo com o mouse parado no pôster até o cartão abrir. */
 const ESPERA_MS = 550;
 /** Folga para o mouse sair do pôster e entrar no cartão (que fica por cima) sem ele fechar. */
-const FOLGA_MS = 150;
+const FOLGA_MS = 80;
 const LARGURA = 340;
 const MARGEM = 12;
 /** Altura da barra superior: o cartão não passa por baixo dela. */
@@ -20,6 +20,9 @@ const TOPO = 72;
 
 type Retangulo = { x: number; y: number; largura: number; altura: number };
 type Previa = { dados: DadosItem; abrir: () => void; alvo: Retangulo };
+
+/** O pôster dono do cartão aberto: só ele segura o cartão quando o mouse volta para ele. */
+let dono: unknown = null;
 
 const usePrevia = create<{ previa?: Previa }>(() => ({}));
 let fechamento: ReturnType<typeof setTimeout> | undefined;
@@ -32,6 +35,7 @@ let sobreOCartao = false;
 function fecharPrevia() {
   clearTimeout(fechamento);
   sobreOCartao = false;
+  dono = null;
   if (usePrevia.getState().previa) usePrevia.setState({ previa: undefined });
 }
 function fecharDaquiAPouco() {
@@ -78,12 +82,16 @@ export function usePreviaAoPassar(obterDados: () => DadosItem, abrir: () => void
   return {
     ref,
     onHoverIn: () => {
-      clearTimeout(fechamento);
+      // Voltar ao próprio pôster mantém o cartão; entrar em outro pôster deixa o cartão fechar logo.
+      if (dono === elemento.current) clearTimeout(fechamento);
       clearTimeout(espera.current);
       espera.current = setTimeout(() => {
         const el = elemento.current;
         if (!el?.isConnected) return;
         const r = el.getBoundingClientRect();
+        clearTimeout(fechamento);
+        sobreOCartao = false;
+        dono = el;
         usePrevia.setState({
           previa: {
             dados: atuais.current.obterDados(),

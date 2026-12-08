@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ComponentProps } from 'react';
+import { ComponentProps, useEffect } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
 import * as st from '@telinha/core/sources/stremio';
@@ -31,7 +31,7 @@ const AVISOS: Partial<Record<st.ComoTocar, string>> = {
 let ultimaAbertura = 0;
 
 /** Toca um link no player do app (ou abre fora, se for YouTube ou site). */
-function usar(s: st.StreamDoAddon, contexto: Contexto, meta?: st.Meta) {
+export function usarLink(s: st.StreamDoAddon, contexto: Contexto, meta?: st.Meta) {
   const como = st.comoTocar(s);
   if (como === 'player' && s.url) {
     if (Date.now() - ultimaAbertura < 1000) return;
@@ -47,8 +47,17 @@ function usar(s: st.StreamDoAddon, contexto: Contexto, meta?: st.Meta) {
   }
 }
 
+type Props = {
+  tipo: string;
+  videoId: string;
+  contexto: Contexto;
+  meta?: st.Meta;
+  /** Avisa os links achados (ex.: o botão "Assistir" da página do filme toca o primeiro). */
+  aoCarregar?: (links: st.StreamDoAddon[]) => void;
+};
+
 /** Links de vídeo de todos os add-ons para um filme ou episódio. */
-export function ListaLinks({ tipo, videoId, contexto, meta }: { tipo: string; videoId: string; contexto: Contexto; meta?: st.Meta }) {
+export function ListaLinks({ tipo, videoId, contexto, meta, aoCarregar }: Props) {
   useTemaAtual();
   const addons = useFontes((s) => s.addons);
   const salvo = useProgressoStremio((s) => s.itens[videoId]);
@@ -57,6 +66,11 @@ export function ListaLinks({ tipo, videoId, contexto, meta }: { tipo: string; vi
     temQuemAtenda ? () => st.streams(addons, tipo, videoId).then(st.ordenarStreams) : null,
     [addons, tipo, videoId],
   );
+  useEffect(() => {
+    if (dados) aoCarregar?.(dados);
+    // Sem add-on de links ou com erro: nada para tocar (o botão "Assistir" deixa de esperar).
+    else if (!temQuemAtenda || erro) aoCarregar?.([]);
+  }, [dados, aoCarregar, temQuemAtenda, erro]);
 
   if (!temQuemAtenda) {
     return (
@@ -93,7 +107,7 @@ export function ListaLinks({ tipo, videoId, contexto, meta }: { tipo: string; vi
         return (
           <Pressable
             key={`${s.addonId}-${i}`}
-            onPress={() => usar(s, contexto, meta)}
+            onPress={() => usarLink(s, contexto, meta)}
             style={({ pressed }) => [styles.link, inativo && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
             accessibilityRole="button"
             accessibilityLabel={[nome, detalhe, s.addonNome, aviso].filter(Boolean).join(', ')}
