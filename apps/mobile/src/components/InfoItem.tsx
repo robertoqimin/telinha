@@ -36,6 +36,8 @@ export type DadosItem = {
   /** De onde veio (servidor ou add-on). */
   fonte?: string;
   acoes: AcaoItem[];
+  /** Abre a página do título (o cartão de passar o mouse deixa o título clicável). */
+  abrirPagina?: () => void;
 };
 
 const usePainel = create<{ dados?: DadosItem }>(() => ({}));

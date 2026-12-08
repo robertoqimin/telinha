@@ -74,6 +74,12 @@ export function abrirLinksStremio(params: {
  * Continua de onde parou. Jellyfin toca direto; add-on procura de novo o mesmo link
  * (os links costumam expirar) e, sem ele, abre a lista de links do episódio.
  */
+/** Página da série (episódios) ou do filme de um item de "Continuar", em vez de tocar direto. */
+export function abrirPaginaDoContinuar(c: Continuar) {
+  if (c.fonte === 'jellyfin') router.push({ pathname: '/jellyfin/item', params: { servidor: c.fonteId, id: c.metaId } });
+  else abrirMetaStremio(c.fonteId, { id: c.metaId, type: c.tipo === 'serie' ? 'series' : 'movie' });
+}
+
 export async function continuarAssistindo(c: Continuar) {
   if (c.fonte === 'jellyfin') {
     assistirJellyfin(c.fonteId, c.videoId);

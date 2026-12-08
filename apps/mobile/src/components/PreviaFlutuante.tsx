@@ -205,7 +205,22 @@ function Cartao({ previa }: { previa: Previa }) {
       <View style={styles.corpo}>
         <View style={{ gap: 2 }}>
           {dados.sobretitulo ? <Text style={styles.sobretitulo} numberOfLines={1}>{dados.sobretitulo}</Text> : null}
-          <Text style={styles.titulo} numberOfLines={2}>{dados.titulo}</Text>
+          {/* O título leva à página do item (episódios, detalhes); o play continua tocando direto. */}
+          <Pressable
+            onPress={() => executar(dados.abrirPagina ?? abrir)}
+            accessibilityRole="link"
+            accessibilityLabel={`Página de ${dados.titulo}`}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {(estado) => (
+              <Text
+                style={[styles.titulo, 'hovered' in estado && estado.hovered && { textDecorationLine: 'underline' }]}
+                numberOfLines={2}
+              >
+                {dados.titulo}
+              </Text>
+            )}
+          </Pressable>
         </View>
 
         <View style={styles.botoes}>
