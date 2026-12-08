@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SubtitleTrack, useVideoPlayer, VideoPlayer, VideoSource, VideoView } from 'expo-video';
 import { ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, LayoutAnimation, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, LayoutAnimation, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
@@ -252,7 +252,8 @@ export function ReprodutorVideo({
     aoMudar.current(posicao, player.duration || duracao, player.playing);
   };
 
-  useEventListener(player, 'sourceLoad', ({ duration, availableSubtitleTracks }) => {
+  /** Vídeo carregado: duração, retomar de onde parou e legenda automática. Roda uma vez por vídeo. */
+  function aoCarregarFonte(duration: number, availableSubtitleTracks: SubtitleTrack[] | undefined) {
     if (duration > 0) setDuracao(duration);
     // Retoma de onde parou (se não for praticamente o começo).
     if (!retomado.current) {
@@ -265,6 +266,14 @@ export function ReprodutorVideo({
       videoCarregou.current = true;
       escolherSozinho(availableSubtitleTracks ?? []);
     }
+  }
+
+  useEventListener(player, 'sourceLoad', ({ duration, availableSubtitleTracks }) =>
+    aoCarregarFonte(duration, availableSubtitleTracks),
+  );
+  // Na web (desktop) o expo-video não emite sourceLoad: o vídeo pronto para tocar faz o mesmo papel.
+  useEventListener(player, 'statusChange', ({ status: novo }) => {
+    if (Platform.OS === 'web' && novo === 'readyToPlay') aoCarregarFonte(player.duration, player.availableSubtitleTracks);
   });
 
   // Legendas que chegam depois do vídeo (ex.: add-ons de legenda) também podem ligar sozinhas.

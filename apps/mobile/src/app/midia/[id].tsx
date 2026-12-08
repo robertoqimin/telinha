@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { File } from 'expo-file-system';
+import { lerBytes } from '../../arquivoLocal';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -71,7 +71,7 @@ function Reprodutor({ midia, fila, onGirar }: { midia: Midia; fila: ItemFila[]; 
             rotulo: 'Legenda salva',
             origem: 'Escolhida antes para este vídeo',
             automatica: true,
-            carregar: async () => legendaDosBytes(new Uint8Array(await new File(uriDoArquivo(midia.legenda!)).arrayBuffer())),
+            carregar: async () => legendaDosBytes(await lerBytes(uriDoArquivo(midia.legenda!))),
           },
         ]
       : [],

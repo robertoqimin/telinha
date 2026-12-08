@@ -15,6 +15,7 @@ import { nomeDoAddon, temCatalogos } from '@telinha/core/sources/stremio';
 import { formatarTamanho, MENSAGEM_FORMATO, useBiblioteca, useEspacoBiblioteca } from '../../store/biblioteca';
 import { FONTE_LOCAL, useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
+import { ErroAmigavel } from '@telinha/core/sources/erro';
 import { Midia } from '@telinha/core/types';
 
 async function importar() {
@@ -26,8 +27,8 @@ async function importar() {
         `${MENSAGEM_FORMATO}\n\n${resultado.recusadas.join('\n')}\n\nUse MP4 para vídeo e MP3 para áudio.`,
       );
     }
-  } catch {
-    avisar('Não consegui importar', 'Tente de novo ou escolha outro arquivo.');
+  } catch (e) {
+    avisar('Não consegui importar', e instanceof ErroAmigavel ? e.message : 'Tente de novo ou escolha outro arquivo.');
   }
 }
 

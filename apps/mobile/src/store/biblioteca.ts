@@ -1,12 +1,11 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { Directory, File, Paths } from 'expo-file-system';
-import { createVideoPlayer } from 'expo-video';
-import * as VideoThumbnails from 'expo-video-thumbnails';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { Midia } from '@telinha/core/types';
 import { useHistorico } from './historico';
+import * as armazem from './armazemBiblioteca';
 import { gravar, ler } from './persistido';
+
+export { uriDoArquivo } from './armazemBiblioteca';
 
 const CHAVE = 'biblioteca:v1';
 
@@ -16,17 +15,6 @@ const AUDIO = ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac'];
 const NAO_TOCA_NO_IPHONE = ['mkv', 'webm', 'ogg', 'opus'];
 
 export const MENSAGEM_FORMATO = 'Esse formato não é suportado neste celular.';
-
-/** A pasta é recriada a partir do nome do arquivo: no iPhone o caminho do app muda entre instalações. */
-function pasta() {
-  const dir = new Directory(Paths.document, 'biblioteca');
-  if (!dir.exists) dir.create({ intermediates: true });
-  return dir;
-}
-
-export function uriDoArquivo(nome: string) {
-  return new File(pasta(), nome).uri;
-}
 
 export function formatoSuportado(extensao: string) {
   return !(Platform.OS === 'ios' && NAO_TOCA_NO_IPHONE.includes(extensao));
@@ -38,37 +26,6 @@ function extensaoDe(nome: string) {
 
 function semExtensao(nome: string) {
   return nome.replace(/\.[^.]+$/, '').replace(/[._]+/g, ' ').trim() || nome;
-}
-
-/** Abre o arquivo num player invisível só para ler a duração. */
-function lerDuracao(uri: string): Promise<number> {
-  return new Promise((resolve) => {
-    const player = createVideoPlayer({ uri });
-    let feito = false;
-    const terminar = (duracao: number) => {
-      if (feito) return;
-      feito = true;
-      clearTimeout(limite);
-      sub.remove();
-      player.release();
-      resolve(Number.isFinite(duracao) ? duracao : 0);
-    };
-    const sub = player.addListener('sourceLoad', ({ duration }) => terminar(duration));
-    const limite = setTimeout(() => terminar(player.duration || 0), 6000);
-  });
-}
-
-async function gerarMiniatura(uri: string, id: string, duracao: number): Promise<string | undefined> {
-  try {
-    // Um pouco depois do começo, para fugir de telas pretas de abertura.
-    const tempo = Math.min(5000, Math.max(0, duracao * 100));
-    const { uri: temp } = await VideoThumbnails.getThumbnailAsync(uri, { time: tempo, quality: 0.6 });
-    const nome = `${id}.jpg`;
-    await new File(temp).move(new File(pasta(), nome));
-    return nome;
-  } catch {
-    return undefined;
-  }
 }
 
 export type ResultadoImportacao = { adicionadas: number; recusadas: string[] };
@@ -85,7 +42,7 @@ type Estado = {
   limpar: () => void;
   salvarPosicao: (id: string, posicao: number, duracao?: number) => void;
   /** Copia a legenda para a pasta da biblioteca e liga ao vídeo. */
-  definirLegenda: (id: string, uri: string, nome: string) => void;
+  definirLegenda: (id: string, uri: string, nome: string) => Promise<void>;
 };
 
 function salvar(midias: Midia[]) {
@@ -100,34 +57,23 @@ export const useBiblioteca = create<Estado>((set, get) => ({
   carregar: async () => {
     const salvas = await ler<Midia[]>(CHAVE, []);
     // Some com o que foi apagado por fora do app (ex.: limpeza do sistema).
-    const existentes = salvas.filter((m) => {
-      try {
-        return new File(pasta(), m.arquivo).exists;
-      } catch {
-        return false;
-      }
-    });
+    const existe = await Promise.all(salvas.map((m) => armazem.existe(m.arquivo)));
+    const existentes = salvas.filter((_, i) => existe[i]);
     set({ midias: existentes, carregado: true });
     if (existentes.length !== salvas.length) salvar(existentes);
   },
 
   importar: async () => {
-    const escolha = await DocumentPicker.getDocumentAsync({
-      type: ['video/*', 'audio/*', 'video/x-matroska', 'application/octet-stream'],
-      multiple: true,
-      copyToCacheDirectory: true,
-    });
-    if (escolha.canceled) return null;
+    const escolhidos = await armazem.escolherArquivos();
+    if (!escolhidos) return null;
 
     const recusadas: string[] = [];
-    const aceitas = escolha.assets.filter((a) => {
-      const ext = extensaoDe(a.name);
+    const aceitas = escolhidos.filter((a) => {
+      const ext = extensaoDe(a.nome);
       const conhecido = VIDEO.includes(ext) || AUDIO.includes(ext);
       if (!conhecido || !formatoSuportado(ext)) {
-        recusadas.push(a.name);
-        try {
-          new File(a.uri).delete();
-        } catch {}
+        recusadas.push(a.nome);
+        armazem.descartar(a);
         return false;
       }
       return true;
@@ -138,26 +84,24 @@ export const useBiblioteca = create<Estado>((set, get) => ({
 
     for (const asset of aceitas) {
       try {
-        const extensao = extensaoDe(asset.name);
+        const extensao = extensaoDe(asset.nome);
         const id = `midia-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-        const arquivo = `${id}.${extensao}`;
-        const destino = new File(pasta(), arquivo);
-        // O seletor já copiou para o cache; mover é instantâneo.
-        await new File(asset.uri).move(destino);
+        const { arquivo, tamanho } = await armazem.guardar(asset, id, extensao);
+        const uri = armazem.uriDoArquivo(arquivo);
 
         const tipo: Midia['tipo'] =
           AUDIO.includes(extensao) || asset.mimeType?.startsWith('audio/') ? 'audio' : 'video';
-        const duracao = await lerDuracao(destino.uri);
-        const miniatura = tipo === 'video' ? await gerarMiniatura(destino.uri, id, duracao) : undefined;
+        const duracao = await armazem.lerDuracao(uri);
+        const miniatura = tipo === 'video' ? await armazem.gerarMiniatura(uri, id, duracao) : undefined;
 
         const midia: Midia = {
           id,
-          nome: semExtensao(asset.name),
+          nome: semExtensao(asset.nome),
           tipo,
           arquivo,
           miniatura,
           extensao,
-          tamanho: asset.size ?? destino.size ?? 0,
+          tamanho,
           duracao,
           posicao: 0,
           adicionadaEm: Date.now(),
@@ -167,7 +111,7 @@ export const useBiblioteca = create<Estado>((set, get) => ({
         salvar(midias);
         adicionadas += 1;
       } catch {
-        recusadas.push(asset.name);
+        recusadas.push(asset.nome);
       } finally {
         set((s) => ({ importando: s.importando - 1 }));
       }
@@ -184,13 +128,7 @@ export const useBiblioteca = create<Estado>((set, get) => ({
   excluir: (id) => {
     const midia = get().midias.find((m) => m.id === id);
     if (!midia) return;
-    for (const nome of [midia.arquivo, midia.miniatura, midia.legenda]) {
-      if (!nome) continue;
-      try {
-        const f = new File(pasta(), nome);
-        if (f.exists) f.delete();
-      } catch {}
-    }
+    for (const nome of [midia.arquivo, midia.miniatura, midia.legenda]) if (nome) armazem.apagar(nome);
     const midias = get().midias.filter((m) => m.id !== id);
     set({ midias });
     salvar(midias);
@@ -198,27 +136,19 @@ export const useBiblioteca = create<Estado>((set, get) => ({
   },
 
   limpar: () => {
-    try {
-      const dir = new Directory(Paths.document, 'biblioteca');
-      if (dir.exists) dir.delete();
-    } catch {}
+    armazem.apagarTudo();
     for (const m of get().midias) useHistorico.getState().remover(m.id);
     set({ midias: [] });
     salvar([]);
   },
 
-  definirLegenda: (id, uri, nome) => {
+  definirLegenda: async (id, uri, nome) => {
     const midia = get().midias.find((m) => m.id === id);
     if (!midia) return;
     try {
       const arquivo = `${id}-legenda.${extensaoDe(nome) || 'srt'}`;
-      const destino = new File(pasta(), arquivo);
-      if (destino.exists) destino.delete();
-      if (midia.legenda && midia.legenda !== arquivo) {
-        const antiga = new File(pasta(), midia.legenda);
-        if (antiga.exists) antiga.delete();
-      }
-      new File(uri).copy(destino);
+      if (midia.legenda && midia.legenda !== arquivo) armazem.apagar(midia.legenda);
+      await armazem.guardarLegenda(uri, arquivo);
       const midias = get().midias.map((m) => (m.id === id ? { ...m, legenda: arquivo } : m));
       set({ midias });
       salvar(midias);

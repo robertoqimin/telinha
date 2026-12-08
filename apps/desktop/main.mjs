@@ -2,11 +2,12 @@
 //
 // - Em desenvolvimento (npm run desktop:dev) carrega o servidor do Expo: electron . --url=http://localhost:8081
 // - Empacotado, serve a pasta web/ (gerada por `expo export -p web`) pelo endereço app://telinha.
-import { app, BrowserWindow, ipcMain, net, protocol, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from 'electron';
 import { spawn } from 'node:child_process';
-import { openSync } from 'node:fs';
-import { access, constants, readFile, stat, writeFile } from 'node:fs/promises';
+import { createReadStream, openSync } from 'node:fs';
+import { access, constants, mkdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +18,8 @@ const URL_APP = 'app://telinha/';
 // O endereço app:// precisa se comportar como um site seguro, senão o IndexedDB e o fetch não funcionam.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  // Vídeos da Biblioteca. corsEnabled deixa o app desenhar o vídeo num <canvas> para gerar a miniatura.
+  { scheme: 'midia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -30,6 +33,96 @@ function servirApp() {
     const existe = await stat(arquivo).then((s) => s.isFile()).catch(() => false);
     return net.fetch(pathToFileURL(existe ? arquivo : path.join(PASTA_WEB, 'index.html')).toString());
   });
+}
+
+// --- Biblioteca: vídeos e áudios do computador. O app guarda o caminho do arquivo original (não copia);
+// miniaturas e legendas ficam na pasta de dados, em biblioteca/. ---
+const PASTA_BIBLIOTECA = () => path.join(app.getPath('userData'), 'biblioteca');
+
+const TIPOS = {
+  mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', mkv: 'video/x-matroska', webm: 'video/webm',
+  '3gp': 'video/3gpp', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav',
+  ogg: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', jpg: 'image/jpeg', srt: 'text/plain', vtt: 'text/vtt',
+};
+const EXTENSOES_MIDIA = ['mp4', 'm4v', 'mov', 'mkv', 'webm', '3gp', 'mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac'];
+
+/** Nome de arquivo dentro de biblioteca/ (sem pastas, para não sair dela). */
+function arquivoInterno(nome) {
+  const base = path.basename(String(nome));
+  return base && base !== '.' && base !== '..' ? path.join(PASTA_BIBLIOTECA(), base) : null;
+}
+
+/** midia://local/<caminho absoluto ou nome em biblioteca/>, com suporte a Range (para pular no vídeo). */
+function servirMidia() {
+  protocol.handle('midia', async (pedido) => {
+    const alvo = decodeURIComponent(new URL(pedido.url).pathname.slice(1));
+    const arquivo = path.isAbsolute(alvo) ? alvo : arquivoInterno(alvo);
+    const extensao = path.extname(arquivo ?? '').slice(1).toLowerCase();
+    // Só tipos de mídia: o endereço não serve para ler outros arquivos do computador.
+    if (!arquivo || !TIPOS[extensao]) return new Response('', { status: 403 });
+    const info = await stat(arquivo).catch(() => null);
+    if (!info?.isFile()) return new Response('', { status: 404 });
+
+    const cabecalhos = {
+      'Content-Type': TIPOS[extensao],
+      'Accept-Ranges': 'bytes',
+      'Access-Control-Allow-Origin': '*',
+    };
+    const faixa = /bytes=(\d*)-(\d*)/.exec(pedido.headers.get('Range') ?? '');
+    if (!faixa) {
+      const corpo = Readable.toWeb(createReadStream(arquivo));
+      return new Response(corpo, { status: 200, headers: { ...cabecalhos, 'Content-Length': String(info.size) } });
+    }
+    const inicio = faixa[1] ? Number(faixa[1]) : Math.max(0, info.size - Number(faixa[2]));
+    const fim = faixa[1] && faixa[2] ? Math.min(Number(faixa[2]), info.size - 1) : info.size - 1;
+    if (inicio >= info.size || inicio > fim) {
+      return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${info.size}` } });
+    }
+    const corpo = Readable.toWeb(createReadStream(arquivo, { start: inicio, end: fim }));
+    return new Response(corpo, {
+      status: 206,
+      headers: { ...cabecalhos, 'Content-Range': `bytes ${inicio}-${fim}/${info.size}`, 'Content-Length': String(fim - inicio + 1) },
+    });
+  });
+}
+
+function registrarBiblioteca() {
+  ipcMain.handle('biblioteca:escolher', async (evento) => {
+    const janela = BrowserWindow.fromWebContents(evento.sender);
+    const { canceled, filePaths } = await dialog.showOpenDialog(janela, {
+      title: 'Adicionar vídeos e áudios',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Vídeos e áudios', extensions: EXTENSOES_MIDIA },
+        { name: 'Todos os arquivos', extensions: ['*'] },
+      ],
+    });
+    if (canceled) return null;
+    return Promise.all(
+      filePaths.map(async (caminho) => ({
+        caminho,
+        nome: path.basename(caminho),
+        tamanho: (await stat(caminho).catch(() => null))?.size ?? 0,
+      })),
+    );
+  });
+  ipcMain.handle('biblioteca:existe', async (_e, nome) => {
+    const arquivo = path.isAbsolute(String(nome)) ? String(nome) : arquivoInterno(nome);
+    return !!arquivo && (await stat(arquivo).then((i) => i.isFile(), () => false));
+  });
+  ipcMain.handle('biblioteca:gravar', async (_e, nome, bytes) => {
+    const arquivo = arquivoInterno(nome);
+    if (!arquivo) throw new Error('nome inválido');
+    await mkdir(PASTA_BIBLIOTECA(), { recursive: true });
+    await writeFile(arquivo, Buffer.from(bytes));
+  });
+  // Só apaga o que o app criou (miniaturas e legendas); os vídeos originais da pessoa nunca.
+  ipcMain.handle('biblioteca:apagar', async (_e, nome) => {
+    if (path.isAbsolute(String(nome))) return;
+    const arquivo = arquivoInterno(nome);
+    if (arquivo) await unlink(arquivo).catch(() => {});
+  });
+  ipcMain.handle('biblioteca:apagar-tudo', () => rm(PASTA_BIBLIOTECA(), { recursive: true, force: true }));
 }
 
 // --- Cofre: tokens de login (Jellyfin), cifrados com o chaveiro do sistema (safeStorage). ---
@@ -168,6 +261,8 @@ function criarJanela() {
 
 app.whenReady().then(() => {
   servirApp();
+  servirMidia();
+  registrarBiblioteca();
   registrarCofre();
   registrarPlayerExterno();
   const janela = criarJanela();
