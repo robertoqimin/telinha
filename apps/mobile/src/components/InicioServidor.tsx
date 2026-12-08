@@ -9,6 +9,8 @@ import { useFontes } from '../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { Continuar } from '../store/continuar';
 import { CartaoContinuar } from './CartaoContinuar';
+import { Destaques, useDestaques } from './Destaques';
+import type { FaixaDeFonte } from './FaixasFontes';
 import { EmptyState } from './EmptyState';
 import { PosterJellyfin } from './PosterJellyfin';
 import { SEGURAR } from '../textos';
@@ -39,6 +41,8 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
   );
   const atualizar = useCallback(() => setRodada((r) => r + 1), []);
   const abrir = useCallback((i: jf.ItemJellyfin) => abrirItemJellyfin(servidor.id, i), [servidor.id]);
+  const faixas = (dados?.[0] ?? []).map((b): FaixaDeFonte => ({ tipo: 'jellyfin', chave: `${servidor.id}/${b.Id}`, servidor, biblioteca: b }));
+  const destaques = useDestaques(faixas, rodada, 2);
 
   if (!dados) {
     if (carregando) return <ActivityIndicator style={{ flex: 1 }} size="large" color={cores.destaque} />;
@@ -98,6 +102,7 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
         <ResultadosServidor servidor={servidor} deviceId={deviceId} termo={busca} onAbrir={abrir} />
       ) : (
         <>
+        <Destaques itens={destaques} />
         {continuar.length ? (
           <Faixa titulo="Continuar assistindo">
             <FlatList
