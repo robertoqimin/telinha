@@ -300,7 +300,7 @@ export async function proximoEpisodio(s: ServidorJellyfin, deviceId: string, ser
   return r.Items[0];
 }
 
-type Imagem = 'Primary' | 'Backdrop' | 'Thumb';
+type Imagem = 'Primary' | 'Backdrop' | 'Thumb' | 'Logo';
 
 /** Link da imagem de um item (as imagens do Jellyfin são públicas, não precisam de token). */
 export function urlImagem(s: ServidorJellyfin, id: string, tipo: Imagem = 'Primary', opcoes: { largura?: number; tag?: string } = {}) {
@@ -492,6 +492,19 @@ export function capaDaSerie(s: ServidorJellyfin, i: ItemJellyfin, largura = 300)
     return urlImagem(s, i.SeriesId, 'Primary', { largura, tag: i.SeriesPrimaryImageTag });
   }
   return poster(s, i, largura);
+}
+
+/** Logo (título desenhado) do item, se o servidor tiver. */
+export function logo(s: ServidorJellyfin, i: ItemJellyfin, largura = 600) {
+  return i.ImageTags?.Logo ? urlImagem(s, i.Id, 'Logo', { largura, tag: i.ImageTags.Logo }) : undefined;
+}
+
+/** Só a imagem de fundo de verdade (do item ou da série), sem cair no pôster. */
+export function fundo(s: ServidorJellyfin, i: ItemJellyfin, largura = 1280) {
+  if (i.BackdropImageTags?.length) return urlImagem(s, i.Id, 'Backdrop', { largura, tag: i.BackdropImageTags[0] });
+  if (i.ParentBackdropItemId && i.ParentBackdropImageTags?.length)
+    return urlImagem(s, i.ParentBackdropItemId, 'Backdrop', { largura, tag: i.ParentBackdropImageTags[0] });
+  return undefined;
 }
 
 /** Imagem larga da série (fundo), não a cena do episódio. */

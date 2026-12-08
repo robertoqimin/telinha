@@ -1,19 +1,32 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { EmptyState } from '../../components/EmptyState';
-import { Botao } from '../../components/Form';
+import { ActivityIndicator, RefreshControl, View } from 'react-native';
 import { Chips } from '../../components/Chips';
+import { EmptyState } from '../../components/EmptyState';
+import {
+  AbasTitulo,
+  AvisoTitulo,
+  BotaoPrincipal,
+  DadosTopo,
+  DetalhesTitulo,
+  LinhaEpisodio,
+  PaginaTitulo,
+  TopoTitulo,
+  useLayoutTitulo,
+} from '../../components/PaginaTitulo';
 import { PosterJellyfin } from '../../components/PosterJellyfin';
 import { useCarregar } from '../../hooks/useCarregar';
 import { abrirItemJellyfin, assistirJellyfin } from '../../navegacao';
 import * as jf from '@telinha/core/sources/jellyfin';
 import { formatarDuracao } from '../../store/biblioteca';
 import { useFontes, useServidor } from '../../store/fontes';
+import { LARGURA_POSTER } from '../../tamanhos';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 
+type Aba = 'principal' | 'detalhes';
+const TIPO: Partial<Record<string, string>> = { Movie: 'Filme', Series: 'Série', Episode: 'Episódio', Video: 'Vídeo', BoxSet: 'Coleção', Folder: 'Pasta' };
+
+/** Página de um filme, série, episódio ou coleção do Jellyfin, no mesmo estilo da página dos add-ons. */
 export default function ItemJellyfinScreen() {
   useTemaAtual();
   const { servidor: servidorId, id } = useLocalSearchParams<{ servidor: string; id: string }>();
@@ -36,190 +49,228 @@ export default function ItemJellyfinScreen() {
     );
   }
 
+  const atualizar = <RefreshControl refreshing={carregando} onRefresh={recarregar} tintColor={cores.textoSecundario} />;
   return (
-    <ScrollView
-      contentContainerStyle={{ paddingBottom: 32 }}
-      refreshControl={<RefreshControl refreshing={carregando} onRefresh={recarregar} tintColor={cores.textoSecundario} />}
-    >
-      <Stack.Screen options={{ title: item.Name }} />
-      <Cabecalho servidor={servidor} item={item} />
+    <PaginaTitulo refreshControl={atualizar}>
       {item.Type === 'Series' ? (
         <Serie servidor={servidor} deviceId={deviceId} serie={item} />
       ) : item.Type === 'Movie' || item.Type === 'Video' || item.Type === 'Episode' ? (
-        <View style={styles.secao}>
-          <BotaoAssistir servidorId={servidor.id} item={item} />
-        </View>
+        <Filme servidor={servidor} item={item} />
       ) : (
         <Colecao servidor={servidor} deviceId={deviceId} pasta={item} />
       )}
-    </ScrollView>
+    </PaginaTitulo>
   );
 }
 
-function Cabecalho({ servidor, item }: { servidor: jf.ServidorJellyfin; item: jf.ItemJellyfin }) {
-  const fundo = jf.imagemLarga(servidor, item, 960);
-  const capa = jf.poster(servidor, item, 300);
-  const detalhes = [
-    item.ProductionYear,
-    item.OfficialRating,
-    item.RunTimeTicks && item.Type !== 'Series' ? formatarDuracao(jf.ticksParaSegundos(item.RunTimeTicks)) : undefined,
-    item.CommunityRating ? `★ ${item.CommunityRating.toFixed(1)}` : undefined,
-  ].filter(Boolean);
+function dadosDoTopo(servidor: jf.ServidorJellyfin, item: jf.ItemJellyfin, botao: BotaoPrincipal, extra: Partial<DadosTopo> = {}): DadosTopo {
+  const duracao = item.Type !== 'Series' ? jf.ticksParaSegundos(item.RunTimeTicks) : 0;
+  return {
+    titulo: item.Name,
+    logo: jf.logo(servidor, item),
+    fundo: jf.fundo(servidor, item),
+    poster: jf.poster(servidor, item, 500),
+    nota: item.CommunityRating ? { fonte: 'estrela', valor: item.CommunityRating.toFixed(1) } : undefined,
+    classificacao: item.OfficialRating,
+    dados: [item.ProductionYear ? String(item.ProductionYear) : '', duracao ? formatarDuracao(duracao) : ''].filter(Boolean),
+    generos: item.Genres,
+    sinopse: item.Overview,
+    botao,
+    ...extra,
+  };
+}
 
+function Detalhes({ servidor, item }: { servidor: jf.ServidorJellyfin; item: jf.ItemJellyfin }) {
+  const duracao = item.Type !== 'Series' ? jf.ticksParaSegundos(item.RunTimeTicks) : 0;
   return (
-    <View>
-      <View style={styles.fundo}>
-        {fundo ? <Image source={{ uri: fundo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
-        <View style={styles.fundoVeu} />
-      </View>
-      <View style={styles.cabecalho}>
-        {capa ? <Image source={{ uri: capa }} style={styles.capa} contentFit="cover" /> : null}
-        <View style={{ flex: 1, gap: 4, justifyContent: 'flex-end' }}>
-          <Text style={styles.titulo} numberOfLines={3}>{item.Name}</Text>
-          {detalhes.length ? <Text style={styles.detalhes}>{detalhes.join(' · ')}</Text> : null}
-          {item.Genres?.length ? <Text style={styles.detalhes} numberOfLines={1}>{item.Genres.slice(0, 3).join(', ')}</Text> : null}
-        </View>
-      </View>
-      {item.Overview ? <Sinopse texto={item.Overview} /> : null}
-    </View>
+    <DetalhesTitulo
+      sinopse={item.Overview}
+      linhas={[
+        ['Gêneros', item.Genres?.join(', ')],
+        ['Ano', item.ProductionYear ? String(item.ProductionYear) : undefined],
+        ['Duração', duracao ? formatarDuracao(duracao) : undefined],
+        ['Classificação', item.OfficialRating],
+        ['Nota', item.CommunityRating ? item.CommunityRating.toFixed(1) : undefined],
+        ['Tipo', TIPO[item.Type] ?? item.Type],
+        ['Servidor', servidor.nome],
+      ]}
+    />
   );
 }
 
-function Sinopse({ texto }: { texto: string }) {
-  const [aberta, setAberta] = useState(false);
-  return (
-    <Pressable onPress={() => setAberta((v) => !v)} style={styles.secao} accessibilityHint="Toque para ver tudo">
-      <Text style={styles.sinopse} numberOfLines={aberta ? undefined : 4}>{texto}</Text>
-    </Pressable>
-  );
-}
-
-function BotaoAssistir({ servidorId, item, rotulo }: { servidorId: string; item: jf.ItemJellyfin; rotulo?: string }) {
+/** Filme, vídeo ou episódio avulso: assistir (ou continuar) e os detalhes. */
+function Filme({ servidor, item }: { servidor: jf.ServidorJellyfin; item: jf.ItemJellyfin }) {
+  const { largo, margem } = useLayoutTitulo();
   const posicao = jf.ticksParaSegundos(item.UserData?.PlaybackPositionTicks);
-  const texto = rotulo ?? (posicao > 5 ? `Continuar de ${formatarDuracao(posicao)}` : 'Assistir');
-  return <Botao rotulo={texto} icone="play" onPress={() => assistirJellyfin(servidorId, item.Id)} />;
+  const duracao = jf.ticksParaSegundos(item.RunTimeTicks);
+  const continuar = posicao > 5 && !item.UserData?.Played;
+  const botao = { rotulo: continuar ? 'Continuar' : 'Assistir', acao: () => assistirJellyfin(servidor.id, item.Id) };
+  const progresso = continuar && duracao ? { fracao: posicao / duracao, faltamSegundos: duracao - posicao } : undefined;
+  const episodio = item.Type === 'Episode';
+  return (
+    <>
+      <TopoTitulo
+        dados={dadosDoTopo(servidor, item, botao, {
+          progresso,
+          // Num episódio, o título grande é o nome da série; o episódio vai nos dados.
+          ...(episodio && item.SeriesName ? { titulo: item.SeriesName, logo: undefined, dados: [jf.rotuloEpisodio(item), item.Name].filter(Boolean) } : {}),
+        })}
+        largo={largo}
+      />
+      <AbasTitulo abas={[['detalhes', 'Detalhes']]} atual="detalhes" onMudar={() => {}} margem={margem} />
+      <View style={{ paddingHorizontal: margem, paddingTop: 20 }}>
+        <Detalhes servidor={servidor} item={item} />
+      </View>
+    </>
+  );
 }
 
 function Serie({ servidor, deviceId, serie }: { servidor: jf.ServidorJellyfin; deviceId: string; serie: jf.ItemJellyfin }) {
+  const { largo, margem } = useLayoutTitulo();
+  const [aba, setAba] = useState<Aba>('principal');
   const { dados: temporadas } = useCarregar(() => jf.temporadas(servidor, deviceId, serie.Id), [servidor, deviceId, serie.Id]);
-  const { dados: proximo } = useCarregar(() => jf.proximoEpisodio(servidor, deviceId, serie.Id), [servidor, deviceId, serie.Id]);
-  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const { dados: proximo, carregando: buscandoProximo } = useCarregar(
+    () => jf.proximoEpisodio(servidor, deviceId, serie.Id),
+    [servidor, deviceId, serie.Id],
+  );
 
-  // Começa na temporada do próximo episódio, ou na primeira.
-  const temporadaId = escolhida ?? proximo?.SeasonId ?? temporadas?.[0]?.Id;
+  const posicao = proximo ? jf.ticksParaSegundos(proximo.UserData?.PlaybackPositionTicks) : 0;
+  const duracao = proximo ? jf.ticksParaSegundos(proximo.RunTimeTicks) : 0;
+  const continuar = posicao > 5;
+  const botao: BotaoPrincipal = proximo
+    ? { rotulo: `${continuar ? 'Continuar' : 'Assistir'} ${jf.rotuloEpisodio(proximo)}`.trim(), acao: () => assistirJellyfin(servidor.id, proximo.Id) }
+    : buscandoProximo
+      ? { rotulo: 'Carregando…', carregando: true }
+      : null;
+  const nTemporadas = temporadas?.length ?? 0;
+
+  return (
+    <>
+      <TopoTitulo
+        dados={dadosDoTopo(servidor, serie, botao, {
+          dados: [
+            serie.ProductionYear ? String(serie.ProductionYear) : '',
+            nTemporadas ? `${nTemporadas} ${nTemporadas === 1 ? 'temporada' : 'temporadas'}` : 'Série',
+          ].filter(Boolean),
+          progresso: continuar && duracao ? { fracao: posicao / duracao, faltamSegundos: duracao - posicao } : undefined,
+        })}
+        largo={largo}
+      />
+      <AbasTitulo
+        abas={[
+          ['principal', 'Episódios'],
+          ['detalhes', 'Detalhes'],
+        ]}
+        atual={aba}
+        onMudar={setAba}
+        margem={margem}
+      />
+      <View style={{ paddingHorizontal: margem, paddingTop: 20 }}>
+        {aba === 'detalhes' ? (
+          <Detalhes servidor={servidor} item={serie} />
+        ) : (
+          <Episodios servidor={servidor} deviceId={deviceId} serie={serie} temporadas={temporadas} inicial={proximo?.SeasonId} largo={largo} margem={margem} />
+        )}
+      </View>
+    </>
+  );
+}
+
+function Episodios({
+  servidor,
+  deviceId,
+  serie,
+  temporadas,
+  inicial,
+  largo,
+  margem,
+}: {
+  servidor: jf.ServidorJellyfin;
+  deviceId: string;
+  serie: jf.ItemJellyfin;
+  temporadas?: jf.ItemJellyfin[];
+  /** Temporada do próximo episódio, onde a lista começa. */
+  inicial?: string;
+  largo: boolean;
+  margem: number;
+}) {
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const temporadaId = escolhida ?? inicial ?? temporadas?.[0]?.Id;
   const chips = useMemo(() => (temporadas ?? []).map((t) => ({ valor: t.Id, rotulo: t.Name })), [temporadas]);
-  
   const { dados: episodios, carregando, erro } = useCarregar(
     temporadas ? () => jf.episodios(servidor, deviceId, serie.Id, temporadas.length ? temporadaId : undefined) : null,
     [servidor, deviceId, serie.Id, temporadaId, temporadas],
   );
 
   return (
-    <View style={{ gap: 12 }}>
-      {proximo ? (
-        <View style={styles.secao}>
-          <BotaoAssistir
-            servidorId={servidor.id}
-            item={proximo}
-            rotulo={`${jf.ticksParaSegundos(proximo.UserData?.PlaybackPositionTicks) > 5 ? 'Continuar' : 'Assistir'} ${jf.rotuloEpisodio(proximo)}`.trim()}
-          />
+    <View style={{ gap: 8 }}>
+      {chips.length > 1 ? (
+        <View style={{ marginHorizontal: -margem, marginBottom: 8 }}>
+          <Chips itens={chips} selecionado={temporadaId ?? null} onSelecionar={setEscolhida} />
         </View>
       ) : null}
-
-      {chips.length > 1 ? <Chips itens={chips} selecionado={temporadaId ?? null} onSelecionar={setEscolhida} /> : null}
-
-      <View style={[styles.secao, { gap: 14 }]}>
-        {carregando && !episodios ? <ActivityIndicator color={cores.destaque} /> : null}
-        {erro ? <Text style={styles.detalhes}>{erro}</Text> : null}
-        {episodios?.map((ep) => <LinhaEpisodio key={ep.Id} servidor={servidor} ep={ep} />)}
-        {episodios && !episodios.length ? <Text style={styles.detalhes}>Nenhum episódio nesta temporada.</Text> : null}
-      </View>
+      {carregando && !episodios ? <ActivityIndicator color={cores.destaque} style={{ alignSelf: 'flex-start' }} /> : null}
+      {erro ? <AvisoTitulo texto={erro} /> : null}
+      {episodios && !episodios.length ? <AvisoTitulo texto="Nenhum episódio nesta temporada." /> : null}
+      {episodios?.map((ep, i) => {
+        const duracao = jf.ticksParaSegundos(ep.RunTimeTicks);
+        const posicao = jf.ticksParaSegundos(ep.UserData?.PlaybackPositionTicks);
+        const visto = !!ep.UserData?.Played;
+        const emAndamento = !visto && posicao > 5 && duracao > 0;
+        return (
+          <LinhaEpisodio
+            key={ep.Id}
+            imagem={jf.imagemLarga(servidor, ep, 600)}
+            cabecalho={[ep.ParentIndexNumber != null ? `T${ep.ParentIndexNumber}` : '', ep.IndexNumber != null ? `E${ep.IndexNumber}` : '']
+              .filter(Boolean)
+              .join(' ')}
+            titulo={ep.Name}
+            dados={[
+              emAndamento ? `Faltam ${formatarDuracao(duracao - posicao)}` : duracao ? formatarDuracao(duracao) : '',
+              visto ? 'Assistido' : '',
+            ].filter(Boolean)}
+            sinopse={ep.Overview}
+            fracao={emAndamento ? posicao / duracao : undefined}
+            visto={visto}
+            largo={largo}
+            primeiro={i === 0}
+            onPress={() => assistirJellyfin(servidor.id, ep.Id)}
+          />
+        );
+      })}
     </View>
   );
 }
 
-function LinhaEpisodio({ servidor, ep }: { servidor: jf.ServidorJellyfin; ep: jf.ItemJellyfin }) {
-  const imagem = jf.imagemLarga(servidor, ep, 400);
-  const progresso = jf.progressoDe(ep);
-  const duracao = jf.ticksParaSegundos(ep.RunTimeTicks);
-  return (
-    <Pressable
-      onPress={() => assistirJellyfin(servidor.id, ep.Id)}
-      style={({ pressed }) => [styles.episodio, pressed && { opacity: 0.6 }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${jf.rotuloEpisodio(ep)} ${ep.Name}${ep.UserData?.Played ? ', assistido' : ''}`}
-    >
-      <View style={styles.episodioCapa}>
-        {imagem ? <Image source={{ uri: imagem }} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={ep.Id} /> : null}
-        <Ionicons name="play-circle" size={30} color="rgba(255,255,255,0.9)" />
-        {progresso > 0 && !ep.UserData?.Played ? (
-          <View style={styles.barra}>
-            <View style={[styles.barraCheia, { width: `${progresso * 100}%` }]} />
-          </View>
-        ) : null}
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={styles.episodioNome} numberOfLines={2}>
-          {ep.IndexNumber != null ? `${ep.IndexNumber}. ` : ''}
-          {ep.Name}
-        </Text>
-        <Text style={styles.detalhes}>
-          {[duracao ? formatarDuracao(duracao) : '', ep.UserData?.Played ? 'Assistido' : ''].filter(Boolean).join(' · ')}
-        </Text>
-        {ep.Overview ? <Text style={styles.episodioSinopse} numberOfLines={2}>{ep.Overview}</Text> : null}
-      </View>
-    </Pressable>
-  );
-}
-
-/** Coleções e pastas: mostra o que tem dentro. */
+/** Coleções e pastas: o topo e, embaixo, o que tem dentro. */
 function Colecao({ servidor, deviceId, pasta }: { servidor: jf.ServidorJellyfin; deviceId: string; pasta: jf.ItemJellyfin }) {
+  const { largo, margem } = useLayoutTitulo();
   const { dados, carregando } = useCarregar(
     () => jf.itensDaBiblioteca(servidor, deviceId, { Id: pasta.Id }, { limite: 200 }),
     [servidor, deviceId, pasta.Id],
   );
-  if (carregando && !dados) return <ActivityIndicator color={cores.destaque} />;
+  const total = dados?.Items.length;
   return (
-    <View style={[styles.secao, styles.grade]}>
-      {dados?.Items.map((i) => (
-        <View key={i.Id} style={styles.celula}>
-          <PosterJellyfin servidor={servidor} item={i} onPress={(x) => abrirItemJellyfin(servidor.id, x)} />
+    <>
+      <TopoTitulo
+        dados={dadosDoTopo(servidor, pasta, null, { dados: [TIPO[pasta.Type] ?? '', total ? `${total} ${total === 1 ? 'item' : 'itens'}` : ''].filter(Boolean) })}
+        largo={largo}
+      />
+      <View style={{ paddingHorizontal: margem, paddingTop: 28 }}>
+        {carregando && !dados ? <ActivityIndicator color={cores.destaque} style={{ alignSelf: 'flex-start' }} /> : null}
+        <View style={styles.grade}>
+          {dados?.Items.map((i) => (
+            <View key={i.Id} style={largo ? { width: LARGURA_POSTER } : styles.celula}>
+              <PosterJellyfin servidor={servidor} item={i} onPress={(x) => abrirItemJellyfin(servidor.id, x)} />
+            </View>
+          ))}
         </View>
-      ))}
-    </View>
+      </View>
+    </>
   );
 }
 
-const styles = criarEstilos((cores) => ({
-  fundo: { height: 200, backgroundColor: cores.superficie },
-  fundoVeu: { ...StyleSheet.absoluteFill, backgroundColor: cores.fundo, opacity: 0.35 },
-  cabecalho: { flexDirection: 'row', gap: 14, paddingHorizontal: 16, marginTop: -70 },
-  capa: {
-    width: 104,
-    aspectRatio: 2 / 3,
-    borderRadius: 10,
-    backgroundColor: cores.superficie,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: cores.borda,
-  },
-  titulo: { color: cores.texto, fontSize: 22, fontWeight: '700' },
-  detalhes: { color: cores.textoSecundario, fontSize: 13 },
-  secao: { paddingHorizontal: 16, paddingTop: 14 },
-  sinopse: { color: cores.texto, fontSize: 14, lineHeight: 20 },
-  episodio: { flexDirection: 'row', gap: 12 },
-  episodioCapa: {
-    width: 140,
-    aspectRatio: 16 / 9,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: cores.superficie,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  episodioNome: { color: cores.texto, fontSize: 14, fontWeight: '600' },
-  episodioSinopse: { color: cores.textoSecundario, fontSize: 12 },
-  barra: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.25)' },
-  barraCheia: { height: 3, backgroundColor: cores.erro },
+const styles = criarEstilos(() => ({
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   celula: { width: '30.5%' },
 }));
