@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
@@ -18,6 +18,7 @@ import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel } from '@telinha/core/types';
 import { useLarguraDoConteudo } from '../../hooks/useLarguraDoConteudo';
 import { LARGURA_POSTER, temBarraSuperior } from '../../tamanhos';
+import { useBusca, useCampoDeBusca } from '../../store/busca';
 
 type Linha =
   | { tipo: 'cabecalho'; nome: string; total: number }
@@ -51,7 +52,9 @@ export default function Canais() {
   const mostrarForaDoAr = useStatus((s) => s.mostrarForaDoAr);
   const alternarMostrarForaDoAr = useStatus((s) => s.alternarMostrarForaDoAr);
 
-  const [busca, setBusca] = useState('');
+  // Busca da aba: no computador o campo fica na barra superior (store/busca).
+  const busca = useBusca((s) => s.textos.canais ?? '');
+  const setBusca = useCallback((texto: string) => useBusca.getState().definir('canais', texto), []);
   const [categoria, setCategoria] = useState<string | null>(null);
   // "Ver tudo" de uma faixa da Início abre esta aba já filtrada pela categoria.
   // "pedido" muda a cada toque, então a mesma categoria é aplicada de novo se a pessoa trocou o chip no meio.
@@ -61,8 +64,11 @@ export default function Canais() {
   if (marca && marca !== pedidaAplicada) {
     setPedidaAplicada(marca);
     setCategoria(categoriaPedida ?? null);
-    setBusca('');
   }
+  // Vindo do "Ver tudo", começa sem busca (o store é de outro componente: limpa depois de renderizar).
+  useEffect(() => {
+    if (marca) useBusca.getState().definir('canais', '');
+  }, [marca]);
   const [listaId, setListaId] = useState<string | null>(null);
 
   const ativas = useMemo(() => playlists.filter((p) => p.ativa), [playlists]);
@@ -71,6 +77,7 @@ export default function Canais() {
 
   const visiveis = useCanaisVisiveis(listaValida);
   const categorias = useCategorias(visiveis);
+  const { noTopo: buscaNoTopo } = useCampoDeBusca('canais', `Buscar entre ${visiveis.length} canais`);
   const foraDoAr = useMemo(() => todos.filter((c) => registros[c.id]?.s === 'fora-do-ar').length, [todos, registros]);
 
   const filtrados = useMemo(() => {
@@ -125,23 +132,25 @@ export default function Canais() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={styles.busca}>
-        <Ionicons name="search" size={18} color={cores.textoSecundario} />
-        <TextInput
-          value={busca}
-          onChangeText={setBusca}
-          placeholder={`Buscar entre ${visiveis.length} canais`}
-          placeholderTextColor={cores.textoSecundario}
-          style={styles.input}
-          autoCorrect={false}
-          returnKeyType="search"
-        />
-        {busca ? (
-          <Pressable onPress={() => setBusca('')} hitSlop={10} accessibilityLabel="Limpar busca">
-            <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
-          </Pressable>
-        ) : null}
-      </View>
+      {buscaNoTopo ? null : (
+        <View style={styles.busca}>
+          <Ionicons name="search" size={18} color={cores.textoSecundario} />
+          <TextInput
+            value={busca}
+            onChangeText={setBusca}
+            placeholder={`Buscar entre ${visiveis.length} canais`}
+            placeholderTextColor={cores.textoSecundario}
+            style={styles.input}
+            autoCorrect={false}
+            returnKeyType="search"
+          />
+          {busca ? (
+            <Pressable onPress={() => setBusca('')} hitSlop={10} accessibilityLabel="Limpar busca">
+              <Ionicons name="close-circle" size={18} color={cores.textoSecundario} />
+            </Pressable>
+          ) : null}
+        </View>
+      )}
 
       {variasListas && (
         <GroupChips

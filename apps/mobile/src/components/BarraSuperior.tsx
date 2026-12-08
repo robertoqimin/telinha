@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { adicionarQualquerCoisa } from '../adicionar';
-import { useBuscaInicio } from '../store/buscaInicio';
+import { ABA_BUSCA_GERAL, DICA_BUSCA_GERAL, useBusca } from '../store/busca';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 
 const ICONE = require('../../assets/icon.png');
@@ -12,21 +12,26 @@ type Emcima = { hovered?: boolean };
 
 /**
  * Barra no topo do computador, no lugar das abas de baixo: logo, abas em pílula,
- * a busca geral (resultados na Início) e o botão "Adicionar".
+ * a busca e o botão "Adicionar". A busca é uma só e procura na aba aberta (canais em Canais,
+ * a fonte escolhida na Biblioteca); nas outras abas é a busca geral, com resultados na Início.
  */
 export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBarProps) {
   useTemaAtual();
-  const texto = useBuscaInicio((s) => s.texto);
-  const definir = useBuscaInicio((s) => s.definir);
   const abaAtual = state.routes[state.index]?.name;
+  // Aba com busca própria registrada (dica) busca nela mesma; senão, busca geral.
+  const dicaDaAba = useBusca((s) => (abaAtual ? s.dicas[abaAtual] : undefined));
+  const escopo = dicaDaAba && abaAtual ? abaAtual : ABA_BUSCA_GERAL;
+  const dica = dicaDaAba ?? DICA_BUSCA_GERAL;
+  const texto = useBusca((s) => s.textos[escopo] ?? '');
+  const definir = useBusca((s) => s.definir);
 
   const chaveDaInicio = state.routes.find((r) => r.name === 'inicio')?.key;
   const irParaInicio = () => chaveDaInicio && navigateToTab(chaveDaInicio);
 
   function buscar(novo: string) {
-    definir(novo);
-    // Os resultados aparecem na Início.
-    if (novo.trim() && abaAtual !== 'inicio') irParaInicio();
+    definir(escopo, novo);
+    // A busca geral mostra os resultados na Início.
+    if (escopo === ABA_BUSCA_GERAL && novo.trim() && abaAtual !== ABA_BUSCA_GERAL) irParaInicio();
   }
 
   return (
@@ -61,16 +66,16 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
         <TextInput
           value={texto}
           onChangeText={buscar}
-          placeholder="Buscar canais, filmes e séries"
+          placeholder={dica}
           placeholderTextColor={cores.textoSecundario}
           style={styles.buscaTexto}
           autoCorrect={false}
           returnKeyType="search"
           onSubmitEditing={() => buscar(texto)}
-          accessibilityLabel="Buscar canais, filmes e séries"
+          accessibilityLabel={dica}
         />
         {texto ? (
-          <Pressable onPress={() => definir('')} hitSlop={10} accessibilityLabel="Limpar busca">
+          <Pressable onPress={() => definir(escopo, '')} hitSlop={10} accessibilityLabel="Limpar busca">
             <Ionicons name="close-circle" size={16} color={cores.textoSecundario} />
           </Pressable>
         ) : null}

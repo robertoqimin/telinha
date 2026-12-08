@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
 import { BuscaInicio } from '../../components/BuscaInicio';
 import { CartaoContinuar } from '../../components/CartaoContinuar';
@@ -23,8 +23,7 @@ import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
 import { Channel, Midia } from '@telinha/core/types';
-import { useBuscaInicio } from '../../store/buscaInicio';
-import { temBarraSuperior } from '../../tamanhos';
+import { useCampoDeBusca } from '../../store/busca';
 
 type ItemContinuar = { tipo: 'canal'; canal: Channel } | { tipo: 'midia'; midia: Midia } | { tipo: 'remoto'; item: Continuar };
 
@@ -95,10 +94,8 @@ export default function Inicio() {
   // Muda ao puxar para atualizar: as faixas dos servidores recarregam junto.
   const [rodada, setRodada] = useState(0);
   // Busca: espera a pessoa parar de digitar antes de procurar (nos servidores, cada letra seria uma ida à internet).
-  const texto = useBuscaInicio((s) => s.texto);
-  const setTexto = useBuscaInicio((s) => s.definir);
+  const { noTopo: buscaNoTopo, texto, setTexto } = useCampoDeBusca('inicio');
   // No computador o campo de busca fica na barra superior; aqui ficam só os resultados.
-  const buscaNoTopo = temBarraSuperior(useWindowDimensions().width);
   const [termo, setTermo] = useState('');
   useEffect(() => {
     const t = setTimeout(() => setTermo(texto.trim()), 400);
