@@ -9,6 +9,7 @@ import { Pressionavel as Pressable } from '../../components/Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoSemImagem } from '../../components/AvisoSemImagem';
+import { Degrade } from '../../components/Degrade';
 import { ChannelLogo } from '../../components/ChannelLogo';
 import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
@@ -545,18 +546,6 @@ function Botao({
   );
 }
 
-/** Escurece o topo ou a base para os controles aparecerem sobre qualquer imagem. */
-function Degrade({ lado }: { lado: 'topo' | 'base' }) {
-  const faixas = [0.55, 0.4, 0.25, 0.12, 0.04];
-  return (
-    <View style={[styles.degrade, lado === 'topo' ? { top: 0 } : { bottom: 0, flexDirection: 'column-reverse' }]} pointerEvents="none">
-      {faixas.map((o) => (
-        <View key={o} style={{ flex: 1, backgroundColor: `rgba(0,0,0,${o})` }} />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   // Na web o <video> fica no tamanho natural (300x150) sem largura e altura explícitas.
   video: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
@@ -583,7 +572,6 @@ const styles = StyleSheet.create({
   botaoSecundario: { backgroundColor: cores.superficie },
   botaoTexto: { color: '#fff', fontWeight: '600' },
   link: { color: cores.textoSecundario, fontWeight: '600' },
-  degrade: { position: 'absolute', left: 0, right: 0, height: 150 },
   topo: {
     position: 'absolute',
     top: 0,
