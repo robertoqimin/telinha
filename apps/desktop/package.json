@@ -2,7 +2,7 @@
   "name": "@telinha/desktop",
   "productName": "Telinha",
   "desktopName": "telinha.desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Canais de TV, Jellyfin, add-ons e vídeos do computador num lugar só.",
   "homepage": "https://github.com/robertoqimin/telinha",

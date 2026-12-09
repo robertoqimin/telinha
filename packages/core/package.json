@@ -1,6 +1,6 @@
 {
   "name": "@telinha/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Lógica do Telinha sem interface: listas M3U, guia XMLTV, Jellyfin, Stremio e tipos.",
   "exports": {
