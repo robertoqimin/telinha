@@ -119,30 +119,38 @@ async function pedir<T>(
   const qs = params.toString();
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
-  let resp: Response;
+  // O limite vale até o fim da leitura: um servidor lento pode mandar os cabeçalhos e travar no corpo.
   try {
-    resp = await fetch(`${base}${caminho}${qs ? `?${qs}` : ''}`, {
-      method: opcoes.metodo ?? 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: cabecalhoAuth(opcoes.deviceId, opcoes.token),
-        ...(opcoes.corpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
-      signal: controle.signal,
-    });
-  } catch {
-    throw new ErroJellyfin('Não consegui falar com o servidor. Confira o endereço e a internet.');
+    let resp: Response;
+    try {
+      resp = await fetch(`${base}${caminho}${qs ? `?${qs}` : ''}`, {
+        method: opcoes.metodo ?? 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: cabecalhoAuth(opcoes.deviceId, opcoes.token),
+          ...(opcoes.corpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
+        signal: controle.signal,
+      });
+    } catch {
+      throw new ErroJellyfin('Não consegui falar com o servidor. Confira o endereço e a internet.');
+    }
+    if (resp.status === 401) throw new ErroJellyfin('Usuário ou senha incorretos, ou o acesso expirou. Entre de novo.');
+    if (!resp.ok) throw new ErroJellyfin(`O servidor respondeu com erro (${resp.status}).`);
+    let texto: string;
+    try {
+      texto = await resp.text();
+    } catch {
+      throw new ErroJellyfin(controle.signal.aborted ? 'O servidor demorou demais para responder.' : 'Não consegui ler a resposta do servidor.');
+    }
+    try {
+      return (texto ? JSON.parse(texto) : {}) as T;
+    } catch {
+      throw new ErroJellyfin('Esse endereço não parece ser de um servidor Jellyfin.');
+    }
   } finally {
     clearTimeout(limite);
-  }
-  if (resp.status === 401) throw new ErroJellyfin('Usuário ou senha incorretos, ou o acesso expirou. Entre de novo.');
-  if (!resp.ok) throw new ErroJellyfin(`O servidor respondeu com erro (${resp.status}).`);
-  const texto = await resp.text();
-  try {
-    return (texto ? JSON.parse(texto) : {}) as T;
-  } catch {
-    throw new ErroJellyfin('Esse endereço não parece ser de um servidor Jellyfin.');
   }
 }
 
