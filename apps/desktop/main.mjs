@@ -2,7 +2,7 @@
 //
 // - Em desenvolvimento (npm run desktop:dev) carrega o servidor do Expo: electron . --url=http://localhost:8081
 // - Empacotado, serve a pasta web/ (gerada por `expo export -p web`) pelo endereço app://telinha.
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { closeSync, createReadStream, openSync } from 'node:fs';
 import { access, constants, mkdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
@@ -251,6 +251,34 @@ function registrarPlayerExterno() {
   });
 }
 
+// --- Acesso a servidores de terceiros. Listas IPTV, guias, Jellyfin e add-ons quase nunca liberam CORS.
+// Em vez de desligar a segurança da janela inteira (webSecurity: false, que também deixava ler file://),
+// o processo principal libera só as respostas dos pedidos de rede do app. ---
+function liberarServidoresDeFora(origemApp) {
+  session.defaultSession.webRequest.onHeadersReceived((detalhes, responder) => {
+    let origem;
+    try {
+      origem = new URL(detalhes.url);
+    } catch {
+      return responder({});
+    }
+    // Só http(s) de fora; o próprio app (e o Metro, em desenvolvimento) fica como está.
+    if (!/^https?:$/.test(origem.protocol) || origem.origin === origemApp) return responder({});
+    const cabecalhos = {};
+    for (const [nome, valor] of Object.entries(detalhes.responseHeaders ?? {})) {
+      if (!/^access-control-/i.test(nome)) cabecalhos[nome] = valor;
+    }
+    cabecalhos['Access-Control-Allow-Origin'] = ['*'];
+    // "*" não cobre Authorization (o Jellyfin manda o token nele): vai pelo nome.
+    cabecalhos['Access-Control-Allow-Headers'] = ['*, Authorization'];
+    cabecalhos['Access-Control-Allow-Methods'] = ['GET, HEAD, POST, PUT, DELETE, OPTIONS'];
+    cabecalhos['Access-Control-Expose-Headers'] = ['*'];
+    // A consulta prévia (OPTIONS) de servidor que não conhece CORS costuma voltar com erro: vira "pode".
+    const consultaPrevia = detalhes.method === 'OPTIONS';
+    responder({ responseHeaders: cabecalhos, ...(consultaPrevia ? { statusLine: 'HTTP/1.1 204 No Content' } : {}) });
+  });
+}
+
 function criarJanela() {
   const janela = new BrowserWindow({
     width: 1280,
@@ -265,15 +293,15 @@ function criarJanela() {
       preload: path.join(AQUI, 'preload.cjs'),
       contextIsolation: true,
       sandbox: true,
-      // Listas IPTV, guias, Jellyfin e add-ons ficam em servidores de terceiros que quase nunca
-      // liberam CORS, e muitos streams são http://. A janela só carrega o código do próprio app;
-      // os dados de fora são lidos como texto ou tocados no <video>, nunca executados.
-      webSecurity: false,
+      // CORS dos servidores de fora fica com liberarServidoresDeFora(). Muitos streams e listas são
+      // http://, e o app empacotado roda em app:// (seguro): sem isto, o Chromium bloquearia o http.
+      allowRunningInsecureContent: true,
     },
   });
 
   // Links para fora (site de uma lista, GitHub...) abrem no navegador, não dentro do app.
   const origemApp = new URL(URL_DEV ?? URL_APP).origin;
+  liberarServidoresDeFora(origemApp);
   janela.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
