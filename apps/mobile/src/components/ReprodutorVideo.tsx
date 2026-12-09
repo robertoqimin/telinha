@@ -14,6 +14,7 @@ import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures }
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
+import { useComecarTocando } from '../hooks/useComecarTocando';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/sources/legendas';
 import { formatarDuracao } from '../store/biblioteca';
@@ -130,6 +131,7 @@ export function ReprodutorVideo({
     p.timeUpdateEventInterval = 1;
     p.play();
   });
+  useComecarTocando(player);
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   usePausarForaDeFoco(player);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
