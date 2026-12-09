@@ -42,7 +42,7 @@ export function InicioServidor({ servidor }: { servidor: jf.ServidorJellyfin }) 
   const atualizar = useCallback(() => setRodada((r) => r + 1), []);
   const abrir = useCallback((i: jf.ItemJellyfin) => abrirItemJellyfin(servidor.id, i), [servidor.id]);
   const faixas = (dados?.[0] ?? []).map((b): FaixaDeFonte => ({ tipo: 'jellyfin', chave: `${servidor.id}/${b.Id}`, servidor, biblioteca: b }));
-  const destaques = useDestaques(faixas, rodada, 2);
+  const destaques = useDestaques(faixas, rodada);
 
   if (!dados) {
     if (carregando) return <ActivityIndicator style={{ flex: 1 }} size="large" color={cores.destaque} />;
