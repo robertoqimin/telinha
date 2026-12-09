@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { apagarSegredo, gravarSegredo, lerSegredo } from '../cofre';
 import { sair, ServidorJellyfin } from '@telinha/core/sources/jellyfin';
-import { AddonStremio, atualizarManifesto } from '@telinha/core/sources/stremio';
+import { AddonStremio, atualizarManifesto, mesmoAddon } from '@telinha/core/sources/stremio';
 import { useContinuar } from './continuar';
 import { gravar, ler } from './persistido';
 
@@ -155,7 +155,7 @@ export const useFontes = create<Estado>((set, get) => ({
 }));
 
 export function useAddon(id?: string) {
-  return useFontes((s) => s.addons.find((x) => x.id === id));
+  return useFontes((s) => s.addons.find((x) => mesmoAddon(x.id, id)));
 }
 
 export function useServidor(id?: string) {
