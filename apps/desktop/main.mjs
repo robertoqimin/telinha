@@ -4,7 +4,7 @@
 // - Empacotado, serve a pasta web/ (gerada por `expo export -p web`) pelo endereço app://telinha.
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, safeStorage, shell } from 'electron';
 import { spawn } from 'node:child_process';
-import { createReadStream, openSync } from 'node:fs';
+import { closeSync, createReadStream, openSync } from 'node:fs';
 import { access, constants, mkdir, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -22,7 +22,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'midia', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// Segunda cópia do app: só avisa a primeira (evento second-instance) e sai, sem abrir janela.
+const primeiraInstancia = app.requestSingleInstanceLock();
+if (!primeiraInstancia) app.quit();
 
 /** Entrega os arquivos de web/. Caminho que não é arquivo cai no index.html (as rotas são do Expo Router). */
 function servirApp() {
@@ -46,6 +48,16 @@ const TIPOS = {
 };
 const EXTENSOES_MIDIA = ['mp4', 'm4v', 'mov', 'mkv', 'webm', '3gp', 'mp3', 'm4a', 'aac', 'wav', 'ogg', 'opus', 'flac'];
 
+/**
+ * Caminho absoluto só vale para vídeo e áudio (os da pessoa, fora da pasta do app). Miniaturas e
+ * legendas (jpg, srt, vtt) só dentro de biblioteca/. Assim o endereço não lê outros arquivos do computador.
+ */
+function arquivoPermitido(alvo) {
+  const texto = String(alvo);
+  if (!path.isAbsolute(texto)) return arquivoInterno(texto);
+  return EXTENSOES_MIDIA.includes(path.extname(texto).slice(1).toLowerCase()) ? texto : null;
+}
+
 /** Nome de arquivo dentro de biblioteca/ (sem pastas, para não sair dela). */
 function arquivoInterno(nome) {
   const base = path.basename(String(nome));
@@ -56,9 +68,8 @@ function arquivoInterno(nome) {
 function servirMidia() {
   protocol.handle('midia', async (pedido) => {
     const alvo = decodeURIComponent(new URL(pedido.url).pathname.slice(1));
-    const arquivo = path.isAbsolute(alvo) ? alvo : arquivoInterno(alvo);
+    const arquivo = arquivoPermitido(alvo);
     const extensao = path.extname(arquivo ?? '').slice(1).toLowerCase();
-    // Só tipos de mídia: o endereço não serve para ler outros arquivos do computador.
     if (!arquivo || !TIPOS[extensao]) return new Response('', { status: 403 });
     const info = await stat(arquivo).catch(() => null);
     if (!info?.isFile()) return new Response('', { status: 404 });
@@ -107,7 +118,7 @@ function registrarBiblioteca() {
     );
   });
   ipcMain.handle('biblioteca:existe', async (_e, nome) => {
-    const arquivo = path.isAbsolute(String(nome)) ? String(nome) : arquivoInterno(nome);
+    const arquivo = arquivoPermitido(nome);
     return !!arquivo && (await stat(arquivo).then((i) => i.isFile(), () => false));
   });
   ipcMain.handle('biblioteca:gravar', async (_e, nome, bytes) => {
@@ -136,6 +147,15 @@ async function lerCofre() {
   }
 }
 
+// Gravar é ler o arquivo, mudar e escrever de novo: dois pedidos ao mesmo tempo (ex.: vários servidores
+// migrando o token na abertura) perderiam um deles. A fila faz um de cada vez.
+let filaCofre = Promise.resolve();
+function naFilaDoCofre(tarefa) {
+  const vez = filaCofre.then(tarefa, tarefa);
+  filaCofre = vez.catch(() => {});
+  return vez;
+}
+
 function registrarCofre() {
   ipcMain.handle('cofre:ler', async (_e, chave) => {
     const valor = (await lerCofre())[chave];
@@ -146,16 +166,20 @@ function registrarCofre() {
       return null;
     }
   });
-  ipcMain.handle('cofre:gravar', async (_e, chave, valor) => {
-    const cofre = await lerCofre();
-    cofre[chave] = (await safeStorage.encryptStringAsync(String(valor))).toString('base64');
-    await writeFile(ARQUIVO_COFRE(), JSON.stringify(cofre), { mode: 0o600 });
-  });
-  ipcMain.handle('cofre:apagar', async (_e, chave) => {
-    const cofre = await lerCofre();
-    delete cofre[chave];
-    await writeFile(ARQUIVO_COFRE(), JSON.stringify(cofre), { mode: 0o600 });
-  });
+  ipcMain.handle('cofre:gravar', (_e, chave, valor) =>
+    naFilaDoCofre(async () => {
+      const cofre = await lerCofre();
+      cofre[chave] = (await safeStorage.encryptStringAsync(String(valor))).toString('base64');
+      await writeFile(ARQUIVO_COFRE(), JSON.stringify(cofre), { mode: 0o600 });
+    }),
+  );
+  ipcMain.handle('cofre:apagar', (_e, chave) =>
+    naFilaDoCofre(async () => {
+      const cofre = await lerCofre();
+      delete cofre[chave];
+      await writeFile(ARQUIVO_COFRE(), JSON.stringify(cofre), { mode: 0o600 });
+    }),
+  );
 }
 
 // --- Player externo: canais em formatos que o Chromium não mostra (HEVC no Linux) abrem no mpv ou VLC. ---
@@ -214,7 +238,12 @@ function registrarPlayerExterno() {
         if (!executavel) continue;
         // A saída do player vai para um log na pasta de dados, para entender quando ele não abre.
         const log = openSync(path.join(app.getPath('userData'), 'player-externo.log'), 'w');
-        spawn(executavel, player.argumentos(url, dados), { detached: true, stdio: ['ignore', log, log] }).unref();
+        try {
+          spawn(executavel, player.argumentos(url, dados), { detached: true, stdio: ['ignore', log, log] }).unref();
+        } finally {
+          // O player recebeu a própria cópia do arquivo; a do app pode fechar.
+          closeSync(log);
+        }
         return player.nome;
       }
     }
@@ -259,7 +288,7 @@ function criarJanela() {
   return janela;
 }
 
-app.whenReady().then(() => {
+if (primeiraInstancia) app.whenReady().then(() => {
   servirApp();
   servirMidia();
   registrarBiblioteca();

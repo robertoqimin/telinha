@@ -119,20 +119,24 @@ export function enderecoDoManifesto(texto: string) {
 async function pegarJson<T>(url: string): Promise<T> {
   const controle = new AbortController();
   const limite = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
-  let resp: Response;
+  // O limite vale até o fim da leitura: um add-on lento pode mandar os cabeçalhos e travar no corpo.
   try {
-    resp = await fetch(url, { headers: { Accept: 'application/json' }, signal: controle.signal });
-  } catch {
-    throw new ErroStremio('Não consegui falar com o add-on. Confira o link e a internet.');
+    let resp: Response;
+    try {
+      resp = await fetch(url, { headers: { Accept: 'application/json' }, signal: controle.signal });
+    } catch {
+      throw new ErroStremio('Não consegui falar com o add-on. Confira o link e a internet.');
+    }
+    if (resp.status === 404) throw new ErroStremio('O add-on não tem isso (404).');
+    if (!resp.ok) throw new ErroStremio(`O add-on respondeu com erro (${resp.status}).`);
+    try {
+      return (await resp.json()) as T;
+    } catch {
+      if (controle.signal.aborted) throw new ErroStremio('O add-on demorou demais para responder.');
+      throw new ErroStremio('A resposta do add-on veio num formato que não entendi.');
+    }
   } finally {
     clearTimeout(limite);
-  }
-  if (resp.status === 404) throw new ErroStremio('O add-on não tem isso (404).');
-  if (!resp.ok) throw new ErroStremio(`O add-on respondeu com erro (${resp.status}).`);
-  try {
-    return (await resp.json()) as T;
-  } catch {
-    throw new ErroStremio('A resposta do add-on veio num formato que não entendi.');
   }
 }
 
@@ -355,7 +359,8 @@ export type ComoTocar = 'player' | 'youtube' | 'externo' | 'torrent' | 'desconhe
 export function comoTocar(s: Stream): ComoTocar {
   if (s.url && /^https?:\/\//i.test(s.url)) return 'player';
   if (s.ytId) return 'youtube';
-  if (s.externalUrl) return 'externo';
+  // Só páginas da web: outros esquemas (intent://, apps instalados...) viriam direto do add-on.
+  if (s.externalUrl && /^https?:\/\//i.test(s.externalUrl)) return 'externo';
   if (s.infoHash) return 'torrent';
   return 'desconhecido';
 }
