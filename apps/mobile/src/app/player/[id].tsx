@@ -18,6 +18,7 @@ import { InfoCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
 import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
+import { useComecarTocando } from '../../hooks/useComecarTocando';
 import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
 import { useAgoraPassando } from '../../store/epg';
@@ -183,6 +184,7 @@ function Player({
     p.timeUpdateEventInterval = 1;
     p.play();
   });
+  useComecarTocando(player);
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const { muted } = useEvent(player, 'mutedChange', { muted: player.muted });
