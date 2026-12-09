@@ -230,7 +230,10 @@ const cacheMeta = new Map<string, { em: number; meta: Meta }>();
 const VALIDADE_META_MS = 10 * 60_000;
 
 export async function meta(addons: AddonStremio[], tipo: string, id: string, preferido?: string): Promise<Meta | undefined> {
-  const chave = `${tipo}/${id}`;
+  // Sem add-ons ainda (a lista carrega do disco logo depois): não procura nem guarda nada,
+  // senão o Cinemeta respondia primeiro e ficava no lugar dos detalhes do add-on de origem.
+  if (!addons.length) return undefined;
+  const chave = `${preferido ? decodificado(preferido) : ''}|${tipo}/${id}`;
   const salvo = cacheMeta.get(chave);
   if (salvo && Date.now() - salvo.em < VALIDADE_META_MS) return salvo.meta;
   const achado = await buscarMeta(addons, tipo, id, preferido);
@@ -238,15 +241,62 @@ export async function meta(addons: AddonStremio[], tipo: string, id: string, pre
   return achado;
 }
 
+function decodificado(texto: string) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return texto;
+  }
+}
+
+/**
+ * O id do add-on leva o endereço dele, que pode ter "%7C" e afins; o Expo Router decodifica os
+ * parâmetros mais uma vez, e "%7C" chega como "|". Compara os dois jeitos.
+ */
+export function mesmoAddon(id: string, outro: string | undefined) {
+  return !!outro && (id === outro || decodificado(id) === decodificado(outro));
+}
+
+/** Add-on de detalhes que o Stremio já traz instalado; cobre os ids do IMDb ("tt…"). */
+const CINEMETA = 'https://v3-cinemeta.strem.io';
+
+/** O add-on dá detalhes desse tipo, para qualquer id? (sem olhar os prefixos do manifesto) */
+function temMeta(a: AddonStremio, tipo: string) {
+  const m = a.manifesto;
+  return (m.resources ?? []).some((r) => {
+    if ((typeof r === 'string' ? r : r.name) !== 'meta') return false;
+    const tipos = (typeof r === 'string' ? undefined : r.types) ?? m.types ?? [];
+    return !tipos.length || tipos.includes(tipo);
+  });
+}
+
+async function pedirMeta(url: string, tipo: string, id: string): Promise<Meta | undefined> {
+  try {
+    const r = await pegarJson<{ meta?: Meta }>(`${url}/meta/${parte(tipo)}/${parte(id)}.json`);
+    // Alguns add-ons respondem sem o "id" (só "imdb_id"); o pedido já diz qual é.
+    if (r.meta && (r.meta.id || r.meta.name)) return { ...r.meta, id: r.meta.id || id, type: r.meta.type || tipo };
+  } catch {}
+  return undefined;
+}
+
+/**
+ * Detalhes de um item: primeiro nos add-ons que dizem atender esse id (o de origem antes);
+ * depois no de origem mesmo que ele não declare esse prefixo (há add-ons que atendem mais do que dizem);
+ * por fim, para ids do IMDb, no Cinemeta, como o Stremio faz.
+ */
 async function buscarMeta(addons: AddonStremio[], tipo: string, id: string, preferido?: string): Promise<Meta | undefined> {
-  const ordem = [...addons].sort((x, y) => Number(y.id === preferido) - Number(x.id === preferido));
+  const ordem = [...addons].sort((x, y) => Number(mesmoAddon(y.id, preferido)) - Number(mesmoAddon(x.id, preferido)));
   for (const a of ordem) {
     if (!atende(a, 'meta', tipo, id)) continue;
-    try {
-      const r = await pegarJson<{ meta?: Meta }>(`${a.url}/meta/${parte(tipo)}/${parte(id)}.json`);
-      if (r.meta?.id) return r.meta;
-    } catch {}
+    const achado = await pedirMeta(a.url, tipo, id);
+    if (achado) return achado;
   }
+  const origem = addons.find((a) => mesmoAddon(a.id, preferido));
+  if (origem && !atende(origem, 'meta', tipo, id) && temMeta(origem, tipo)) {
+    const achado = await pedirMeta(origem.url, tipo, id);
+    if (achado) return achado;
+  }
+  if (/^tt\d+$/.test(id) && (tipo === 'movie' || tipo === 'series')) return pedirMeta(CINEMETA, tipo, id);
   return undefined;
 }
 
