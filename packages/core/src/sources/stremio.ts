@@ -202,7 +202,9 @@ export async function catalogo(a: AddonStremio, c: Catalogo, extra: { skip?: num
   if (extra.skip) pares.push(`skip=${extra.skip}`);
   const sufixo = pares.length ? `/${pares.join('&')}` : '';
   const r = await pegarJson<{ metas?: MetaPrevia[] }>(`${a.url}/catalog/${parte(c.type)}/${parte(c.id)}${sufixo}.json`);
-  return (r.metas ?? []).filter((m) => m && m.id && m.name);
+  // Alguns add-ons repetem o mesmo título no catálogo; as listas usam o id como chave.
+  const vistos = new Set<string>();
+  return (r.metas ?? []).filter((m) => m && m.id && m.name && !vistos.has(m.id) && !!vistos.add(m.id));
 }
 
 /** O add-on responde por esse recurso para esse tipo e id? (segue as regras do manifesto) */
