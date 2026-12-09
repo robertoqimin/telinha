@@ -8,10 +8,11 @@ import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
 import { MidiaCard } from '../../components/MidiaCard';
 import { ProgressoCarregamento } from '../../components/ProgressoCarregamento';
-import { Destaques, useDestaques } from '../../components/Destaques';
+import { Destaques, useDestaques, useDestaquesDeCanais } from '../../components/Destaques';
 import { EmptyState } from '../../components/EmptyState';
 import { Faixa } from '../../components/Faixa';
 import { FaixaDeFonte, FaixaFonte, useFaixasDasFontes } from '../../components/FaixasFontes';
+import * as st from '@telinha/core/sources/stremio';
 import { SkeletonList } from '../../components/SkeletonList';
 import { useCanais, useCanaisVisiveis, useCategorias } from '../../hooks/useCanais';
 import { useContinuarServidores } from '../../hooks/useContinuarServidores';
@@ -103,7 +104,15 @@ export default function Inicio() {
     return () => clearTimeout(t);
   }, [texto]);
   const faixasDasFontes = useFaixasDasFontes(rodada);
-  const destaques = useDestaques(faixasDasFontes, rodada);
+  // Banner: todos os catálogos de todos os add-ons, as bibliotecas dos servidores e os canais.
+  const addons = useFontes((s) => s.addons);
+  const faixasDoBanner = [
+    ...faixasDasFontes.filter((f) => f.tipo === 'jellyfin'),
+    ...addons.flatMap((a) =>
+      st.catalogosDeVitrine(a).map((c): FaixaDeFonte => ({ tipo: 'stremio', chave: `${a.id}/${c.type}/${c.id}`, addon: a, catalogo: c })),
+    ),
+  ];
+  const destaques = useDestaques(faixasDoBanner, rodada, { canais: useDestaquesDeCanais(rodada) });
 
   const secoes = useMemo(() => {
     const nomes = categorias.map((c) => c.nome);

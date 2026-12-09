@@ -44,7 +44,7 @@ export function InicioAddon({ addon }: { addon: st.AddonStremio }) {
 
   const catalogos = busca ? deBusca : vitrine;
   const faixas = vitrine.map((c): FaixaDeFonte => ({ tipo: 'stremio', chave: `${addon.id}/${c.type}/${c.id}`, addon, catalogo: c }));
-  const destaques = useDestaques(faixas, rodada, 2);
+  const destaques = useDestaques(faixas, rodada);
 
   return (
     <ScrollView
