@@ -12,7 +12,7 @@ import { useAgoraPassando, useEpg } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
 import { useFontes } from '../store/fontes';
 import { useHistorico } from '../store/historico';
-import { temBarraSuperior } from '../tamanhos';
+import { temBarraSuperior, temMouse } from '../tamanhos';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import type { FaixaDeFonte } from './FaixasFontes';
 
@@ -255,8 +255,9 @@ export function Destaques({ itens }: { itens: Destaque[] }) {
 
       {largo && total > 1 ? (
         <>
-          <Seta lado="esquerda" onPress={() => ir(-1)} visivel={parado} />
-          <Seta lado="direita" onPress={() => ir(1)} visivel={parado} />
+          {/* Com mouse, as setas aparecem ao passar por cima; no toque (tablet) ficam sempre. */}
+          <Seta lado="esquerda" onPress={() => ir(-1)} visivel={parado || !temMouse} />
+          <Seta lado="direita" onPress={() => ir(1)} visivel={parado || !temMouse} />
         </>
       ) : null}
       {total > 1 ? (
