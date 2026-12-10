@@ -20,6 +20,7 @@ import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../../hooks/useComecarTocando';
 import { useVolume } from '../../hooks/useVolume';
+import { useHlsReserva } from '../../hooks/useHlsReserva';
 import { ControleVolume } from '../../components/ControleVolume';
 import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
@@ -195,6 +196,36 @@ function Player({
   const [duracao, setDuracao] = useState(0);
   const pausadoEm = useRef<number | null>(null);
 
+  // Link reserva: o mesmo canal em outra lista (ou outro feed) assume.
+  function irParaReserva() {
+    const reserva = reservas[tentativa.current];
+    if (reserva) {
+      tentativa.current += 1;
+      fonteAtual.current = reserva;
+      setFonte(reserva);
+      player.replace(fonteDo(reserva, canal.nome));
+      player.play();
+    } else {
+      setSemMaisReservas(true);
+    }
+  }
+
+  // Plano B do desktop (hls.js) para canais que o player não mostra, como HEVC em .ts: entra
+  // sozinho quando o canal toca só o som, ou quando o link dá erro. Se nem ele der conta, segue o
+  // caminho de antes: com erro, o link reserva; com "só som", volta o som e o aviso de sempre.
+  const hlsPorErro = useRef(false);
+  const hls = useHlsReserva(fonte.url, fonte.headers, () => {
+    if (hlsPorErro.current) {
+      hlsPorErro.current = false;
+      useStatus.getState().marcar(fonteAtual.current.id, 'fora-do-ar');
+      irParaReserva();
+      return;
+    }
+    player.replace(fonteDo(fonteAtual.current, canal.nome));
+    player.play();
+  });
+  const hlsNoComando = hls.estado === 'tentando' || hls.estado === 'tocando';
+
   // Reage só a mudanças reais de status (um efeito rodaria de novo ao trocar de fonte).
   useEventListener(player, 'statusChange', ({ status: novo }) => {
     const atualFonte = fonteAtual.current;
@@ -209,18 +240,14 @@ function Player({
       }
     }
     if (novo === 'error') {
-      useStatus.getState().marcar(atualFonte.id, 'fora-do-ar');
-      // Link reserva: o mesmo canal em outra lista (ou outro feed) assume.
-      const reserva = reservas[tentativa.current];
-      if (reserva) {
-        tentativa.current += 1;
-        fonteAtual.current = reserva;
-        setFonte(reserva);
-        player.replace(fonteDo(reserva, canal.nome));
-        player.play();
-      } else {
-        setSemMaisReservas(true);
+      // Com o hls.js no comando, os erros são dele: ele mesmo tenta de novo ou desiste.
+      if (hlsNoComando) return;
+      if (hls.tentar()) {
+        hlsPorErro.current = true;
+        return;
       }
+      useStatus.getState().marcar(atualFonte.id, 'fora-do-ar');
+      irParaReserva();
     }
   });
 
@@ -247,8 +274,9 @@ function Player({
       player.pause();
       return;
     }
-    // Ao vivo, depois de muito tempo pausado, volta para o momento atual da transmissão.
-    if (aoVivo && pausadoEm.current && Date.now() - pausadoEm.current > VOLTAR_AO_VIVO_APOS_MS) {
+    // Ao vivo, depois de muito tempo pausado, volta para o momento atual da transmissão. Com o
+    // hls.js tocando, recarregar o link tiraria o vídeo dele; ele mesmo segue a transmissão.
+    if (aoVivo && !hlsNoComando && pausadoEm.current && Date.now() - pausadoEm.current > VOLTAR_AO_VIVO_APOS_MS) {
       player.replace(fonteDo(fonteAtual.current, canal.nome));
     }
     pausadoEm.current = null;
@@ -318,6 +346,8 @@ function Player({
   const abrirProgramacao = () => onPainel('info');
 
   function tentarDeNovo() {
+    hls.recomecar();
+    hlsPorErro.current = false;
     tentativa.current = 0;
     fonteAtual.current = canal;
     setFonte(canal);
@@ -363,7 +393,7 @@ function Player({
             </View>
           )}
 
-          <AvisoSemImagem url={fonte.url} titulo={canal.nome} headers={fonte.headers} />
+          {!hlsNoComando ? <AvisoSemImagem url={fonte.url} titulo={canal.nome} headers={fonte.headers} /> : null}
 
           {mostrarControlesNoVideo && !semMaisReservas && (
             <>
