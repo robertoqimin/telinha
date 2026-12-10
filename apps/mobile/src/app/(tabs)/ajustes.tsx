@@ -22,6 +22,7 @@ import {
 import {
   Linking,
   NativeScrollEvent,
+  Platform,
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
@@ -508,44 +509,67 @@ function Pagina({ children }: { children: ReactNode }) {
   }
   const marcada = atual ?? ordem[0]?.[0];
 
+  const menu = (
+    <View style={styles.menuLateral} accessibilityRole="navigation">
+      <Text style={styles.tituloPagina} accessibilityRole="header">
+        Ajustes
+      </Text>
+      {ordem.map(([titulo, s]) => {
+        const ativo = titulo === marcada;
+        return (
+          <Pressable
+            key={titulo}
+            onPress={() => {
+              setAtual(titulo);
+              escolhida.current = titulo;
+              rolagem.current?.scrollTo({ y: Math.max(0, s.y + TOPO_PAGINA - FOLGA_ROLAGEM), animated: true });
+            }}
+            style={({ hovered }: { hovered?: boolean }) => [
+              styles.itemMenu,
+              ativo ? styles.itemMenuAtivo : hovered && styles.itemMenuEmCima,
+            ]}
+            accessibilityRole="link"
+            accessibilityState={{ selected: ativo }}
+          >
+            <Text style={[styles.itemMenuTexto, ativo && styles.itemMenuTextoAtivo]}>{s.curto}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+  const colunaDasSecoes = (
+    <View ref={coluna} style={styles.conteudo} onLayout={medir}>
+      {children}
+    </View>
+  );
+
+  // No navegador a página inteira rola e o menu fica preso no topo (position: sticky). No tablet
+  // não existe "sticky": o menu fica fora da rolagem e só a coluna das seções rola.
+  if (Platform.OS !== 'web') {
+    return (
+      <ContextoPagina.Provider value={contexto}>
+        <View style={[styles.colunas, { flex: 1, alignItems: 'stretch', paddingHorizontal: 32 }]}>
+          {menu}
+          <ScrollView
+            ref={rolagem}
+            onScroll={aoRolar}
+            scrollEventThrottle={32}
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingTop: TOPO_PAGINA, paddingBottom: 64 }}
+          >
+            {colunaDasSecoes}
+          </ScrollView>
+        </View>
+      </ContextoPagina.Provider>
+    );
+  }
+
   return (
     <ContextoPagina.Provider value={contexto}>
-      <ScrollView
-        ref={rolagem}
-        onScroll={aoRolar}
-        scrollEventThrottle={32}
-        contentContainerStyle={styles.paginaLarga}
-      >
+      <ScrollView ref={rolagem} onScroll={aoRolar} scrollEventThrottle={32} contentContainerStyle={styles.paginaLarga}>
         <View style={styles.colunas}>
-          <View style={styles.menuLateral} accessibilityRole="navigation">
-            <Text style={styles.tituloPagina} accessibilityRole="header">
-              Ajustes
-            </Text>
-            {ordem.map(([titulo, s]) => {
-              const ativo = titulo === marcada;
-              return (
-                <Pressable
-                  key={titulo}
-                  onPress={() => {
-                    setAtual(titulo);
-                    escolhida.current = titulo;
-                    rolagem.current?.scrollTo({ y: Math.max(0, s.y + TOPO_PAGINA - FOLGA_ROLAGEM), animated: true });
-                  }}
-                  style={({ hovered }: { hovered?: boolean }) => [
-                    styles.itemMenu,
-                    ativo ? styles.itemMenuAtivo : hovered && styles.itemMenuEmCima,
-                  ]}
-                  accessibilityRole="link"
-                  accessibilityState={{ selected: ativo }}
-                >
-                  <Text style={[styles.itemMenuTexto, ativo && styles.itemMenuTextoAtivo]}>{s.curto}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <View ref={coluna} style={styles.conteudo} onLayout={medir}>
-            {children}
-          </View>
+          {menu}
+          {colunaDasSecoes}
         </View>
       </ScrollView>
     </ContextoPagina.Provider>
@@ -672,7 +696,11 @@ const styles = criarEstilos((cores) => ({
   // Computador: menu das seções à esquerda (fica parado ao rolar) e a coluna das seções.
   paginaLarga: { paddingHorizontal: 32, paddingTop: TOPO_PAGINA, paddingBottom: 64 },
   colunas: { flexDirection: 'row', alignItems: 'flex-start', gap: 40, width: '100%', maxWidth: 1080, alignSelf: 'center' },
-  menuLateral: { width: 200, gap: 2, position: 'sticky', top: TOPO_PAGINA } as object,
+  menuLateral: {
+    width: 200,
+    gap: 2,
+    ...(Platform.OS === 'web' ? { position: 'sticky', top: TOPO_PAGINA } : { paddingTop: TOPO_PAGINA }),
+  } as object,
   tituloPagina: { color: cores.texto, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, marginBottom: 14, marginLeft: 12 },
   itemMenu: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
   itemMenuAtivo: { backgroundColor: cores.superficie },

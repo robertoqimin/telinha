@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adicionarQualquerCoisa } from '../adicionar';
 import { ABA_BUSCA_GERAL, DICA_BUSCA_GERAL, useBusca } from '../store/busca';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
@@ -27,6 +28,8 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
   const dica = dicaDaAba ?? DICA_BUSCA_GERAL;
   const texto = useBusca((s) => s.textos[escopo] ?? '');
   const definir = useBusca((s) => s.definir);
+  // No tablet a barra fica embaixo da barra de status (e do recorte da câmera, deitado).
+  const margens = useSafeAreaInsets();
 
   const chaveDaInicio = state.routes.find((r) => r.name === 'inicio')?.key;
   const ajustes = state.routes.find((r) => r.name === ABA_AJUSTES);
@@ -40,7 +43,12 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
   }
 
   return (
-    <View style={styles.barra}>
+    <View
+      style={[
+        styles.barra,
+        { height: 60 + margens.top, paddingTop: margens.top, paddingLeft: 20 + margens.left, paddingRight: 20 + margens.right },
+      ]}
+    >
       <Pressable onPress={irParaInicio} style={styles.marca} accessibilityRole="link" accessibilityLabel="Telinha, ir para a Início">
         <Image source={ICONE} style={styles.logo} />
         <Text style={styles.nomeApp}>Telinha</Text>
@@ -151,7 +159,8 @@ const styles = criarEstilos((cores) => ({
     borderWidth: 1,
     borderColor: cores.borda,
   },
-  buscaTexto: { flex: 1, color: cores.texto, fontSize: 14, outlineStyle: 'none' } as object,
+  // Sem o contorno de foco do navegador (no celular essa propriedade não existe).
+  buscaTexto: { flex: 1, color: cores.texto, fontSize: 14, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object,
   adicionar: {
     flexDirection: 'row',
     alignItems: 'center',
