@@ -10,9 +10,12 @@ const ICONE = require('../../assets/icon.png');
 
 type Emcima = { hovered?: boolean };
 
+/** Aba que fica no canto direito, como engrenagem, longe das abas de conteúdo. */
+const ABA_AJUSTES = 'ajustes';
+
 /**
  * Barra no topo do computador, no lugar das abas de baixo: logo, abas em pílula,
- * a busca e o botão "Adicionar". A busca é uma só e procura na aba aberta (canais em Canais,
+ * a busca, o botão "Adicionar" e, no canto, a engrenagem dos Ajustes. A busca é uma só e procura na aba aberta (canais em Canais,
  * a fonte escolhida na Biblioteca); nas outras abas é a busca geral, com resultados na Início.
  */
 export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBarProps) {
@@ -26,6 +29,8 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
   const definir = useBusca((s) => s.definir);
 
   const chaveDaInicio = state.routes.find((r) => r.name === 'inicio')?.key;
+  const ajustes = state.routes.find((r) => r.name === ABA_AJUSTES);
+  const naAbaAjustes = abaAtual === ABA_AJUSTES;
   const irParaInicio = () => chaveDaInicio && navigateToTab(chaveDaInicio);
 
   function buscar(novo: string) {
@@ -43,6 +48,7 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
 
       <View style={styles.abas} accessibilityRole="tablist">
         {state.routes.map((rota, i) => {
+          if (rota.name === ABA_AJUSTES) return null;
           const ativa = i === state.index;
           const titulo = descriptors[rota.key]?.options.title ?? rota.name;
           return (
@@ -90,6 +96,22 @@ export function BarraSuperior({ state, descriptors, navigateToTab }: BottomTabBa
         <Ionicons name="add" size={18} color="#fff" />
         <Text style={styles.adicionarTexto}>Adicionar</Text>
       </Pressable>
+
+      {ajustes ? (
+        <Pressable
+          onPress={() => navigateToTab(ajustes.key)}
+          style={({ hovered }: Emcima) => [styles.engrenagem, naAbaAjustes ? styles.abaAtiva : hovered && styles.abaEmCima]}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: naAbaAjustes }}
+          accessibilityLabel="Ajustes"
+        >
+          <Ionicons
+            name={naAbaAjustes ? 'settings' : 'settings-outline'}
+            size={20}
+            color={naAbaAjustes ? cores.texto : cores.textoSecundario}
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -118,7 +140,10 @@ const styles = criarEstilos((cores) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    width: 300,
+    // Encolhe em janelas estreitas para a engrenagem dos Ajustes caber no canto.
+    flexBasis: 300,
+    flexShrink: 1,
+    minWidth: 180,
     height: 38,
     paddingHorizontal: 12,
     borderRadius: 19,
@@ -137,4 +162,5 @@ const styles = criarEstilos((cores) => ({
     backgroundColor: cores.destaque,
   },
   adicionarTexto: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  engrenagem: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 }));

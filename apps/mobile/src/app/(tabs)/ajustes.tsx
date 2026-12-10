@@ -4,8 +4,33 @@ import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { lerTexto } from '../../arquivoLocal';
 import { router } from 'expo-router';
-import { Children, cloneElement, ComponentProps, isValidElement, ReactElement, ReactNode, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Children,
+  cloneElement,
+  ComponentProps,
+  ComponentRef,
+  createContext,
+  isValidElement,
+  ReactElement,
+  ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Linking,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { ArquivoBackup, exportarBackup, lerBackup, restaurarBackup, resumir } from '../../backup';
 import { avisar, perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
@@ -25,6 +50,7 @@ import { tempoRelativo } from '@telinha/core/tempo';
 import { CHAVE_NO_COMPUTADOR, cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
 import { APARELHO, TOQUE, ICONE_APARELHO } from '../../textos';
 import { adicionarListaOuFonte } from '../../adicionar';
+import { temBarraSuperior } from '../../tamanhos';
 
 /** Salva listas, favoritos, histórico, fontes e preferências num .json e abre o compartilhar. */
 async function exportar() {
@@ -260,7 +286,7 @@ export default function Ajustes() {
       : `${noAr} de ${canais.length} no ar`;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <Pagina>
       <Secao titulo="Listas e fontes">
         <Linha
           icone="tv"
@@ -290,6 +316,11 @@ export default function Ajustes() {
           titulo="Tema"
           detalhe={OPCOES_TEMA.find((o) => o.id === preferenciaTema)?.rotulo}
           onPress={() => escolherTema(preferenciaTema)}
+          opcoes={{
+            atual: preferenciaTema,
+            itens: OPCOES_TEMA.map((o) => ({ id: o.id, rotulo: o.id === 'sistema' ? 'Automático' : o.rotulo, icone: o.icone })),
+            escolher: (id) => useTema.getState().definir(id as PreferenciaTema),
+          }}
         />
       </Secao>
 
@@ -316,7 +347,7 @@ export default function Ajustes() {
         <Linha icone="eye-off" titulo="Mostrar canais fora do ar" chave={{ valor: mostrarForaDoAr, alternar: alternarMostrarForaDoAr }} />
       </Secao>
 
-      <Secao titulo="Programação (Agora passando)">
+      <Secao titulo="Programação (Agora passando)" curto="Programação">
         <Linha icone="calendar" titulo="Mostrar programação" chave={{ valor: epgAtivo, alternar: alternarEpg }} />
         {epgAtivo ? (
           <Linha
@@ -335,6 +366,11 @@ export default function Ajustes() {
           titulo="Tamanho da legenda"
           detalhe={TAMANHOS.find((x) => x.id === tamanhoLegenda)?.rotulo}
           onPress={() => escolherTamanhoLegenda(tamanhoLegenda)}
+          opcoes={{
+            atual: tamanhoLegenda,
+            itens: TAMANHOS.map((t) => ({ id: t.id, rotulo: t.rotulo })),
+            escolher: (id) => usePreferenciasPlayer.getState().definir({ tamanhoLegenda: id as TamanhoLegenda }),
+          }}
         />
         <Linha
           icone="language"
@@ -344,7 +380,7 @@ export default function Ajustes() {
         />
       </Secao>
 
-      <Secao titulo={`Arquivos no ${APARELHO}`}>
+      <Secao titulo={`Arquivos no ${APARELHO}`} curto="Arquivos">
         <Linha
           icone="folder"
           titulo="Vídeos e áudios importados"
@@ -396,17 +432,137 @@ export default function Ajustes() {
         onConfirmar={(nome) => renomeando && useFontes.getState().renomear(renomeando.id, nome)}
         onFechar={() => setRenomeando(null)}
       />
-    </ScrollView>
+    </Pagina>
   );
 }
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+// --- Página: no celular, uma lista que rola. No computador, uma coluna de largura limitada com um
+// menu das seções ao lado, que leva até cada uma e marca a que está na tela. ---
+
+type RefView = ComponentRef<typeof View>;
+type Contexto = { largo: boolean; registrar: (titulo: string, curto: string, ref: RefView | null) => void };
+const ContextoPagina = createContext<Contexto>({ largo: false, registrar: () => {} });
+
+/** Espaço acima da seção quando o menu leva até ela (o título não fica colado no topo). */
+const FOLGA_ROLAGEM = 24;
+/** Margem de cima da página larga: as posições das seções contam a partir da coluna, abaixo dela. */
+const TOPO_PAGINA = 28;
+
+function Pagina({ children }: { children: ReactNode }) {
   useTemaAtual();
+  const { width } = useWindowDimensions();
+  const largo = temBarraSuperior(width);
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const coluna = useRef<RefView>(null);
+  const refs = useRef(new Map<string, { curto: string; ref: RefView }>());
+  const [secoes, setSecoes] = useState<Record<string, { curto: string; y: number }>>({});
+  const [atual, setAtual] = useState<string>();
+  // Seção escolhida no menu: vale até a rolagem parar. Perto do fim a página não consegue levá-la
+  // ao topo, e a regra "no fim, a última" marcaria outra.
+  const escolhida = useRef<string | null>(null);
+  const fimDaRolagem = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Mede onde cada seção está na coluna. No navegador o onLayout só avisa mudança de tamanho, não
+  // de posição: quando uma seção de cima cresce (as fontes carregam), as de baixo mudam de lugar sem
+  // avisar. Por isso a medida é refeita sempre que a coluna inteira muda de altura.
+  const medir = useCallback(() => {
+    const base = coluna.current;
+    if (!base) return;
+    for (const [titulo, { curto, ref }] of refs.current) {
+      ref.measureLayout(base, (_x, y) =>
+        setSecoes((s) => (s[titulo]?.y === y && s[titulo]?.curto === curto ? s : { ...s, [titulo]: { curto, y } })),
+      );
+    }
+  }, []);
+  const registrar = useCallback(
+    (titulo: string, curto: string, ref: RefView | null) => {
+      if (ref) refs.current.set(titulo, { curto, ref });
+      else refs.current.delete(titulo);
+    },
+    [],
+  );
+  const contexto = useMemo(() => ({ largo, registrar }), [largo, registrar]);
+  const ordem = Object.entries(secoes).sort((a, b) => a[1].y - b[1].y);
+
+  if (!largo) {
+    return (
+      <ContextoPagina.Provider value={contexto}>
+        <ScrollView contentContainerStyle={styles.container}>{children}</ScrollView>
+      </ContextoPagina.Provider>
+    );
+  }
+
+  function aoRolar(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (escolhida.current) {
+      // A rolagem do menu acabou quando os eventos param; a próxima rolagem já é da pessoa.
+      clearTimeout(fimDaRolagem.current);
+      fimDaRolagem.current = setTimeout(() => (escolhida.current = null), 200);
+      return;
+    }
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    const topo = contentOffset.y - TOPO_PAGINA + FOLGA_ROLAGEM + 8;
+    // No fim da página, a última seção pode não chegar ao topo: ela é a marcada.
+    const noFim = contentOffset.y + layoutMeasurement.height >= contentSize.height - 4;
+    const visivel = noFim ? ordem[ordem.length - 1] : [...ordem].reverse().find(([, s]) => s.y <= topo);
+    setAtual(visivel?.[0]);
+  }
+  const marcada = atual ?? ordem[0]?.[0];
+
+  return (
+    <ContextoPagina.Provider value={contexto}>
+      <ScrollView
+        ref={rolagem}
+        onScroll={aoRolar}
+        scrollEventThrottle={32}
+        contentContainerStyle={styles.paginaLarga}
+      >
+        <View style={styles.colunas}>
+          <View style={styles.menuLateral} accessibilityRole="navigation">
+            <Text style={styles.tituloPagina} accessibilityRole="header">
+              Ajustes
+            </Text>
+            {ordem.map(([titulo, s]) => {
+              const ativo = titulo === marcada;
+              return (
+                <Pressable
+                  key={titulo}
+                  onPress={() => {
+                    setAtual(titulo);
+                    escolhida.current = titulo;
+                    rolagem.current?.scrollTo({ y: Math.max(0, s.y + TOPO_PAGINA - FOLGA_ROLAGEM), animated: true });
+                  }}
+                  style={({ hovered }: { hovered?: boolean }) => [
+                    styles.itemMenu,
+                    ativo ? styles.itemMenuAtivo : hovered && styles.itemMenuEmCima,
+                  ]}
+                  accessibilityRole="link"
+                  accessibilityState={{ selected: ativo }}
+                >
+                  <Text style={[styles.itemMenuTexto, ativo && styles.itemMenuTextoAtivo]}>{s.curto}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View ref={coluna} style={styles.conteudo} onLayout={medir}>
+            {children}
+          </View>
+        </View>
+      </ScrollView>
+    </ContextoPagina.Provider>
+  );
+}
+
+function Secao({ titulo, curto = titulo, children }: { titulo: string; curto?: string; children: ReactNode }) {
+  useTemaAtual();
+  const { largo, registrar } = useContext(ContextoPagina);
+  const guardar = useCallback((ref: RefView | null) => registrar(titulo, curto, ref), [registrar, titulo, curto]);
   // A última linha não leva a divisória de baixo (ela ficaria colada na borda do cartão).
   const linhas = Children.toArray(children).filter(isValidElement) as ReactElement<LinhaProps>[];
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={styles.secaoTitulo} accessibilityRole="header">{titulo}</Text>
+    <View ref={guardar} style={{ gap: largo ? 10 : 8 }}>
+      <Text style={largo ? styles.secaoTituloLargo : styles.secaoTitulo} accessibilityRole="header">
+        {titulo}
+      </Text>
       <View style={styles.grupo}>{linhas.map((l, i) => (i === linhas.length - 1 ? cloneElement(l, { ultima: true }) : l))}</View>
     </View>
   );
@@ -424,11 +580,47 @@ type LinhaProps = {
   chave?: { valor: boolean; alternar: () => void };
   /** Explicação em letra menor embaixo do título (ex.: o que fazer depois de um erro). */
   aviso?: string;
+  /** No computador, as opções ficam na própria linha (botões lado a lado) em vez de abrir um menu. */
+  opcoes?: {
+    atual: string;
+    itens: { id: string; rotulo: string; icone?: ComponentProps<typeof Ionicons>['name'] }[];
+    escolher: (id: string) => void;
+  };
   ultima?: boolean;
 };
 
-function Linha({ icone, titulo, detalhe, onPress, perigo, selecionado, chave, aviso, ultima }: LinhaProps) {
+function Linha({ icone, titulo, detalhe, onPress, perigo, selecionado, chave, aviso, opcoes, ultima }: LinhaProps) {
   useTemaAtual();
+  const { largo } = useContext(ContextoPagina);
+  if (largo && opcoes) {
+    return (
+      <View style={[styles.linha, styles.linhaLarga, ultima && { borderBottomWidth: 0 }]}>
+        <Ionicons name={icone} size={20} color={cores.destaque} />
+        <Text style={[styles.linhaTitulo, { flex: 1 }]}>{titulo}</Text>
+        <View style={styles.segmentos} role="radiogroup" aria-label={titulo}>
+          {opcoes.itens.map((o) => {
+            const marcado = o.id === opcoes.atual;
+            return (
+              <Pressable
+                key={o.id}
+                onPress={() => opcoes.escolher(o.id)}
+                style={({ hovered }: { hovered?: boolean }) => [
+                  styles.segmento,
+                  marcado ? styles.segmentoMarcado : hovered && styles.segmentoEmCima,
+                ]}
+                role="radio"
+                aria-checked={marcado}
+                aria-label={o.rotulo}
+              >
+                {o.icone ? <Ionicons name={o.icone} size={15} color={marcado ? '#fff' : cores.textoSecundario} /> : null}
+                <Text style={[styles.segmentoTexto, marcado && styles.segmentoTextoMarcado]}>{o.rotulo}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
   const acao = chave ? chave.alternar : onPress;
   let direita: ReactNode = null;
   if (chave) {
@@ -452,7 +644,13 @@ function Linha({ icone, titulo, detalhe, onPress, perigo, selecionado, chave, av
     <Pressable
       onPress={acao}
       disabled={!acao}
-      style={({ pressed }) => [styles.linha, ultima && { borderBottomWidth: 0 }, pressed && { opacity: 0.6 }]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.linha,
+        largo && styles.linhaLarga,
+        ultima && { borderBottomWidth: 0 },
+        hovered && acao && styles.linhaEmCima,
+        pressed && { opacity: 0.6 },
+      ]}
       accessibilityRole={chave ? 'switch' : selecionado !== undefined ? 'radio' : acao ? 'button' : 'text'}
       accessibilityState={chave ? { checked: chave.valor } : selecionado !== undefined ? { checked: selecionado } : { disabled: !acao }}
       accessibilityLabel={[titulo, detalhe, aviso].filter(Boolean).join(', ')}
@@ -471,6 +669,26 @@ function Linha({ icone, titulo, detalhe, onPress, perigo, selecionado, chave, av
 const styles = criarEstilos((cores) => ({
   container: { padding: 16, gap: 24 },
   secaoTitulo: { color: cores.textoSecundario, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginLeft: 4 },
+  // Computador: menu das seções à esquerda (fica parado ao rolar) e a coluna das seções.
+  paginaLarga: { paddingHorizontal: 32, paddingTop: TOPO_PAGINA, paddingBottom: 64 },
+  colunas: { flexDirection: 'row', alignItems: 'flex-start', gap: 40, width: '100%', maxWidth: 1080, alignSelf: 'center' },
+  menuLateral: { width: 200, gap: 2, position: 'sticky', top: TOPO_PAGINA } as object,
+  tituloPagina: { color: cores.texto, fontSize: 26, fontWeight: '800', letterSpacing: -0.4, marginBottom: 14, marginLeft: 12 },
+  itemMenu: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
+  itemMenuAtivo: { backgroundColor: cores.superficie },
+  itemMenuEmCima: { backgroundColor: cores.superficie, opacity: 0.7 },
+  itemMenuTexto: { color: cores.textoSecundario, fontSize: 14, fontWeight: '600' },
+  itemMenuTextoAtivo: { color: cores.texto },
+  conteudo: { flex: 1, minWidth: 0, maxWidth: 760, gap: 32 },
+  secaoTituloLargo: { color: cores.texto, fontSize: 17, fontWeight: '700', marginLeft: 2 },
+  linhaLarga: { minHeight: 56, paddingHorizontal: 18, gap: 14 },
+  linhaEmCima: { backgroundColor: cores.fundo },
+  segmentos: { flexDirection: 'row', padding: 3, gap: 2, borderRadius: 10, backgroundColor: cores.fundo },
+  segmento: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  segmentoMarcado: { backgroundColor: cores.destaque },
+  segmentoEmCima: { backgroundColor: cores.superficie },
+  segmentoTexto: { color: cores.textoSecundario, fontSize: 13, fontWeight: '600' },
+  segmentoTextoMarcado: { color: '#fff' },
   grupo: {
     borderRadius: 14,
     backgroundColor: cores.superficie,
