@@ -1,4 +1,5 @@
-// Atalhos de teclado do player no computador. A versão do celular (useAtalhos.ts) não faz nada.
+// Atalhos de teclado do player no computador. A versão do celular (useAtalhos.ts) recebe as teclas
+// do teclado físico e do controle remoto pelo módulo nativo.
 import { useEffect, useRef } from 'react';
 
 import type { Atalhos } from './useAtalhos';
