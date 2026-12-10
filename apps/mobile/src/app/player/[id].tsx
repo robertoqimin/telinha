@@ -19,6 +19,8 @@ import { useCanais, useReservas } from '../../hooks/useCanais';
 import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../../hooks/useComecarTocando';
+import { useVolume } from '../../hooks/useVolume';
+import { ControleVolume } from '../../components/ControleVolume';
 import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { formatarDuracao } from '../../store/biblioteca';
 import { useAgoraPassando } from '../../store/epg';
@@ -147,9 +149,6 @@ function irPara(player: VideoPlayer, segundos: number) {
   // Um valor não finito derruba o <video> da web ("non-finite"); melhor não pular.
   if (Number.isFinite(segundos)) player.currentTime = Math.max(0, segundos);
 }
-function silenciar(player: VideoPlayer, mudo: boolean) {
-  player.muted = mudo;
-}
 
 function Player({
   canal,
@@ -187,7 +186,7 @@ function Player({
   useComecarTocando(player);
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
-  const { muted } = useEvent(player, 'mutedChange', { muted: player.muted });
+  const volume = useVolume(player);
   const tempo = useEvent(player, 'timeUpdate');
   usePausarForaDeFoco(player);
 
@@ -290,7 +289,7 @@ function Player({
   });
   const gestos = useSimultaneousGestures(paraEsquerda, paraDireita, paraCima, paraBaixo);
 
-  // Teclado (computador): espaço/K pausa, ← → trocam de canal, M som, F tela cheia,
+  // Teclado (computador): espaço/K pausa, ← → trocam de canal, M som, ↑ ↓ volume, F tela cheia,
   // I informações, L lista de canais, Esc fecha o painel ou o player.
   useAtalhos({
     ' ': alternarPlay,
@@ -298,7 +297,15 @@ function Player({
     arrowleft: onAnterior,
     arrowright: onProximo,
     m: () => {
-      silenciar(player, !muted);
+      volume.alternarMudo();
+      mostrarControles();
+    },
+    arrowup: () => {
+      volume.subir();
+      mostrarControles();
+    },
+    arrowdown: () => {
+      volume.descer();
       mostrarControles();
     },
     f: girar,
@@ -455,14 +462,7 @@ function Player({
                       ''
                     )}
                   </Text>
-                  <Botao
-                    icone={muted ? 'volume-mute' : 'volume-high'}
-                    rotulo={muted ? 'Ligar o som' : 'Tirar o som'}
-                    onPress={() => {
-                      mostrarControles();
-                      silenciar(player, !muted);
-                    }}
-                  />
+                  <ControleVolume volume={volume} aoMexer={mostrarControles} />
                   <Botao
                     icone={telaCheia.icone}
                     rotulo={telaCheia.rotulo}
