@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../hooks/useComecarTocando';
+import { useVolume } from '../hooks/useVolume';
+import { ControleVolume } from './ControleVolume';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/sources/legendas';
 import { formatarDuracao } from '../store/biblioteca';
@@ -56,9 +58,6 @@ type Legenda = { tipo: 'nenhuma' } | { tipo: 'nativa' } | { tipo: 'externa'; id:
 function irPara(player: VideoPlayer, segundos: number) {
   // Um valor não finito derruba o <video> da web ("non-finite"); melhor não pular.
   if (Number.isFinite(segundos)) player.currentTime = Math.max(0, segundos);
-}
-function silenciar(player: VideoPlayer, mudo: boolean) {
-  player.muted = mudo;
 }
 function trilhaNativa(player: VideoPlayer, trilha: SubtitleTrack | null) {
   player.subtitleTrack = trilha;
@@ -135,7 +134,7 @@ export function ReprodutorVideo({
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   usePausarForaDeFoco(player);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
-  const { muted } = useEvent(player, 'mutedChange', { muted: player.muted });
+  const volume = useVolume(player);
   const { availableSubtitleTracks: nativas } = useEvent(player, 'availableSubtitleTracksChange', {
     availableSubtitleTracks: player.availableSubtitleTracks,
   });
@@ -395,7 +394,7 @@ export function ReprodutorVideo({
   });
   const gestos = useSimultaneousGestures(paraEsquerda, paraDireita, paraCima, paraBaixo);
 
-  // Teclado (computador): espaço/K pausa, ← → 10 s, N/P próximo e anterior, M som, F tela cheia,
+  // Teclado (computador): espaço/K pausa, ← → 10 s, N/P próximo e anterior, M som, ↑ ↓ volume, F tela cheia,
   // I informações, L lista, Esc fecha o painel ou o player.
   useAtalhos({
     ' ': alternar,
@@ -405,7 +404,15 @@ export function ReprodutorVideo({
     n: () => irParaItem(proximo),
     p: () => irParaItem(anterior),
     m: () => {
-      silenciar(player, !muted);
+      volume.alternarMudo();
+      mostrarControles();
+    },
+    arrowup: () => {
+      volume.subir();
+      mostrarControles();
+    },
+    arrowdown: () => {
+      volume.descer();
       mostrarControles();
     },
     ...(audio ? {} : { f: onGirar }),
@@ -592,14 +599,7 @@ export function ReprodutorVideo({
                       onPress={() => setPainel('legendas')}
                     />
                   ) : null}
-                  <Botao
-                    icone={muted ? 'volume-mute' : 'volume-high'}
-                    rotulo={muted ? 'Ligar o som' : 'Tirar o som'}
-                    onPress={() => {
-                      mostrarControles();
-                      silenciar(player, !muted);
-                    }}
-                  />
+                  <ControleVolume volume={volume} aoMexer={mostrarControles} />
                   {!audio ? (
                     <Botao
                       icone={telaCheia.icone}
