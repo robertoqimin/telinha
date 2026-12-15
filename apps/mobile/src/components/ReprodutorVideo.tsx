@@ -457,7 +457,7 @@ export function ReprodutorVideo({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove} onPointerDown={mouse.onPointerDown}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {audio ? (
@@ -469,10 +469,19 @@ export function ReprodutorVideo({
             </View>
           ) : null}
 
-          {/* Toque mostra ou esconde os controles; toque longo abre as informações. */}
+          {/* Toque mostra ou esconde os controles; toque longo abre as informações. O clique do
+              mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
             style={styles.cobrir}
-            onPress={() => (painel ? setPainel(null) : visiveis && !fixos ? setControles(false) : mostrarControles())}
+            onPress={() =>
+              painel
+                ? setPainel(null)
+                : mouse.foiCliqueDoMouse()
+                  ? undefined
+                  : visiveis && !fixos
+                    ? setControles(false)
+                    : mostrarControles()
+            }
             onLongPress={info ? () => setPainel('info') : undefined}
             delayLongPress={450}
             accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}

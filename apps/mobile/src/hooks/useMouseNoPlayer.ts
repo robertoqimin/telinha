@@ -8,9 +8,11 @@ const INTERVALO_MS = 400;
  * Mexer o mouse sobre o vídeo mostra os controles (e reinicia o tempo até sumirem), como nos
  * players de computador. Só o mouse: no toque, quem mostra os controles continua sendo o toque.
  * Com os controles escondidos, a seta do mouse também some (no computador).
+ * Clicar com o mouse no vídeo não mostra nem esconde os controles: quem cuida disso é o movimento.
  */
 export function useMouseNoPlayer(mostrarControles: () => void, visiveis: boolean) {
   const ultimo = useRef(0);
+  const cliqueDoMouse = useRef(false);
   return {
     onPointerMove: (e: PointerEvent) => {
       if (e.nativeEvent.pointerType !== 'mouse') return;
@@ -19,6 +21,11 @@ export function useMouseNoPlayer(mostrarControles: () => void, visiveis: boolean
       ultimo.current = agora;
       mostrarControles();
     },
+    onPointerDown: (e: PointerEvent) => {
+      cliqueDoMouse.current = e.nativeEvent.pointerType === 'mouse';
+    },
+    /** O último toque no vídeo foi um clique do mouse. */
+    foiCliqueDoMouse: () => cliqueDoMouse.current,
     estilo: visiveis ? undefined : ({ cursor: 'none' } as const),
   };
 }

@@ -370,13 +370,22 @@ function Player({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove} onPointerDown={mouse.onPointerDown}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
-          {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). */}
+          {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). O clique do
+              mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
             style={StyleSheet.absoluteFill}
-            onPress={() => (painel ? onPainel(null) : visiveis && !fixos ? setControles(false) : mostrarControles())}
+            onPress={() =>
+              painel
+                ? onPainel(null)
+                : mouse.foiCliqueDoMouse()
+                  ? undefined
+                  : visiveis && !fixos
+                    ? setControles(false)
+                    : mostrarControles()
+            }
             onLongPress={abrirProgramacao}
             delayLongPress={450}
             accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}
