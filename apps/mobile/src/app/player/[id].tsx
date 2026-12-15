@@ -376,7 +376,7 @@ function Player({
           {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). O clique do
               mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
-            style={StyleSheet.absoluteFill}
+            style={[StyleSheet.absoluteFill, mouse.estiloFundo]}
             onPress={() =>
               painel
                 ? onPainel(null)

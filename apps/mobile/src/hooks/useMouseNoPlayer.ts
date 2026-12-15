@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { PointerEvent } from 'react-native';
+import type { PointerEvent, ViewStyle } from 'react-native';
 
 /** Intervalo mínimo entre dois "mexeu o mouse", para não redesenhar o player a cada pixel. */
 const INTERVALO_MS = 400;
@@ -27,5 +27,10 @@ export function useMouseNoPlayer(mostrarControles: () => void, visiveis: boolean
     /** O último toque no vídeo foi um clique do mouse. */
     foiCliqueDoMouse: () => cliqueDoMouse.current,
     estilo: visiveis ? undefined : ({ cursor: 'none' } as const),
+    /**
+     * Para o Pressable que cobre o vídeo: no web ele ganha a "mãozinha" sozinho, o que passa por
+     * cima do cursor escondido. O clique do mouse ali não faz nada, então fica a seta normal.
+     */
+    estiloFundo: (visiveis ? { cursor: 'default' } : { cursor: 'none' }) as ViewStyle,
   };
 }

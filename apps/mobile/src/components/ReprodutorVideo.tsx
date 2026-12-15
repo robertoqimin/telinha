@@ -472,7 +472,7 @@ export function ReprodutorVideo({
           {/* Toque mostra ou esconde os controles; toque longo abre as informações. O clique do
               mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
-            style={styles.cobrir}
+            style={[styles.cobrir, mouse.estiloFundo]}
             onPress={() =>
               painel
                 ? setPainel(null)
