@@ -1,4 +1,4 @@
-// Telas de adicionar (lista, servidor, add-on): no celular são uma tela com cabeçalho, como sempre.
+// Telas de adicionar (lista, servidor, add-on) e de escolher link: no celular são uma tela com cabeçalho, como sempre.
 // No computador (janela larga) viram uma janela no meio da tela, por cima do app, como os menus,
 // com título, botão de fechar e Esc para sair.
 import Ionicons from '@expo/vector-icons/Ionicons';

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { ComponentProps, useEffect } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
 import * as st from '@telinha/core/sources/stremio';
 import { formatarDuracao } from '../store/biblioteca';
+import { temBarraSuperior } from '../tamanhos';
 import { useFontes } from '../store/fontes';
 import { useProgressoStremio } from '../store/progressoStremio';
 import { montarParaTocar, ParaTocar, useReproducaoStremio } from '../store/reproducaoStremio';
@@ -59,6 +60,8 @@ type Props = {
 /** Links de vídeo de todos os add-ons para um filme ou episódio. */
 export function ListaLinks({ tipo, videoId, contexto, meta, aoCarregar }: Props) {
   useTemaAtual();
+  // Com a barra no topo (computador), adicionar fica no botão Adicionar dela, e não no + da Biblioteca.
+  const caminhoAddon = temBarraSuperior(useWindowDimensions().width) ? 'Adicionar (no topo)' : 'Biblioteca → +';
   const addons = useFontes((s) => s.addons);
   const salvo = useProgressoStremio((s) => s.itens[videoId]);
   const temQuemAtenda = addons.some((a) => st.atende(a, 'stream', tipo, videoId));
@@ -76,7 +79,7 @@ export function ListaLinks({ tipo, videoId, contexto, meta, aoCarregar }: Props)
     return (
       <Aviso
         icone="link-outline"
-        texto="Nenhum add-on instalado tem links de vídeo para isso. Instale um add-on de links em Biblioteca → + → Add-on do Stremio."
+        texto={`Nenhum add-on instalado tem links de vídeo para isso. Instale um add-on de links em ${caminhoAddon} → Add-on do Stremio.`}
       />
     );
   }

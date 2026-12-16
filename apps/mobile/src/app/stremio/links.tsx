@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView } from 'react-native';
+import { JanelaCentral } from '../../components/JanelaCentral';
 import { ListaLinks } from '../../components/ListaLinks';
 import { useCarregar } from '../../hooks/useCarregar';
 import * as st from '@telinha/core/sources/stremio';
@@ -17,6 +18,7 @@ export default function LinksStremio() {
   const { dados: meta } = useCarregar(() => st.meta(addons, p.tipo, p.metaId, p.addon), [addons, p.tipo, p.metaId, p.addon]);
   const titulo = [p.nome, p.rotulo].filter(Boolean).join(' · ');
   return (
+    <JanelaCentral titulo={titulo || 'Escolher link'}>
     <ScrollView contentContainerStyle={{ padding: 16 }}>
       <Stack.Screen options={{ title: titulo || 'Escolher link' }} />
       <ListaLinks
@@ -34,5 +36,6 @@ export default function LinksStremio() {
         }}
       />
     </ScrollView>
+    </JanelaCentral>
   );
 }
