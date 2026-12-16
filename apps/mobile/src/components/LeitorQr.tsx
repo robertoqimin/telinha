@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { escuro as cores } from '../theme';
 
@@ -12,6 +12,12 @@ type Props = {
   onLido: (texto: string) => string | void;
   onFechar: () => void;
 };
+
+/**
+ * Ler QR code só no celular: no computador seria pela webcam, segurando o celular com o código
+ * na frente dela. Lá é mais fácil colar o link.
+ */
+export const LER_QR = Platform.OS !== 'web';
 
 /** Câmera em tela cheia que lê um QR code (ex.: o link de uma lista). */
 export function LeitorQr({ visivel, onLido, onFechar }: Props) {

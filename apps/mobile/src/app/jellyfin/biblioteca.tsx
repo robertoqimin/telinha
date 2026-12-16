@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, TextInput, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { PosterJellyfin } from '../../components/PosterJellyfin';
+import { ESPACO_GRADE, MARGEM_GRADE, useGradePosteres } from '../../hooks/useGradePosteres';
 import { abrirItemJellyfin } from '../../navegacao';
 import * as jf from '@telinha/core/sources/jellyfin';
 import { useFontes, useServidor } from '../../store/fontes';
@@ -17,7 +18,7 @@ export default function BibliotecaJellyfin() {
   const { servidor: servidorId, id, nome, tipo } = useLocalSearchParams<{ servidor: string; id: string; nome: string; tipo: string }>();
   const servidor = useServidor(servidorId);
   const deviceId = useFontes((s) => s.deviceId);
-  const colunas = Math.max(3, Math.floor(useWindowDimensions().width / 140));
+  const { colunas, largura } = useGradePosteres();
 
   const [busca, setBusca] = useState('');
   const [itens, setItens] = useState<jf.ItemJellyfin[]>([]);
@@ -86,9 +87,7 @@ export default function BibliotecaJellyfin() {
           </View>
         }
         renderItem={({ item }) => (
-          <View style={{ width: `${100 / colunas - 2.5}%` }}>
-            <PosterJellyfin servidor={servidor} item={item} onPress={(x) => abrirItemJellyfin(servidor.id, x)} />
-          </View>
+          <PosterJellyfin servidor={servidor} item={item} onPress={(x) => abrirItemJellyfin(servidor.id, x)} largura={largura} />
         )}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
@@ -111,8 +110,8 @@ export default function BibliotecaJellyfin() {
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { padding: 16, gap: 16 },
-  linha: { gap: 12 },
+  container: { padding: MARGEM_GRADE, gap: 16 },
+  linha: { gap: ESPACO_GRADE },
   busca: {
     flexDirection: 'row',
     alignItems: 'center',

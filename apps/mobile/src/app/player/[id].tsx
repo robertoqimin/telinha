@@ -16,7 +16,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
 import { InfoCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
-import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
+import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../../hooks/useComecarTocando';
 import { useVolume } from '../../hooks/useVolume';
@@ -294,24 +294,28 @@ function Player({
   const paraEsquerda = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.LEFT,
     onActivate: onProximo,
   });
   const paraDireita = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.RIGHT,
     onActivate: onAnterior,
   });
   const paraCima = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.UP,
     onActivate: () => onPainel(painel === 'canais' ? null : 'info'),
   });
   const paraBaixo = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.DOWN,
     onActivate: () => onPainel(painel === 'info' ? null : 'canais'),
   });
@@ -370,13 +374,22 @@ function Player({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove} onPointerDown={mouse.onPointerDown}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
-          {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). */}
+          {/* Fundo que recebe o toque (mostra/esconde) e o toque longo (programação). O clique do
+              mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => (painel ? onPainel(null) : visiveis && !fixos ? setControles(false) : mostrarControles())}
+            style={[StyleSheet.absoluteFill, mouse.estiloFundo]}
+            onPress={() =>
+              painel
+                ? onPainel(null)
+                : mouse.foiCliqueDoMouse()
+                  ? undefined
+                  : visiveis && !fixos
+                    ? setControles(false)
+                    : mostrarControles()
+            }
             onLongPress={abrirProgramacao}
             delayLongPress={450}
             accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}

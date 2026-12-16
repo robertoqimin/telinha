@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
-import { LeitorQr } from '../../components/LeitorQr';
+import { JanelaCentral } from '../../components/JanelaCentral';
+import { LeitorQr, LER_QR } from '../../components/LeitorQr';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { instalar } from '@telinha/core/sources/stremio';
 import { useFontes } from '../../store/fontes';
@@ -40,6 +41,7 @@ export default function AdicionarAddon() {
   }
 
   return (
+    <JanelaCentral titulo="Adicionar add-on">
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Campo
@@ -58,9 +60,11 @@ export default function AdicionarAddon() {
           <View style={{ flex: 1 }}>
             <Botao rotulo="Instalar" icone="download" onPress={() => confirmar()} carregando={instalando} desativado={!link.trim()} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Botao rotulo="Ler QR code" icone="qr-code" variante="secundario" onPress={() => setLendoQr(true)} />
-          </View>
+          {LER_QR ? (
+            <View style={{ flex: 1 }}>
+              <Botao rotulo="Ler QR code" icone="qr-code" variante="secundario" onPress={() => setLendoQr(true)} />
+            </View>
+          ) : null}
         </View>
         <MensagemErro texto={erro} />
         <Text style={styles.ajuda}>
@@ -80,6 +84,7 @@ export default function AdicionarAddon() {
         onFechar={() => setLendoQr(false)}
       />
     </KeyboardAvoidingView>
+    </JanelaCentral>
   );
 }
 

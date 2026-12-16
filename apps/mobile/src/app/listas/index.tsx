@@ -5,6 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Switch, Text, TextI
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { perguntar } from '../../components/Dialogo';
 import { EmptyState } from '../../components/EmptyState';
+import { JanelaCentral } from '../../components/JanelaCentral';
+import { temMouse } from '../../tamanhos';
 import { usePlaylists } from '../../store/playlists';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
@@ -22,17 +24,16 @@ export default function MinhasListas() {
   useTemaAtual();
   const playlists = usePlaylists((s) => s.playlists);
 
+  // No cabeçalho da tela (celular) ou da janela (computador).
+  const adicionar = (
+    <Pressable onPress={() => router.push('/listas/adicionar')} hitSlop={12} accessibilityLabel="Adicionar lista" style={{ paddingHorizontal: 4 }}>
+      <Ionicons name="add" size={28} color={cores.destaque} />
+    </Pressable>
+  );
+
   return (
-    <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable onPress={() => router.push('/listas/adicionar')} hitSlop={12} accessibilityLabel="Adicionar lista">
-              <Ionicons name="add" size={28} color={cores.destaque} />
-            </Pressable>
-          ),
-        }}
-      />
+    <JanelaCentral titulo="Minhas listas" acoes={adicionar}>
+      <Stack.Screen options={{ headerRight: () => adicionar }} />
       <FlatList
         data={playlists}
         keyExtractor={(p) => p.id}
@@ -47,7 +48,7 @@ export default function MinhasListas() {
           />
         }
       />
-    </>
+    </JanelaCentral>
   );
 }
 
@@ -86,6 +87,8 @@ function CartaoLista({ playlist }: { playlist: Playlist }) {
   return (
     // Deslizar para a esquerda revela o botão de excluir.
     <ReanimatedSwipeable
+      // Com mouse, arrastar o cartão não é natural: lá fica só o botão Excluir.
+      enabled={!temMouse}
       friction={2}
       rightThreshold={60}
       overshootRight={false}
@@ -199,7 +202,8 @@ function Acao({ icone, rotulo, onPress, carregando, desativado, perigo }: AcaoPr
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { padding: 16, gap: 12, flexGrow: 1 },
+  // No computador a lista não estica na janela toda.
+  container: { padding: 16, gap: 12, flexGrow: 1, width: '100%', maxWidth: 760, alignSelf: 'center' },
   cartao: {
     padding: 14,
     gap: 14,

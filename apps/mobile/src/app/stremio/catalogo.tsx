@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { Chips } from '../../components/Chips';
 import { EmptyState } from '../../components/EmptyState';
 import { PosterStremio } from '../../components/PosterStremio';
+import { ESPACO_GRADE, MARGEM_GRADE, useGradePosteres } from '../../hooks/useGradePosteres';
 import { abrirMetaStremio } from '../../navegacao';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import * as st from '@telinha/core/sources/stremio';
@@ -18,7 +19,7 @@ export default function CatalogoStremio() {
   const { addon: addonId, tipo, id, nome } = useLocalSearchParams<{ addon: string; tipo: string; id: string; nome: string }>();
   const addon = useAddon(addonId);
   const catalogo = addon?.manifesto.catalogs?.find((c) => c.type === tipo && c.id === id);
-  const colunas = Math.max(3, Math.floor(useWindowDimensions().width / 140));
+  const { colunas, largura } = useGradePosteres();
   const generos = catalogo?.extra?.find((e) => e.name === 'genre')?.options ?? [];
 
   const [genero, setGenero] = useState(TODOS);
@@ -72,7 +73,7 @@ export default function CatalogoStremio() {
         contentContainerStyle={styles.container}
         ListHeaderComponent={
           generos.length ? (
-            <View style={{ marginHorizontal: -16 }}>
+            <View style={{ marginHorizontal: -MARGEM_GRADE }}>
               <Chips
                 itens={[{ valor: TODOS, rotulo: 'Todos' }, ...generos.map((g) => ({ valor: g, rotulo: g }))]}
                 selecionado={genero}
@@ -82,9 +83,7 @@ export default function CatalogoStremio() {
           ) : undefined
         }
         renderItem={({ item }) => (
-          <View style={{ width: `${100 / colunas - 2.5}%` }}>
-            <PosterStremio meta={item} onPress={(m) => abrirMetaStremio(addon.id, m)} />
-          </View>
+          <PosterStremio meta={item} onPress={(m) => abrirMetaStremio(addon.id, m)} largura={largura} />
         )}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
@@ -107,6 +106,6 @@ export default function CatalogoStremio() {
 }
 
 const styles = criarEstilos(() => ({
-  container: { padding: 16, gap: 16 },
-  linha: { gap: 12 },
+  container: { padding: MARGEM_GRADE, gap: 16 },
+  linha: { gap: ESPACO_GRADE },
 }));

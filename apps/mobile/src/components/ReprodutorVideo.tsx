@@ -12,7 +12,7 @@ import { segundosNaBarra } from '../posicaoNaBarra';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
+import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../hooks/useComecarTocando';
 import { useVolume } from '../hooks/useVolume';
@@ -371,24 +371,28 @@ export function ReprodutorVideo({
   const paraEsquerda = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.LEFT,
     onActivate: () => (fila ? irParaItem(proximo) : pular(PULO_S)),
   });
   const paraDireita = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.RIGHT,
     onActivate: () => (fila ? irParaItem(anterior) : pular(-PULO_S)),
   });
   const paraCima = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.UP,
     onActivate: () => setPainel(painel === 'lista' ? null : info ? 'info' : painel),
   });
   const paraBaixo = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.DOWN,
     onActivate: () => setPainel(painel === 'info' ? null : fila ? 'lista' : painel),
   });
@@ -457,7 +461,7 @@ export function ReprodutorVideo({
       <StatusBar hidden={paisagem || (!visiveis && !painel)} style="light" />
 
       <GestureDetector gesture={gestos}>
-        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove}>
+        <View style={[styles.areaVideo, mouse.estilo]} onPointerMove={mouse.onPointerMove} onPointerDown={mouse.onPointerDown}>
           <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
 
           {audio ? (
@@ -469,10 +473,19 @@ export function ReprodutorVideo({
             </View>
           ) : null}
 
-          {/* Toque mostra ou esconde os controles; toque longo abre as informações. */}
+          {/* Toque mostra ou esconde os controles; toque longo abre as informações. O clique do
+              mouse só fecha o painel: no computador, os controles aparecem ao mexer o mouse. */}
           <Pressable
-            style={styles.cobrir}
-            onPress={() => (painel ? setPainel(null) : visiveis && !fixos ? setControles(false) : mostrarControles())}
+            style={[styles.cobrir, mouse.estiloFundo]}
+            onPress={() =>
+              painel
+                ? setPainel(null)
+                : mouse.foiCliqueDoMouse()
+                  ? undefined
+                  : visiveis && !fixos
+                    ? setControles(false)
+                    : mostrarControles()
+            }
             onLongPress={info ? () => setPainel('info') : undefined}
             delayLongPress={450}
             accessibilityLabel={visiveis ? 'Esconder controles' : 'Mostrar controles'}
