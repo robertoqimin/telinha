@@ -45,7 +45,12 @@ import { FONTE_EPG, useEpg } from '../../store/epg';
 import { useFontes } from '../../store/fontes';
 import { useHistorico } from '../../store/historico';
 import { usePlaylists } from '../../store/playlists';
-import { TamanhoLegenda, usePreferenciasPlayer } from '../../store/preferenciasPlayer';
+import {
+  QUALIDADE_DADOS_MOVEIS_PADRAO,
+  QualidadeDadosMoveis,
+  TamanhoLegenda,
+  usePreferenciasPlayer,
+} from '../../store/preferenciasPlayer';
 import { useStatus } from '../../store/status';
 import { tempoRelativo } from '@telinha/core/tempo';
 import { CHAVE_NO_COMPUTADOR, cores, criarEstilos, PreferenciaTema, useTema, useTemaAtual } from '../../theme';
@@ -164,6 +169,30 @@ function escolherTema(atual: PreferenciaTema) {
   );
 }
 
+const QUALIDADES_DADOS_MOVEIS: { id: QualidadeDadosMoveis; rotulo: string; descricao: string }[] = [
+  { id: 'sem-limite', rotulo: 'Sem limite', descricao: 'A melhor qualidade que houver. Gasta mais dados.' },
+  { id: '720', rotulo: '720p', descricao: 'Boa imagem, gasto médio.' },
+  { id: '480', rotulo: '480p', descricao: 'Economiza bastante e ainda fica bom no celular.' },
+  { id: '360', rotulo: '360p', descricao: 'Gasta o mínimo. A imagem fica menos nítida.' },
+];
+
+/**
+ * Só no celular: no computador o app não sabe se a internet é de dados móveis.
+ * Vale para canais com várias qualidades, Jellyfin e a ordem dos links dos add-ons.
+ */
+function escolherQualidadeDadosMoveis(atual: QualidadeDadosMoveis) {
+  mostrarOpcoes(
+    'Qualidade nos dados móveis',
+    QUALIDADES_DADOS_MOVEIS.map((q) => ({
+      texto: q.rotulo,
+      descricao: q.descricao,
+      icone: marcador(atual === q.id),
+      acao: () => usePreferenciasPlayer.getState().definir({ qualidadeDadosMoveis: q.id }),
+    })),
+    'No Wi-Fi os vídeos tocam na melhor qualidade. Só baixa onde existe versão menor: canais com várias qualidades e Jellyfin. Nos add-ons, os links mais leves vêm primeiro.',
+  );
+}
+
 function escolherTamanhoLegenda(atual: TamanhoLegenda) {
   mostrarOpcoes(
     'Tamanho da legenda',
@@ -227,6 +256,7 @@ export default function Ajustes() {
   const espaco = useEspacoBiblioteca();
   const tamanhoLegenda = usePreferenciasPlayer((s) => s.tamanhoLegenda);
   const idiomaLegenda = usePreferenciasPlayer((s) => s.idiomaLegenda);
+  const qualidadeDadosMoveis = usePreferenciasPlayer((s) => s.qualidadeDadosMoveis ?? QUALIDADE_DADOS_MOVEIS_PADRAO);
 
   const servidores = useFontes((s) => s.servidores);
   const addons = useFontes((s) => s.addons);
@@ -379,6 +409,14 @@ export default function Ajustes() {
           detalhe={nomeDoIdioma(idiomaLegenda)}
           onPress={() => escolherIdiomaLegenda(idiomaLegenda)}
         />
+        {Platform.OS !== 'web' ? (
+          <Linha
+            icone="cellular"
+            titulo="Qualidade nos dados móveis"
+            detalhe={QUALIDADES_DADOS_MOVEIS.find((q) => q.id === qualidadeDadosMoveis)?.rotulo}
+            onPress={() => escolherQualidadeDadosMoveis(qualidadeDadosMoveis)}
+          />
+        ) : null}
       </Secao>
 
       <Secao titulo={`Arquivos no ${APARELHO}`} curto="Arquivos">

@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ComponentProps, useEffect } from 'react';
+import { ComponentProps, useEffect, useMemo } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useCarregar } from '../hooks/useCarregar';
+import { useLimiteDeQualidade } from '../hooks/useLimiteDeQualidade';
+import { rotuloDaAltura } from '@telinha/core/qualidade';
 import * as st from '@telinha/core/sources/stremio';
 import { formatarDuracao } from '../store/biblioteca';
 import { temBarraSuperior } from '../tamanhos';
@@ -65,9 +67,15 @@ export function ListaLinks({ tipo, videoId, contexto, meta, aoCarregar }: Props)
   const addons = useFontes((s) => s.addons);
   const salvo = useProgressoStremio((s) => s.itens[videoId]);
   const temQuemAtenda = addons.some((a) => st.atende(a, 'stream', tipo, videoId));
-  const { dados, carregando, erro, recarregar } = useCarregar(
+  const { dados: brutos, carregando, erro, recarregar } = useCarregar(
     temQuemAtenda ? () => st.streams(addons, tipo, videoId).then(st.ordenarStreams) : null,
     [addons, tipo, videoId],
+  );
+  // Nos dados móveis, os links dentro do limite de qualidade vêm primeiro (o "Assistir" usa o primeiro).
+  const limite = useLimiteDeQualidade();
+  const { itens: dados, recomendado } = useMemo(
+    () => (brutos ? st.ordenarStreamsPeloLimite(brutos, limite.altura) : { itens: undefined, recomendado: undefined }),
+    [brutos, limite.altura],
   );
   useEffect(() => {
     if (dados) aoCarregar?.(dados);
@@ -107,17 +115,28 @@ export function ListaLinks({ tipo, videoId, contexto, meta, aoCarregar }: Props)
         const { nome, detalhe } = st.rotuloStream(s);
         const aviso = AVISOS[como];
         const inativo = como === 'torrent' || como === 'desconhecido';
+        const altura = st.resolucaoDoStream(s);
+        const acimaDoLimite = !!limite.altura && !!altura && altura > limite.altura && como === 'player';
+        const extra = s === recomendado ? 'Recomendado nos dados móveis' : acimaDoLimite ? 'Gasta mais dados' : '';
         return (
           <Pressable
             key={`${s.addonId}-${i}`}
             onPress={() => usarLink(s, contexto, meta)}
             style={({ pressed }) => [styles.link, inativo && { opacity: 0.55 }, pressed && { opacity: 0.6 }]}
             accessibilityRole="button"
-            accessibilityLabel={[nome, detalhe, s.addonNome, aviso].filter(Boolean).join(', ')}
+            accessibilityLabel={[nome, altura ? rotuloDaAltura(altura) : '', extra, detalhe, s.addonNome, aviso].filter(Boolean).join(', ')}
           >
             <Ionicons name={ICONES[como]} size={26} color={como === 'player' ? cores.destaque : cores.textoSecundario} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.nome} numberOfLines={2}>{nome}</Text>
+              <View style={styles.linhaNome}>
+                {altura ? (
+                  <View style={[styles.selo, acimaDoLimite && styles.seloAcima]}>
+                    <Text style={styles.seloTexto}>{rotuloDaAltura(altura)}</Text>
+                  </View>
+                ) : null}
+                <Text style={[styles.nome, { flexShrink: 1 }]} numberOfLines={2}>{nome}</Text>
+              </View>
+              {extra ? <Text style={[styles.extra, acimaDoLimite && { color: cores.textoSecundario }]}>{extra}</Text> : null}
               {detalhe ? <Text style={styles.detalhe} numberOfLines={3}>{detalhe}</Text> : null}
               <Text style={styles.origem} numberOfLines={1}>
                 {s.addonNome}
@@ -167,6 +186,11 @@ const styles = criarEstilos((cores) => ({
     borderColor: cores.borda,
   },
   nome: { color: cores.texto, fontSize: 14, fontWeight: '600' },
+  linhaNome: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  selo: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: cores.destaque },
+  seloAcima: { backgroundColor: cores.textoSecundario },
+  seloTexto: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  extra: { color: cores.noAr, fontSize: 12, fontWeight: '600' },
   detalhe: { color: cores.textoSecundario, fontSize: 12 },
   origem: { color: cores.textoSecundario, fontSize: 11, fontWeight: '600' },
   aviso: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: cores.superficie },

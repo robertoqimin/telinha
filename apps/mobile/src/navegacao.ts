@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import * as st from '@telinha/core/sources/stremio';
+import { limiteDeQualidadeAgora } from './hooks/useLimiteDeQualidade';
 import { Continuar } from './store/continuar';
 import { useFontes } from './store/fontes';
 import { usePlaylists } from './store/playlists';
@@ -80,6 +81,17 @@ export function abrirPaginaDoContinuar(c: Continuar) {
   else abrirMetaStremio(c.fonteId, { id: c.metaId, type: c.tipo === 'serie' ? 'series' : 'movie' });
 }
 
+/**
+ * Nos dados móveis: o link de antes passa do limite de qualidade e existe outro que cabe nele.
+ * Aí a lista de links abre (com o mais leve no topo) em vez de tocar o pesado direto.
+ */
+async function trocarPorMaisLeve(links: st.StreamDoAddon[], atual: st.StreamDoAddon) {
+  const { altura } = await limiteDeQualidadeAgora();
+  const alturaAtual = st.resolucaoDoStream(atual);
+  if (!altura || !alturaAtual || alturaAtual <= altura) return false;
+  return !!st.ordenarStreamsPeloLimite(links, altura).recomendado;
+}
+
 export async function continuarAssistindo(c: Continuar) {
   if (c.fonte === 'jellyfin') {
     assistirJellyfin(c.fonteId, c.videoId);
@@ -92,7 +104,7 @@ export async function continuarAssistindo(c: Continuar) {
     const addons = useFontes.getState().addons;
     const [links, meta] = await Promise.all([st.streams(addons, tipo, c.videoId), st.meta(addons, tipo, c.metaId, c.fonteId)]);
     const igual = c.link ? st.linkEquivalente(links, c.link) : undefined;
-    if (igual) {
+    if (igual && !(await trocarPorMaisLeve(links, igual))) {
       useReproducaoStremio.getState().definir(montarParaTocar(igual, contexto, meta));
       router.push('/stremio/assistir');
       return;

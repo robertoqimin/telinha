@@ -1,4 +1,5 @@
 import { ErroAmigavel } from './erro';
+import { ordenarPeloLimite, resolucaoDoTexto } from '../qualidade';
 
 /**
  * Add-ons do Stremio: servidores HTTP que respondem JSON.
@@ -368,6 +369,23 @@ export function comoTocar(s: Stream): ComoTocar {
 export function ordenarStreams(lista: StreamDoAddon[]) {
   const peso: Record<ComoTocar, number> = { player: 0, youtube: 1, externo: 2, torrent: 3, desconhecido: 4 };
   return [...lista].sort((a, b) => peso[comoTocar(a)] - peso[comoTocar(b)]);
+}
+
+/** Resolução que o add-on escreveu no link ("1080p", "4K"…), em altura. */
+export function resolucaoDoStream(s: Stream) {
+  return resolucaoDoTexto([s.name, s.title, s.description, s.behaviorHints?.filename].filter(Boolean).join(' '));
+}
+
+/**
+ * Para economizar dados: entre os links que tocam no app, os que cabem no limite de altura vêm
+ * primeiro (o melhor deles é o recomendado) e os que passam dele vão para o fim. Os que não tocam
+ * no app continuam depois de todos. Sem limite, a ordem não muda.
+ */
+export function ordenarStreamsPeloLimite(lista: StreamDoAddon[], limite: number | null | undefined) {
+  const tocaveis = lista.filter((s) => comoTocar(s) === 'player');
+  const resto = lista.filter((s) => comoTocar(s) !== 'player');
+  const r = ordenarPeloLimite(tocaveis, resolucaoDoStream, limite);
+  return { itens: [...r.itens, ...resto], recomendado: r.recomendado };
 }
 
 export function rotuloStream(s: Stream) {

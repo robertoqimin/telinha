@@ -16,6 +16,8 @@ import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../hooks/useComecarTocando';
 import { useVolume } from '../hooks/useVolume';
+import { type QualidadeExterna, useQualidadeDoPlayer } from '../hooks/useQualidadeDoPlayer';
+import { SeloQualidade } from './SeloQualidade';
 import { ControleVolume } from './ControleVolume';
 import { mensagemDe } from '@telinha/core/sources/erro';
 import { Cue, falaEm, legendaDosBytes, normalizarIdioma } from '@telinha/core/sources/legendas';
@@ -94,6 +96,8 @@ type Props = {
   legendas?: FonteLegenda[];
   /** A pessoa abriu um arquivo de legenda do celular (para guardar junto do vídeo). */
   onArquivoLegenda?: (uri: string, nome: string) => void;
+  /** Qualidades que o servidor converte (Jellyfin). Sem isto, vale o que o próprio vídeo oferece. */
+  qualidade?: QualidadeExterna;
 };
 
 /** Player de vídeos com começo e fim: arquivos do celular, Jellyfin e add-ons. */
@@ -113,6 +117,7 @@ export function ReprodutorVideo({
   fila,
   legendas = [],
   onArquivoLegenda,
+  qualidade: qualidadeExterna,
 }: Props) {
   const tema = useTemaAtual();
   const { width, height } = useWindowDimensions();
@@ -135,6 +140,7 @@ export function ReprodutorVideo({
   usePausarForaDeFoco(player);
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const volume = useVolume(player);
+  const qualidade = useQualidadeDoPlayer(player, qualidadeExterna);
   const { availableSubtitleTracks: nativas } = useEvent(player, 'availableSubtitleTracksChange', {
     availableSubtitleTracks: player.availableSubtitleTracks,
   });
@@ -603,7 +609,18 @@ export function ReprodutorVideo({
                   <Text style={styles.tempo}>{duracao ? `-${formatarDuracao(Math.max(0, duracao - atual))}` : '--:--'}</Text>
                 </View>
                 <View style={styles.linhaBase}>
+                  {!audio ? <SeloQualidade rotulo={qualidade.rotuloAtual} semVersaoMenor={qualidade.semVersaoMenor} /> : null}
                   <View style={{ flex: 1 }} />
+                  {!audio && qualidade.podeEscolher ? (
+                    <Botao
+                      icone="settings-outline"
+                      rotulo="Qualidade"
+                      onPress={() => {
+                        mostrarControles();
+                        qualidade.abrirMenu();
+                      }}
+                    />
+                  ) : null}
                   {!audio ? (
                     <Botao
                       icone={legendaLigada ? 'chatbox-ellipses' : 'chatbox-ellipses-outline'}
