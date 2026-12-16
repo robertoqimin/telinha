@@ -13,7 +13,7 @@
   "license": "MIT",
   "main": "main.mjs",
   "scripts": {
-    "web": "cd ../mobile && expo export -p web --output-dir ../desktop/web",
+    "web": "cd ../mobile && expo export -p web --clear --output-dir ../desktop/web",
     "dev": "electron . --url=http://localhost:8081",
     "start": "electron .",
     "pacotes:linux": "npm run web && node empacotar.mjs --linux",
