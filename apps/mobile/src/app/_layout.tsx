@@ -14,6 +14,7 @@ import { PreviaFlutuante } from '../components/PreviaFlutuante';
 import { useVerificacaoAutomatica } from '../hooks/useCanais';
 import { useEstiloDaJanela } from '../hooks/useEstiloDaJanela';
 import { rotacaoDoSistema } from '../hooks/useRotacaoDoPlayer';
+import { useAtualizacao } from '../store/atualizacao';
 import { useBiblioteca } from '../store/biblioteca';
 import { useEpgAutomatico } from '../store/epg';
 import { useFavoritos } from '../store/favoritos';
@@ -65,6 +66,8 @@ export default function RootLayout() {
     useProgressoStremio.getState().carregar();
     usePreferenciasPlayer.getState().carregar();
     useTema.getState().carregar();
+    // Versão nova do app: no máximo uma consulta por dia ao GitHub.
+    useAtualizacao.getState().carregar();
   }, [iniciar]);
 
   return (

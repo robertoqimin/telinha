@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { AvisoTopo } from '../../components/AvisoTopo';
+import { useAtualizacao, useAvisoDeVersao } from '../../store/atualizacao';
 import { BuscaInicio } from '../../components/BuscaInicio';
 import { CartaoContinuar } from '../../components/CartaoContinuar';
 import { ChannelCard } from '../../components/ChannelCard';
@@ -188,6 +189,7 @@ export default function Inicio() {
         <>
         <Destaques itens={destaques} />
         <AvisoTopo texto={aviso} />
+        <AvisoDeVersao />
         <ProgressoCarregamento />
 
         {continuar.length > 0 && (
@@ -290,3 +292,19 @@ const styles = criarEstilos((cores) => ({
   },
   buscaTexto: { flex: 1, color: cores.texto, fontSize: 16, paddingVertical: 10 },
 }));
+
+/** Versão nova do app no GitHub: baixar agora ou esconder até a próxima. */
+function AvisoDeVersao() {
+  const nova = useAvisoDeVersao();
+  if (!nova) return null;
+  return (
+    <AvisoTopo
+      icone="arrow-down-circle-outline"
+      texto={`Nova versão ${nova.versao} disponível`}
+      acoes={[
+        { rotulo: 'Agora não', onPress: () => useAtualizacao.getState().ignorar() },
+        { rotulo: 'Baixar', onPress: () => useAtualizacao.getState().baixar(), principal: true },
+      ]}
+    />
+  );
+}

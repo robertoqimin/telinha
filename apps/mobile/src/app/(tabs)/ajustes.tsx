@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { reloadAppAsync } from 'expo';
-import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { lerTexto } from '../../arquivoLocal';
 import { router } from 'expo-router';
@@ -34,6 +33,7 @@ import {
 } from 'react-native';
 import { ArquivoBackup, exportarBackup, lerBackup, restaurarBackup, resumir } from '../../backup';
 import { avisar, perguntar } from '../../components/Dialogo';
+import { useAtualizacao, useVersaoNova, VERSAO_ATUAL } from '../../store/atualizacao';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
 import { LIMITE_VERIFICACAO_AUTOMATICA, useCanais } from '../../hooks/useCanais';
@@ -193,6 +193,25 @@ function escolherQualidadeDadosMoveis(atual: QualidadeDadosMoveis) {
   );
 }
 
+/** "Procurar atualizações": pergunta ao GitHub na hora e conta o resultado. */
+async function procurarAtualizacao() {
+  try {
+    const nova = await useAtualizacao.getState().procurar();
+    if (!nova) {
+      avisar('Você está na versão mais nova', `O Telinha ${VERSAO_ATUAL} é a última versão publicada.`);
+      return;
+    }
+    perguntar({
+      titulo: `Nova versão ${nova.versao}`,
+      mensagem: `Você está na ${VERSAO_ATUAL}. Dá para instalar por cima, sem perder listas e favoritos.`,
+      confirmar: 'Baixar',
+      acao: () => useAtualizacao.getState().baixar(),
+    });
+  } catch {
+    avisar('Não consegui procurar', 'Confira a internet e tente de novo.');
+  }
+}
+
 function escolherTamanhoLegenda(atual: TamanhoLegenda) {
   mostrarOpcoes(
     'Tamanho da legenda',
@@ -257,6 +276,9 @@ export default function Ajustes() {
   const tamanhoLegenda = usePreferenciasPlayer((s) => s.tamanhoLegenda);
   const idiomaLegenda = usePreferenciasPlayer((s) => s.idiomaLegenda);
   const qualidadeDadosMoveis = usePreferenciasPlayer((s) => s.qualidadeDadosMoveis ?? QUALIDADE_DADOS_MOVEIS_PADRAO);
+  const versaoNova = useVersaoNova();
+  const procurandoVersao = useAtualizacao((s) => s.procurando);
+  const consultaVersao = useAtualizacao((s) => s.ultimaConsulta);
 
   const servidores = useFontes((s) => s.servidores);
   const addons = useFontes((s) => s.addons);
@@ -459,7 +481,21 @@ export default function Ajustes() {
       </Secao>
 
       <Secao titulo="Sobre">
-        <Linha icone="information-circle" titulo="Telinha" detalhe={`versão ${Constants.expoConfig?.version ?? '—'}`} />
+        <Linha icone="information-circle" titulo="Telinha" detalhe={`versão ${VERSAO_ATUAL}`} />
+        {versaoNova ? (
+          <Linha
+            icone="arrow-down-circle"
+            titulo={`Atualização disponível: ${versaoNova.versao}`}
+            detalhe="Baixar"
+            onPress={() => useAtualizacao.getState().baixar()}
+          />
+        ) : null}
+        <Linha
+          icone="refresh-circle"
+          titulo="Procurar atualizações"
+          detalhe={procurandoVersao ? 'procurando…' : consultaVersao ? tempoRelativo(consultaVersao) : undefined}
+          onPress={procurandoVersao ? undefined : procurarAtualizacao}
+        />
         <Linha icone="globe" titulo="Lista de canais: iptv-org" detalhe="pública" onPress={() => Linking.openURL(URL_IPTV_ORG)} />
         <Linha icone="calendar" titulo="Programação: epgshare01" detalhe="gratuita" onPress={() => Linking.openURL(URL_EPG)} />
       </Secao>
