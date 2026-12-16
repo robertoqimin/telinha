@@ -343,11 +343,15 @@ const FORMATOS: Record<string, { containers: string; video: string; audio: strin
   web: { containers: 'mp4,m4v,mov,mkv,webm', video: 'h264,vp8,vp9,av1', audio: 'aac,mp3,opus,flac' },
 };
 
-function perfilDoAparelho() {
+/**
+ * `limiteBitrate`: para economizar dados. Vale também para o arquivo original (MaxStaticBitrate),
+ * senão o servidor mandaria o original pesado em vez de converter para uma versão menor.
+ */
+function perfilDoAparelho(limiteBitrate?: number) {
   const { containers, video, audio } = FORMATOS[aparelho.plataforma] ?? FORMATOS.android;
   return {
-    MaxStreamingBitrate: 40_000_000,
-    MaxStaticBitrate: 100_000_000,
+    MaxStreamingBitrate: limiteBitrate ?? 40_000_000,
+    MaxStaticBitrate: limiteBitrate ?? 100_000_000,
     DirectPlayProfiles: [{ Container: containers, Type: 'Video', VideoCodec: video, AudioCodec: audio }],
     TranscodingProfiles: [
       {
@@ -377,6 +381,8 @@ export type LegendaJellyfin = { indice: number; url: string; idioma?: string; ro
 type StreamDeMidia = {
   Type: string;
   Index: number;
+  Width?: number;
+  Height?: number;
   Language?: string;
   DisplayTitle?: string;
   Title?: string;
@@ -393,10 +399,21 @@ export type Reproducao = {
   playSessionId?: string;
   mediaSourceId: string;
   metodo: 'DirectPlay' | 'Transcode';
+  /** Altura do vídeo original (lado menor), quando o servidor informa. */
+  altura?: number;
 };
 
-/** Pergunta ao servidor como tocar o item neste celular e devolve o link do vídeo. */
-export async function prepararReproducao(s: ServidorJellyfin, deviceId: string, id: string, inicioS = 0): Promise<Reproducao> {
+/**
+ * Pergunta ao servidor como tocar o item neste celular e devolve o link do vídeo.
+ * Com `limiteBitrate` (bits por segundo), o servidor converte para uma versão que caiba nele.
+ */
+export async function prepararReproducao(
+  s: ServidorJellyfin,
+  deviceId: string,
+  id: string,
+  inicioS = 0,
+  limiteBitrate?: number,
+): Promise<Reproducao> {
   const r = await api(s, deviceId)<{
     PlaySessionId?: string;
     MediaSources?: { Id: string; Container?: string; SupportsDirectPlay?: boolean; TranscodingUrl?: string; MediaStreams?: StreamDeMidia[] }[];
@@ -405,11 +422,13 @@ export async function prepararReproducao(s: ServidorJellyfin, deviceId: string, 
     `/Items/${encodeURIComponent(id)}/PlaybackInfo`,
     { userId: s.userId, StartTimeTicks: segundosParaTicks(inicioS), AutoOpenLiveStream: true },
     'POST',
-    { DeviceProfile: perfilDoAparelho() },
+    { DeviceProfile: perfilDoAparelho(limiteBitrate) },
   );
   const fonte = r.MediaSources?.[0];
   if (!fonte) throw new ErroJellyfin(r.ErrorCode ? `O servidor não deixou tocar (${r.ErrorCode}).` : 'Esse item não tem vídeo.');
   const legendas = legendasDe(s, fonte.MediaStreams ?? []);
+  const video = fonte.MediaStreams?.find((m) => m.Type === 'Video');
+  const altura = video?.Width && video.Height ? Math.min(video.Width, video.Height) : video?.Height;
 
   if (fonte.SupportsDirectPlay || !fonte.TranscodingUrl) {
     const params = new URLSearchParams({ static: 'true', mediaSourceId: fonte.Id, api_key: s.token, deviceId });
@@ -421,6 +440,7 @@ export async function prepararReproducao(s: ServidorJellyfin, deviceId: string, 
       playSessionId: r.PlaySessionId,
       mediaSourceId: fonte.Id,
       metodo: 'DirectPlay',
+      altura,
     };
   }
   // O link de conversão já vem com o token; só falta o endereço do servidor.
@@ -434,6 +454,7 @@ export async function prepararReproducao(s: ServidorJellyfin, deviceId: string, 
     playSessionId: r.PlaySessionId,
     mediaSourceId: fonte.Id,
     metodo: 'Transcode',
+    altura,
   };
 }
 

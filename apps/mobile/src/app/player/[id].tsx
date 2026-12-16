@@ -20,6 +20,8 @@ import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../../hooks/useMouseNoPlayer'
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../../hooks/useComecarTocando';
 import { useVolume } from '../../hooks/useVolume';
+import { useQualidadeDoPlayer } from '../../hooks/useQualidadeDoPlayer';
+import { SeloQualidade } from '../../components/SeloQualidade';
 import { useHlsReserva } from '../../hooks/useHlsReserva';
 import { ControleVolume } from '../../components/ControleVolume';
 import { useBotaoTelaCheia, useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
@@ -188,6 +190,8 @@ function Player({
   const { status } = useEvent(player, 'statusChange', { status: player.status });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const volume = useVolume(player);
+  // Resolução que está tocando e, nos canais com várias versões, o menu de qualidade.
+  const qualidade = useQualidadeDoPlayer(player);
   const tempo = useEvent(player, 'timeUpdate');
   usePausarForaDeFoco(player);
 
@@ -431,6 +435,16 @@ function Player({
                     ) : null}
                   </View>
                 </View>
+                {qualidade.podeEscolher ? (
+                  <Botao
+                    icone="settings-outline"
+                    rotulo="Qualidade"
+                    onPress={() => {
+                      mostrarControles();
+                      qualidade.abrirMenu();
+                    }}
+                  />
+                ) : null}
                 <Botao icone="calendar-outline" rotulo="Programação e informações do canal" onPress={abrirProgramacao} />
                 <Botao
                   icone={favorito ? 'star' : 'star-outline'}
@@ -492,6 +506,7 @@ function Player({
                       <Text style={styles.aoVivoTexto}>AO VIVO</Text>
                     </View>
                   ) : null}
+                  <SeloQualidade rotulo={qualidade.rotuloAtual} semVersaoMenor={qualidade.semVersaoMenor} />
                   <Text style={styles.agora} numberOfLines={1}>
                     {atual ? (
                       <>

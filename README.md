@@ -29,6 +29,7 @@ O app não vem com nenhum servidor ou add-on de conteúdo. Use apenas fontes que
 
 **Ajustes**
 - Tema claro, escuro ou igual ao celular; tamanho e idioma da legenda.
+- Qualidade nos dados móveis: limite (720p, 480p ou 360p) que entra sozinho fora do Wi-Fi, para economizar internet. Vale para canais com várias qualidades e Jellyfin; nos add-ons, os links mais leves vêm primeiro. O player mostra a resolução do vídeo e, onde há versões, um menu ⚙ de qualidade.
 - Backup em arquivo `.json` (exportar e restaurar, juntando ou substituindo).
 - A rotação segue a do celular e nunca fica de cabeça para baixo.
 
@@ -72,6 +73,7 @@ npm run typecheck       # TypeScript
 npm run lint            # ESLint
 npm run test:m3u        # leitor de listas M3U
 npm run test:xmltv      # leitor do guia de programação
+npm run test:qualidade  # resolução dos links e limite de qualidade
 npm run test:backup     # backup e arquivos de canais (armazenamento simulado em memória)
 npm run canais-demo     # testa de verdade os canais da lista padrão e sugere os da demo
 ```

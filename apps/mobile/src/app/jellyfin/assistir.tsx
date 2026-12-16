@@ -1,11 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { VideoSource } from 'expo-video';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '../../components/EmptyState';
 import { FonteLegenda, ItemFila, ReprodutorVideo } from '../../components/ReprodutorVideo';
 import { useCarregar } from '../../hooks/useCarregar';
+import { useLimiteDeQualidade } from '../../hooks/useLimiteDeQualidade';
+import type { EscolhaQualidade, QualidadeExterna } from '../../hooks/useQualidadeDoPlayer';
+import { ALTURAS_PADRAO, bitrateParaAltura } from '@telinha/core/qualidade';
 import { useRotacaoDoPlayer } from '../../hooks/useRotacaoDoPlayer';
 import { baixarLegenda, nomeDoIdioma } from '@telinha/core/sources/legendas';
 import { formatarDuracao } from '../../store/biblioteca';
@@ -42,8 +45,11 @@ function lembrarNaContinuar(s: jf.ServidorJellyfin, item: jf.ItemJellyfin, proxi
   useContinuar.getState().registrar(jf.paraContinuar(s, item, posicao, duracao));
 }
 
-async function preparar(s: jf.ServidorJellyfin, deviceId: string, id: string): Promise<Preparado> {
-  const [item, reproducao] = await Promise.all([jf.item(s, deviceId, id), jf.prepararReproducao(s, deviceId, id)]);
+async function preparar(s: jf.ServidorJellyfin, deviceId: string, id: string, limiteBitrate?: number): Promise<Preparado> {
+  const [item, reproducao] = await Promise.all([
+    jf.item(s, deviceId, id),
+    jf.prepararReproducao(s, deviceId, id, 0, limiteBitrate),
+  ]);
   let proximo: jf.ItemJellyfin | undefined;
   let episodios: jf.ItemJellyfin[] = [];
   if (item.Type === 'Episode' && item.SeriesId) {
@@ -74,10 +80,28 @@ export default function AssistirJellyfin() {
   // Fica aqui (e não no player) para a tela cheia continuar ao trocar de episódio.
   const { width, height } = useWindowDimensions();
   const girar = useRotacaoDoPlayer(width > height);
+
+  // Qualidade: nos dados móveis o limite entra sozinho; no menu ⚙ a pessoa fixa outra. Quem
+  // baixa a qualidade é o servidor, convertendo o vídeo para caber no bitrate pedido.
+  const limite = useLimiteDeQualidade();
+  const [escolha, setEscolha] = useState<EscolhaQualidade | 'original'>('auto');
+  const limiteBitrate =
+    escolha === 'original'
+      ? undefined
+      : escolha === 'auto'
+        ? limite.altura
+          ? bitrateParaAltura(limite.altura)
+          : undefined
+        : bitrateParaAltura(escolha);
+  // Onde estava: ao trocar de qualidade no menu, o vídeo novo continua do mesmo ponto.
+  const posicao = useRef<{ id: string; segundos: number } | null>(null);
+  const [continuarDe, setContinuarDe] = useState<{ id: string; segundos: number } | null>(null);
+
   const { dados, erro, carregando } = useCarregar(
-    servidor ? () => preparar(servidor, deviceId, id) : null,
-    [servidor, deviceId, id],
+    servidor ? () => preparar(servidor, deviceId, id, limiteBitrate) : null,
+    [servidor, deviceId, id, limiteBitrate],
   );
+  const alturaOriginal = dados?.reproducao.altura;
 
   if (!servidor || !dados) {
     return (
@@ -95,7 +119,30 @@ export default function AssistirJellyfin() {
       </SafeAreaView>
     );
   }
-  return <Sessao key={dados.item.Id} servidor={servidor} deviceId={deviceId} dados={dados} onGirar={girar} />;
+  const qualidade: QualidadeExterna = {
+    original: alturaOriginal,
+    // Só o que é menor que o original (e não tão pequeno a ponto de ficar ilegível).
+    alturas: ALTURAS_PADRAO.filter((a) => a >= 360 && (!alturaOriginal || a < alturaOriginal * 0.95)),
+    escolha: escolha === 'original' ? (alturaOriginal ?? 'auto') : escolha,
+    onEscolher: (e) => {
+      setContinuarDe(posicao.current);
+      setEscolha(e !== 'auto' && alturaOriginal && e >= alturaOriginal ? 'original' : e);
+    },
+  };
+  return (
+    <Sessao
+      key={`${dados.item.Id}|${limiteBitrate ?? 'original'}`}
+      servidor={servidor}
+      deviceId={deviceId}
+      dados={dados}
+      onGirar={girar}
+      qualidade={qualidade}
+      continuarDe={continuarDe?.id === dados.item.Id ? continuarDe.segundos : undefined}
+      aoAndar={(segundos) => {
+        posicao.current = { id: dados.item.Id, segundos };
+      }}
+    />
+  );
 }
 
 function Sessao({
@@ -103,14 +150,24 @@ function Sessao({
   deviceId,
   dados,
   onGirar,
+  qualidade,
+  continuarDe,
+  aoAndar,
 }: {
   servidor: jf.ServidorJellyfin;
   deviceId: string;
   dados: Preparado;
   onGirar: () => void;
+  qualidade: QualidadeExterna;
+  /** Posição de onde continuar ao trocar de qualidade no meio do vídeo. */
+  continuarDe?: number;
+  aoAndar: (segundos: number) => void;
 }) {
   const { item, reproducao, fonte, proximo, episodios } = dados;
-  const inicio = item.UserData?.Played ? 0 : jf.ticksParaSegundos(item.UserData?.PlaybackPositionTicks);
+  const salvo = item.UserData?.Played ? 0 : jf.ticksParaSegundos(item.UserData?.PlaybackPositionTicks);
+  // Ao trocar de qualidade, continua de onde estava. Se o servidor já guardou um ponto mais à
+  // frente (a rede mudou depois e o vídeo recarregou sozinho), vale o dele.
+  const inicio = continuarDe !== undefined ? Math.max(continuarDe, salvo) : salvo;
   const ultimo = useRef({ posicao: inicio, informadoEm: inicio, iniciou: false });
 
   const episodio = item.Type === 'Episode';
@@ -155,13 +212,14 @@ function Sessao({
       const u = ultimo.current;
       u.posicao = posicao;
       if (!u.iniciou) return;
+      aoAndar(posicao);
       lembrarNaContinuar(servidor, item, proximo, posicao, duracaoAgora || jf.ticksParaSegundos(item.RunTimeTicks));
       if (!tocando || Math.abs(posicao - u.informadoEm) >= INFORMAR_A_CADA_S) {
         u.informadoEm = posicao;
         jf.informarReproducao(servidor, deviceId, 'progresso', reproducao, item.Id, posicao, !tocando);
       }
     },
-    [servidor, deviceId, reproducao, item, proximo],
+    [servidor, deviceId, reproducao, item, proximo, aoAndar],
   );
 
   // Ao sair, o servidor guarda a posição final (e marca como visto se chegou perto do fim).
@@ -187,6 +245,7 @@ function Sessao({
         info={{ titulo: item.Name, subtitulo: episodio ? [item.SeriesName, jf.rotuloEpisodio(item)].filter(Boolean).join(' · ') : undefined, descricao: item.Overview, imagem: jf.poster(servidor, item, 300), detalhes }}
         fila={fila.length > 1 ? { titulo: 'Episódios', itens: fila, atualId: item.Id, onEscolher: (id) => router.setParams({ id }) } : undefined}
         legendas={legendas}
+        qualidade={qualidade}
         aoTerminar={
           proximo
             ? {
