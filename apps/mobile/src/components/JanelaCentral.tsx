@@ -1,9 +1,10 @@
-// Telas de adicionar (lista, servidor, add-on) e de escolher link: no celular são uma tela com cabeçalho, como sempre.
+// Telas de adicionar (lista, servidor, add-on), de escolher link e de gerenciar listas e add-ons:
+// no celular são uma tela com cabeçalho, como sempre.
 // No computador (janela larga) viram uma janela no meio da tela, por cima do app, como os menus,
 // com título, botão de fechar e Esc para sair.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { type ReactNode, useEffect } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { type ReactNode, useCallback } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { cores, criarEstilos, useTemaAtual } from '../theme';
 import { useFolhaCentral } from './folhaCentral';
@@ -43,14 +44,18 @@ export function JanelaCentral({ titulo, children, acoes }: Props) {
   const central = useFolhaCentral();
   const { height } = useWindowDimensions();
 
-  useEffect(() => {
-    if (!central || Platform.OS !== 'web') return;
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') fechar();
-    };
-    window.addEventListener('keydown', aoTeclar);
-    return () => window.removeEventListener('keydown', aoTeclar);
-  }, [central]);
+  // Só a janela em foco (a de cima) atende o Esc: com "Adicionar lista" aberta sobre "Minhas
+  // listas", um Esc fecha só a de cima.
+  useFocusEffect(
+    useCallback(() => {
+      if (!central || Platform.OS !== 'web') return;
+      const aoTeclar = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') fechar();
+      };
+      window.addEventListener('keydown', aoTeclar);
+      return () => window.removeEventListener('keydown', aoTeclar);
+    }, [central]),
+  );
 
   if (!central) return <>{children}</>;
 

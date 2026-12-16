@@ -4,6 +4,7 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
+import { JanelaCentral } from '../../components/JanelaCentral';
 import { perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
 import { PedirNome } from '../../components/PedirNome';
@@ -74,28 +75,27 @@ export default function AddonsStremio() {
     }
   }
 
+  // No cabeçalho da tela (celular) ou da janela (computador).
+  const botoes = (
+    <View style={styles.acoes}>
+      {computador && addons.length ? (
+        atualizando ? (
+          <ActivityIndicator color={cores.textoSecundario} />
+        ) : (
+          <Pressable onPress={atualizar} hitSlop={12} accessibilityLabel="Atualizar catálogos">
+            <Ionicons name="refresh" size={22} color={cores.texto} />
+          </Pressable>
+        )
+      ) : null}
+      <Pressable onPress={adicionar} hitSlop={12} accessibilityLabel="Adicionar add-on">
+        <Ionicons name="add" size={28} color={cores.destaque} />
+      </Pressable>
+    </View>
+  );
+
   return (
-    <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <View style={styles.acoes}>
-              {computador && addons.length ? (
-                atualizando ? (
-                  <ActivityIndicator color={cores.textoSecundario} />
-                ) : (
-                  <Pressable onPress={atualizar} hitSlop={12} accessibilityLabel="Atualizar catálogos">
-                    <Ionicons name="refresh" size={22} color={cores.texto} />
-                  </Pressable>
-                )
-              ) : null}
-              <Pressable onPress={adicionar} hitSlop={12} accessibilityLabel="Adicionar add-on">
-                <Ionicons name="add" size={28} color={cores.destaque} />
-              </Pressable>
-            </View>
-          ),
-        }}
-      />
+    <JanelaCentral titulo="Add-ons do Stremio" acoes={botoes}>
+      <Stack.Screen options={{ headerRight: () => botoes }} />
       <FlatList
         data={addons}
         keyExtractor={(a) => a.id}
@@ -150,14 +150,14 @@ export default function AddonsStremio() {
         onConfirmar={(nome) => renomeando && useFontes.getState().renomearAddon(renomeando.id, nome)}
         onFechar={() => setRenomeando(null)}
       />
-    </>
+    </JanelaCentral>
   );
 }
 
 const styles = criarEstilos((cores) => ({
   // No computador a lista não estica na janela toda.
   container: { padding: 16, gap: 10, width: '100%', maxWidth: 760, alignSelf: 'center' },
-  acoes: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  acoes: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingHorizontal: 4 },
   ajuda: { color: cores.textoSecundario, fontSize: 13 },
   addon: {
     flexDirection: 'row',

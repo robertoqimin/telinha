@@ -80,13 +80,16 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="player/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="midia/[id]" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
-        <Stack.Screen name="listas/index" options={{ title: 'Minhas listas' }} />
+        <Stack.Screen name="listas/index" options={central ? opcoesDaJanela(true, 'Minhas listas') : { title: 'Minhas listas' }} />
         <Stack.Screen name="listas/adicionar" options={opcoesDaJanela(central, 'Adicionar lista')} />
         <Stack.Screen name="fontes/adicionar" options={opcoesDaJanela(central, 'Adicionar servidor')} />
         <Stack.Screen name="jellyfin/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="jellyfin/biblioteca" options={{ title: 'Biblioteca', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="fontes/addon" options={opcoesDaJanela(central, 'Adicionar add-on')} />
-        <Stack.Screen name="fontes/addons" options={{ title: 'Add-ons do Stremio', headerBackTitle: 'Voltar' }} />
+        <Stack.Screen
+          name="fontes/addons"
+          options={central ? opcoesDaJanela(true, 'Add-ons do Stremio') : { title: 'Add-ons do Stremio', headerBackTitle: 'Voltar' }}
+        />
         <Stack.Screen name="stremio/item" options={{ title: '', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="stremio/catalogo" options={{ title: 'Catálogo', headerBackTitle: 'Voltar' }} />
         <Stack.Screen name="stremio/links" options={opcoesDaJanela(central, 'Escolher link')} />
