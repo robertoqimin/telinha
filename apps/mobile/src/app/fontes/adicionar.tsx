@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
+import { JanelaCentral } from '../../components/JanelaCentral';
 import { entrar, ErroJellyfin } from '@telinha/core/sources/jellyfin';
 import { useFontes } from '../../store/fontes';
 import { cores, criarEstilos, useTemaAtual } from '../../theme';
@@ -35,6 +36,7 @@ export default function AdicionarFonte() {
   }
 
   return (
+    <JanelaCentral titulo="Adicionar servidor">
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.topo}>
@@ -104,6 +106,7 @@ export default function AdicionarFonte() {
         />
       </ScrollView>
     </KeyboardAvoidingView>
+    </JanelaCentral>
   );
 }
 

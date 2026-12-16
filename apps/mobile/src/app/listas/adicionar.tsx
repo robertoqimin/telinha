@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Botao, Campo, MensagemErro } from '../../components/Form';
-import { LeitorQr } from '../../components/LeitorQr';
+import { JanelaCentral } from '../../components/JanelaCentral';
+import { LeitorQr, LER_QR } from '../../components/LeitorQr';
 import { ErroLista } from '@telinha/core/sources/baixarLista';
 import { Previa, previaDeArquivo, previaDeUrl, urlValida } from '../../sources/previa';
 import { usePlaylists } from '../../store/playlists';
@@ -111,6 +112,7 @@ export default function AdicionarLista() {
   }
 
   return (
+    <JanelaCentral titulo="Adicionar lista">
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.abas} accessibilityRole="tablist">
@@ -161,9 +163,11 @@ export default function AdicionarLista() {
                   desativado={!url.trim()}
                 />
               </View>
-              <View style={{ flex: 1 }}>
-                <Botao rotulo="Ler QR code" icone="qr-code" variante="secundario" onPress={() => setLendoQr(true)} />
-              </View>
+              {LER_QR ? (
+                <View style={{ flex: 1 }}>
+                  <Botao rotulo="Ler QR code" icone="qr-code" variante="secundario" onPress={() => setLendoQr(true)} />
+                </View>
+              ) : null}
             </View>
           </>
         )}
@@ -227,6 +231,7 @@ export default function AdicionarLista() {
       </ScrollView>
       <LeitorQr visivel={lendoQr} onLido={qrLido} onFechar={() => setLendoQr(false)} />
     </KeyboardAvoidingView>
+    </JanelaCentral>
   );
 }
 

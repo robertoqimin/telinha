@@ -199,7 +199,8 @@ function Acao({ icone, rotulo, onPress, carregando, desativado, perigo }: AcaoPr
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { padding: 16, gap: 12, flexGrow: 1 },
+  // No computador a lista não estica na janela toda.
+  container: { padding: 16, gap: 12, flexGrow: 1, width: '100%', maxWidth: 760, alignSelf: 'center' },
   cartao: {
     padding: 14,
     gap: 14,

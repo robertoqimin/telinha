@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { perguntar } from '../../components/Dialogo';
 import { mostrarOpcoes } from '../../components/FolhaOpcoes';
@@ -22,6 +22,9 @@ function recursosDe(a: AddonStremio) {
 }
 
 const adicionar = () => router.push('/fontes/addon');
+
+/** No computador não dá para puxar a lista para atualizar: lá há um botão no cabeçalho. */
+const computador = Platform.OS === 'web';
 
 /** Add-ons do Stremio instalados: abrir, renomear, remover. Instalar fica no + (fontes/addon). */
 export default function AddonsStremio() {
@@ -76,9 +79,20 @@ export default function AddonsStremio() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={adicionar} hitSlop={12} accessibilityLabel="Adicionar add-on">
-              <Ionicons name="add" size={28} color={cores.destaque} />
-            </Pressable>
+            <View style={styles.acoes}>
+              {computador && addons.length ? (
+                atualizando ? (
+                  <ActivityIndicator color={cores.textoSecundario} />
+                ) : (
+                  <Pressable onPress={atualizar} hitSlop={12} accessibilityLabel="Atualizar catálogos">
+                    <Ionicons name="refresh" size={22} color={cores.texto} />
+                  </Pressable>
+                )
+              ) : null}
+              <Pressable onPress={adicionar} hitSlop={12} accessibilityLabel="Adicionar add-on">
+                <Ionicons name="add" size={28} color={cores.destaque} />
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -86,9 +100,13 @@ export default function AddonsStremio() {
         data={addons}
         keyExtractor={(a) => a.id}
         contentContainerStyle={[styles.container, !addons.length && { flex: 1 }]}
-        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizar} tintColor={cores.textoSecundario} />}
+        refreshControl={
+          computador ? undefined : <RefreshControl refreshing={atualizando} onRefresh={atualizar} tintColor={cores.textoSecundario} />
+        }
         ListHeaderComponent={
-          addons.length ? <Text style={styles.ajuda}>{TOQUE} num add-on para abrir, renomear ou remover. Puxe para atualizar os catálogos.</Text> : undefined
+          addons.length ? <Text style={styles.ajuda}>{TOQUE} num add-on para abrir, renomear ou remover.{' '}
+              {computador ? 'Use o botão de atualizar, no topo, para buscar os catálogos de novo.' : 'Puxe para atualizar os catálogos.'}
+            </Text> : undefined
         }
         ListEmptyComponent={
           <EmptyState
@@ -137,7 +155,9 @@ export default function AddonsStremio() {
 }
 
 const styles = criarEstilos((cores) => ({
-  container: { padding: 16, gap: 10 },
+  // No computador a lista não estica na janela toda.
+  container: { padding: 16, gap: 10, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  acoes: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   ajuda: { color: cores.textoSecundario, fontSize: 13 },
   addon: {
     flexDirection: 'row',

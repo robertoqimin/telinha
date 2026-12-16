@@ -25,7 +25,8 @@ export async function importarArquivos() {
 
 const LISTA = {
   texto: 'Lista de canais',
-  descricao: 'Lista IPTV por link, arquivo .m3u ou QR code.',
+  // No computador não há leitor de QR code (seria pela webcam).
+  descricao: Platform.OS === 'web' ? 'Lista IPTV por link ou arquivo .m3u.' : 'Lista IPTV por link, arquivo .m3u ou QR code.',
   icone: 'tv-outline',
   acao: () => router.push('/listas/adicionar'),
 } as const;
