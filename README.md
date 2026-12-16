@@ -30,6 +30,7 @@ O app não vem com nenhum servidor ou add-on de conteúdo. Use apenas fontes que
 **Ajustes**
 - Tema claro, escuro ou igual ao celular; tamanho e idioma da legenda.
 - Qualidade nos dados móveis: limite (720p, 480p ou 360p) que entra sozinho fora do Wi-Fi, para economizar internet. Vale para canais com várias qualidades e Jellyfin; nos add-ons, os links mais leves vêm primeiro. O player mostra a resolução do vídeo e, onde há versões, um menu ⚙ de qualidade.
+- Aviso de nova versão: uma vez por dia o app confere a última Release no GitHub e mostra uma faixa no Início com o botão Baixar (o APK no Android, o instalador no Windows, a página da Release no Linux). Em Ajustes → Sobre dá para procurar na hora.
 - Backup em arquivo `.json` (exportar e restaurar, juntando ou substituindo).
 - A rotação segue a do celular e nunca fica de cabeça para baixo.
 
@@ -66,6 +67,8 @@ npm run lista-inicial   # atualiza a cópia da lista padrão que vai dentro do a
 npm run build:apk       # build na nuvem do EAS (perfil preview, gera .apk)
 ```
 
+Para o aviso de nova versão funcionar, cada Release precisa: tag `vX.Y.Z` igual à `version` do `app.json`, não ser rascunho nem pré-lançamento, e manter os nomes dos arquivos (`telinha-X.Y.Z.apk`, `Telinha-X.Y.Z-instalador.exe`).
+
 ### Verificações e testes
 
 ```bash
@@ -74,6 +77,7 @@ npm run lint            # ESLint
 npm run test:m3u        # leitor de listas M3U
 npm run test:xmltv      # leitor do guia de programação
 npm run test:qualidade  # resolução dos links e limite de qualidade
+npm run test:atualizacao # aviso de nova versão (comparar versões e escolher o arquivo)
 npm run test:backup     # backup e arquivos de canais (armazenamento simulado em memória)
 npm run canais-demo     # testa de verdade os canais da lista padrão e sugere os da demo
 ```
