@@ -16,7 +16,7 @@ import { EmptyState } from '../../components/EmptyState';
 import { ListaCanaisPainel } from '../../components/ListaCanaisPainel';
 import { InfoCanal } from '../../components/MenuCanal';
 import { useCanais, useReservas } from '../../hooks/useCanais';
-import { useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
+import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../../hooks/useComecarTocando';
 import { useVolume } from '../../hooks/useVolume';
@@ -294,24 +294,28 @@ function Player({
   const paraEsquerda = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.LEFT,
     onActivate: onProximo,
   });
   const paraDireita = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.RIGHT,
     onActivate: onAnterior,
   });
   const paraCima = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.UP,
     onActivate: () => onPainel(painel === 'canais' ? null : 'info'),
   });
   const paraBaixo = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.DOWN,
     onActivate: () => onPainel(painel === 'info' ? null : 'canais'),
   });

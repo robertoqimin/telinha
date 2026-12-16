@@ -1,8 +1,15 @@
 import { useRef } from 'react';
-import type { PointerEvent, ViewStyle } from 'react-native';
+import { Platform, type PointerEvent, type ViewStyle } from 'react-native';
 
 /** Intervalo mínimo entre dois "mexeu o mouse", para não redesenhar o player a cada pixel. */
 const INTERVALO_MS = 400;
+
+/**
+ * Gestos de deslizar no vídeo (trocar de canal, abrir painéis). No computador, com mouse, ficam
+ * desligados: arrastar o mouse sem querer trocava de canal. Lá quem faz isso são os botões e o teclado.
+ */
+export const GESTOS_NO_VIDEO =
+  Platform.OS !== 'web' || !(typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches);
 
 /**
  * Mexer o mouse sobre o vídeo mostra os controles (e reinicia o tempo até sumirem), como nos

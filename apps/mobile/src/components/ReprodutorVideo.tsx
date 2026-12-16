@@ -12,7 +12,7 @@ import { segundosNaBarra } from '../posicaoNaBarra';
 import { Pressionavel as Pressable } from './Pressionavel';
 import { Directions, GestureDetector, useFlingGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
+import { GESTOS_NO_VIDEO, useMouseNoPlayer } from '../hooks/useMouseNoPlayer';
 import { usePausarForaDeFoco } from '../hooks/usePausarForaDeFoco';
 import { useComecarTocando } from '../hooks/useComecarTocando';
 import { useVolume } from '../hooks/useVolume';
@@ -371,24 +371,28 @@ export function ReprodutorVideo({
   const paraEsquerda = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.LEFT,
     onActivate: () => (fila ? irParaItem(proximo) : pular(PULO_S)),
   });
   const paraDireita = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.RIGHT,
     onActivate: () => (fila ? irParaItem(anterior) : pular(-PULO_S)),
   });
   const paraCima = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.UP,
     onActivate: () => setPainel(painel === 'lista' ? null : info ? 'info' : painel),
   });
   const paraBaixo = useFlingGesture({
     runOnJS: true,
     disableReanimated: true,
+    enabled: GESTOS_NO_VIDEO,
     direction: Directions.DOWN,
     onActivate: () => setPainel(painel === 'info' ? null : fila ? 'lista' : painel),
   });
